@@ -18,6 +18,7 @@ const { runBounded } = require('../../shared/runtime/bounded-runner.cjs');
 const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 const { createAdmissionController } = require('../../shared/runtime/admission-controller.cjs');
 const { validateProductionConfig, sanitizeInput, safeError } = require('./production-hardening.cjs');
+const { createQuotaScheduler } = require('./quota-scheduler.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18797;
@@ -145,7 +146,8 @@ async function invokeGatewayRuntime({ agent, goal, model, gatewayUrl, gatewayTok
       output: content.slice(0, 12000),
       model: payload.model || model,
       provider: gatewayProvider,
-      providerRequestId: typeof payload.id === 'string' ? payload.id : null
+      providerRequestId: typeof payload.id === 'string' ? payload.id : null,
+      usage: payload.usage && Number.isSafeInteger(payload.usage.total_tokens) ? payload.usage : null
     };
   } catch (error) {
     return {
@@ -270,6 +272,14 @@ function createOrchestrator(options = {}) {
     }
   }
   const gatewayProvider = options.gatewayProvider || process.env.HF_GATEWAY_PROVIDER || 'openai';
+  let quotaBrains = options.quotaBrains || null;
+  if (!quotaBrains && process.env.HF_QUOTA_BRAINS_JSON) {
+    try { quotaBrains = JSON.parse(process.env.HF_QUOTA_BRAINS_JSON); }
+    catch { throw new Error('quota_brains_json_invalid'); }
+  }
+  const quotaScheduler = provider === 'heavenzfire-api' && quotaBrains
+    ? createQuotaScheduler({ brains: quotaBrains, softRatio: options.quotaSoftRatio, hardRatio: options.quotaHardRatio, museMaxShare: options.quotaMuseMaxShare })
+    : null;
   if (provider === 'peerlink') {
     validatePeerLinkUrl(peerLinkUrl);
     if (typeof peerLinkToken !== 'string' || peerLinkToken.length < 32) throw new Error('peerlink_bearer_token_required');
@@ -435,7 +445,7 @@ function createOrchestrator(options = {}) {
       if (req.method === 'GET' && url.pathname === '/health') {
         const peerCapacity = provider === 'peerlink' ? await readPeerLinkCapacity() : null;
         const peerCapacityPlan = peerCapacity ? capacityGovernor.inspect(Math.max(1, peerCapacity.available), { backendSlots: peerCapacity.available, workloadClass: 'io' }) : null;
-        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: provider === 'peerlink' ? peerCapacityPlan.grantedWorkers : effectiveMaxParallel, capacity: provider === 'peerlink' ? peerCapacityPlan : capacityGovernor.inspect(effectiveMaxParallel, { backendSlots: effectiveMaxParallel }), peerLinkWorkersOnline: peerCapacity ? peerCapacity.peersOnline : null, peerLinkActiveLeases: peerCapacity ? peerCapacity.activeLeases : null, peerLinkAvailableWorkers: peerCapacity ? peerCapacity.available : null, peerLinkHealthError: peerCapacity ? peerCapacity.error : null, activeRuns: active, admission: admissionController.snapshot(), dispatchTelemetry: { schemaVersion: 1, mode: 'priority-admission-single-slot', activeRuns: active, waitingRuns: admissionController.snapshot().queueDepth, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, assignedModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, assignedModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], modelResidencyPolicy: provider === 'ollama' ? 'advisory-not-enforced-by-orchestrator' : null, modelResidencyEnforced: false, timeoutPolicy: provider === 'peerlink' ? 'peerlink-client-bounded' : options.timeoutMs === 0 ? 'disabled-explicitly' : 'bounded-' + String(options.timeoutMs ?? 90000) + 'ms', peerLinkTimeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : null, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'peerlink' ? 'authenticated-peerlink-worker-queue-dependency-dag' : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } });
+        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: provider === 'peerlink' ? peerCapacityPlan.grantedWorkers : effectiveMaxParallel, capacity: provider === 'peerlink' ? peerCapacityPlan : capacityGovernor.inspect(effectiveMaxParallel, { backendSlots: effectiveMaxParallel }), peerLinkWorkersOnline: peerCapacity ? peerCapacity.peersOnline : null, peerLinkActiveLeases: peerCapacity ? peerCapacity.activeLeases : null, peerLinkAvailableWorkers: peerCapacity ? peerCapacity.available : null, peerLinkHealthError: peerCapacity ? peerCapacity.error : null, activeRuns: active, admission: admissionController.snapshot(), dispatchTelemetry: { schemaVersion: 1, mode: 'priority-admission-single-slot', activeRuns: active, waitingRuns: admissionController.snapshot().queueDepth, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, assignedModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, assignedModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], modelResidencyPolicy: provider === 'ollama' ? 'advisory-not-enforced-by-orchestrator' : null, modelResidencyEnforced: false, timeoutPolicy: provider === 'peerlink' ? 'peerlink-client-bounded' : options.timeoutMs === 0 ? 'disabled-explicitly' : 'bounded-' + String(options.timeoutMs ?? 90000) + 'ms', peerLinkTimeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : null, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'peerlink' ? 'authenticated-peerlink-worker-queue-dependency-dag' : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } , quota: quotaScheduler ? quotaScheduler.snapshot() : { enabled: false, reason: 'quota_brains_not_configured' } });
       }
       if (url.pathname.startsWith('/api/') && !requireApiAuth(req, res)) return;
       if (url.pathname.startsWith('/api/topology') && !topologyBridge) {
@@ -796,11 +806,21 @@ function createOrchestrator(options = {}) {
                 };
               } : provider === 'heavenzfire-api' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
-                const result = await invokeGatewayRuntime({
-                  agent, goal: task.goal, model: request.model, gatewayUrl, gatewayToken, gatewayProvider,
-                  prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens,
-                  timeoutMs: request.timeoutMs, fetchImpl: options.fetchImpl || fetch
-                });
+                const reserveUnits = Math.max(Number(request.maxTokens) || 384, String(request.prompt || '').length + (Number(request.maxTokens) || 384));
+                const invokeBrain = async brain => {
+                  const result = await invokeGatewayRuntime({
+                    agent, goal: task.goal, model: brain.model || request.model, gatewayUrl, gatewayToken,
+                    gatewayProvider: brain.provider, prompt: request.prompt, systemPrompt: request.systemPrompt,
+                    maxTokens: request.maxTokens, timeoutMs: request.timeoutMs, fetchImpl: options.fetchImpl || fetch
+                  });
+                  return { ...result, usageUnits: result.usage && Number.isSafeInteger(result.usage.total_tokens) && result.usage.total_tokens <= reserveUnits ? result.usage.total_tokens : (result.state === 'completed' ? reserveUnits : 0) };
+                };
+                const result = quotaScheduler
+                  ? await quotaScheduler.schedule({
+                      preferredBrain: gatewayProvider, capability: 'chat', estimatedUnits: reserveUnits,
+                      deadlineAt: Date.now() + Math.max(1000, Number(request.timeoutMs) || 90000)
+                    }, ({ brain }) => invokeBrain(brain))
+                  : await invokeBrain({ provider: gatewayProvider, model: request.model });
                 return {
                   response: result.state === 'completed' ? result.output : '',
                   finishReason: result.state === 'completed' ? 'stop' : 'error',
