@@ -2,6 +2,7 @@
 const net = require('node:net');
 const dns = require('node:dns').promises;
 const EXPECTED_ROLE_COUNT = 16;
+const verifiedDnsResolutions = new WeakSet();
 function validateRoleParity(manifestRoles, canonicalRoles) {
   if (!Array.isArray(manifestRoles) || !Array.isArray(canonicalRoles) || manifestRoles.length !== 16 || canonicalRoles.length !== 16) return { ok:false, code:'ROLE_COUNT_MISMATCH', expected:16 };
   const toMap = roles => new Map(roles.map(role => [role && role.id, role]));
@@ -102,12 +103,16 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
     const selected = addresses[cursor++ % addresses.length];
     queueMicrotask(() => callback(null, options && options.all ? addresses.slice() : selected.address, options && options.all ? undefined : selected.family));
   };
-  return { ok:true, code:'DNS_PUBLIC_ADDRESSES_PINNED', hostname:url.hostname, addresses, lookup:pinnedLookup };
+  const resolution = { ok:true, code:'DNS_PUBLIC_ADDRESSES_PINNED', hostname:url.hostname, addresses, lookup:pinnedLookup };
+  for (const address of addresses) Object.freeze(address);
+  Object.freeze(addresses);
+  verifiedDnsResolutions.add(resolution);
+  return Object.freeze(resolution);
 }
 
 
 function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', headers={}, timeoutMs=10000 }={}) {
-  if (!provider || provider.mode !== 'online' || !safeEndpoint(provider) || !resolution || resolution.ok !== true || typeof resolution.lookup !== 'function') {
+  if (!provider || provider.mode !== 'online' || !safeEndpoint(provider) || !resolution || !verifiedDnsResolutions.has(resolution) || resolution.ok !== true || typeof resolution.lookup !== 'function') {
     return { ok:false, code:'PINNED_HTTPS_INPUT_REJECTED' };
   }
   let url;
