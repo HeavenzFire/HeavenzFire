@@ -1,0 +1,33 @@
+name: VORTEX v1 acceptance
+on:
+  push:
+    branches:
+      - feat/first-green-receipt
+    paths:
+      - "scripts/vortex_verify.py"
+      - "schemas/**"
+      - "slices/**"
+      - "tests/**"
+      - ".github/workflows/vortex-acceptance.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile verifier
+        run: python -m py_compile scripts/vortex_verify.py
+      - name: Acceptance suite
+        run: python -m unittest discover -s tests -v
+      - name: Validate JSON documents
+        run: |
+          python -m json.tool schemas/receipt.v1.json >/dev/null
+          python -m json.tool schemas/receipt.example.json >/dev/null
+          python -m json.tool slices/dots_smoke.json >/dev/null
+          python -m json.tool slices/fixtures/ping.json >/dev/null
+          python -m json.tool .vortex/config.example.json >/dev/null
