@@ -155,4 +155,15 @@ test('environment configuration creates isolated replay stores per service', asy
   await orchestrator({ action: 'execute_task', subject, evidence });
   await assert.rejects(bridge({ action: 'execute_task', subject, evidence }), /replay_rejected/);
   await assert.rejects(orchestrator({ action: 'execute_task', subject, evidence }), /replay_rejected/);
+
+  process.env.HF_APPROVAL_SQLITE_DATABASE = path.join(f.dir, 'env-durable-authority.sqlite3');
+  delete process.env.HF_APPROVAL_STATE_DIR;
+  const durableBridge = createApprovalVerifierFromEnv({ serviceId: 'global-approval' });
+  const durableEvidence = signed(f.keys, { nonce: 'durableenvnonce01234567890123456789' });
+  await durableBridge({ action: 'execute_task', subject, evidence: durableEvidence });
+  const durableRestart = createApprovalVerifierFromEnv({ serviceId: 'global-approval' });
+  await assert.rejects(
+    durableRestart({ action: 'execute_task', subject, evidence: durableEvidence }),
+    /approval_replay_rejected/
+  );
 });
