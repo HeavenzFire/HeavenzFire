@@ -52,8 +52,6 @@ test('health reports registry and errors', async () => {
 test('routing, lease, commit and consensus paths emit telemetry', () => {
   const o=new SwarmObservability({capacity:256});
   const router=new SpecialistRouter({telemetry:o});
-  const route=router.route({requiredCapabilities:['research'],dots:[{dotId:'d1',capabilities:['research'],health:'healthy'}]});
-  assert.equal(route.dotId,'d1');
   const state=new Map();
   const store={
     insertIfAbsent(k,v){if(state.has(k))return{inserted:false};state.set(k,v);return{inserted:true};},
@@ -61,17 +59,25 @@ test('routing, lease, commit and consensus paths emit telemetry', () => {
     get(k){return state.get(k)||null;}
   };
   const lease=new DotLeaseCoordinator({store,telemetry:o});
-  const claimed=lease.claim('d1','worker',1000,100);
-  const committed=lease.commit('d1','worker',claimed.fence,{ok:true},101);
-  assert.equal(committed.state,'COMMITTED');
-  const votes=['a','b','c'].map(voterId=>makeVote({proposalHash:'p'.repeat(64),voterId,createdUtc:'2026-01-01T00:00:00.000Z'}));
-  assert.equal(decide(votes,{telemetry:o}).outcome,'ACCEPT');
+  let committed;
+  o.runSpanSync('swarm.dispatch',{capability:'research'},()=>{
+    const route=router.route({requiredCapabilities:['research'],dots:[{dotId:'d1',capabilities:['research'],health:'healthy'}]});
+    assert.equal(route.dotId,'d1');
+    const claimed=lease.claim('d1','worker',1000,100);
+    committed=lease.commit('d1','worker',claimed.fence,{ok:true},101);
+    assert.equal(committed.state,'COMMITTED');
+    const votes=['a','b','c'].map(voterId=>makeVote({proposalHash:'p'.repeat(64),voterId,createdUtc:'2026-01-01T00:00:00.000Z'}));
+    assert.equal(decide(votes,{telemetry:o}).outcome,'ACCEPT');
+  });
   const events=o.eventsSnapshot();
   assert.ok(events.some(e=>e.type==='span.start'&&e.name==='routing.select'));
   assert.ok(events.some(e=>e.type==='span.start'&&e.name==='lease.claim'));
   assert.ok(events.some(e=>e.type==='span.start'&&e.name==='commit.finalize'));
   assert.ok(events.some(e=>e.type==='audit.receipt'&&e.receiptHash===committed.receiptHash));
   assert.ok(events.some(e=>e.type==='span.start'&&e.name==='consensus.decide'));
+  const traceIds=events.filter(e=>e.type==='span.start'&&['swarm.dispatch','routing.select','lease.claim','commit.finalize','consensus.decide'].includes(e.name)).map(e=>e.traceId);
+  assert.equal(new Set(traceIds).size,1,'routing, lease, commit and consensus share one dispatch trace');
+  assert.equal(events.find(e=>e.type==='audit.receipt').traceId,traceIds[0]);
 });
 test('instrumentation P95 overhead is measured against a no-op baseline', () => {
   const o=new SwarmObservability({capacity:4096}), baseline=[], instrumented=[];

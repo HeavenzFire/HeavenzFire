@@ -11,6 +11,7 @@ observability.cjs is a Node-built-ins-only telemetry core. It provides a version
 - instrumentQuotaGuard(guard, telemetry) records inference admissions/denials, quota used/remaining gauges, and quota operation latency.
 - instrumentInferenceLedger(ledger, telemetry) records receipt append spans and audit correlation.
 - createHealthHandler(telemetry) returns a Node HTTP handler for the health report. The hosting server must mount it on its chosen health path; this library does not silently create a listener.
+- Wrap a complete dispatch operation in telemetry.runSpan/runSpanSync (for example, swarm.dispatch) so nested routing, lease and commit spans inherit one trace ID.
 - Use telemetry.counter/gauge/histogram for additional capability-specific signals. Labels must remain low-cardinality and must never contain prompt text or secrets.
 
 ## Boundedness and sampling
