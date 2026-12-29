@@ -1,0 +1,37 @@
+name: Release handoff attestation
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/handoff-attestation.js'
+      - 'tools/release/attest.cjs'
+      - 'tools/release/handoff-attestation.test.cjs'
+      - '.github/workflows/release-handoff-attestation.yml'
+  push:
+    branches:
+      - main
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/handoff-attestation.js'
+      - 'tools/release/attest.cjs'
+      - 'tools/release/handoff-attestation.test.cjs'
+      - '.github/workflows/release-handoff-attestation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  release-handoff-attestation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/handoff-attestation.js
+          node --check tools/release/attest.cjs
+          node --check tools/release/handoff-attestation.test.cjs
+      - name: Release handoff attestation tests
+        run: node --test tools/release/handoff-attestation.test.cjs
