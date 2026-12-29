@@ -1,4 +1,8 @@
 name: Q7 Black Swan Edge
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: ["worker/q7-black-swan-edge-runtime"]
