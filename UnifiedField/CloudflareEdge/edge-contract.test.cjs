@@ -81,3 +81,56 @@ test('reader failures do not expose exception details', async () => {
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: 'read_failed' });
 });
+
+test('authenticated dispatch validates a closed payload and requires a real start acknowledgement', async () => {
+  const payload = {
+    jobId: 'job-18',
+    idempotencyKey: 'idem-18',
+    sourceSha: 'a'.repeat(40),
+    goal: 'Run one sequential local inference'
+  };
+  let received;
+  const handler = make({
+    dispatchJob: async value => {
+      received = value;
+      return { started: true, runId: 'zdh-run-18', startedAt: '2026-12-28T20:00:00.000Z' };
+    }
+  });
+  const response = await handler(new Request('https://edge.invalid/v1/jobs', {
+    method: 'POST',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify(payload)
+  }));
+  assert.equal(response.status, 202);
+  assert.deepEqual(await response.json(), {
+    ok: true, accepted: true, execution_started: true,
+    jobId: 'job-18', runId: 'zdh-run-18', startedAt: '2026-12-28T20:00:00.000Z'
+  });
+  assert.equal(received.sourceSha, payload.sourceSha);
+  assert.equal(received.idempotencyKey, payload.idempotencyKey);
+});
+
+test('edge dispatch does not call adapter for malformed or extended payloads', async () => {
+  let calls = 0;
+  const handler = make({ dispatchJob: async () => { calls += 1; return { started: true, runId: 'r', startedAt: '2026-12-28T20:00:00Z' }; } });
+  const response = await handler(new Request('https://edge.invalid/v1/jobs', {
+    method: 'POST',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify({ jobId: 'j', idempotencyKey: 'i', sourceSha: 'a'.repeat(40), goal: 'go', command: 'arbitrary' })
+  }));
+  assert.equal(response.status, 400);
+  assert.equal(calls, 0);
+});
+
+test('edge dispatch fails closed unless the adapter confirms execution has started', async () => {
+  const handler = make({ dispatchJob: async () => ({ accepted: true, started: false }) });
+  const response = await handler(new Request('https://edge.invalid/v1/jobs', {
+    method: 'POST',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify({ jobId: 'j', idempotencyKey: 'i', sourceSha: 'b'.repeat(40), goal: 'go' })
+  }));
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: 'zdh_start_not_confirmed', accepted: false, execution_started: false
+  });
+});
