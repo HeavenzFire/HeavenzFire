@@ -7,6 +7,7 @@ const { createAgentHive } = require('./hive.cjs');
 const { evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peerlink-client.cjs');
 const { runLiveSmoke } = require('../MicroSandbox/live-smoke.cjs');
+const { loadPinnedIdentityProvider, createIdentityDispatchGate } = require('../../src/identity/deployment-provider.cjs');
 
 function required(name) {
   const value = process.env[name];
@@ -49,7 +50,7 @@ function createFailClosedAdmissionConfiguration(env = process.env) {
   });
 }
 
-async function main() {
+async function runCloudHive(identityProvider) {
   const goal = required('HF_CLOUD_GOAL');
   if (goal.length > 4000) throw new Error('goal_exceeds_4000_characters');
   if (process.env.HF_CLOUD_APPROVED !== 'true') throw new Error('explicit_cloud_execution_approval_required');
@@ -85,13 +86,17 @@ async function main() {
   const energyPerRoleWh = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH);
   const runtimePerRoleMs = Number(process.env.HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS);
 
+  const approvalId = required('HF_CLOUD_APPROVAL_ID');
+  const approvalActor = required('HF_CLOUD_APPROVAL_ACTOR');
+  const cloudRunId = required('HF_CLOUD_RUN_ID');
   const admissionConfiguration = createFailClosedAdmissionConfiguration(process.env);
   const hive = createAgentHive({
     ...admissionConfiguration,
     maxParallel: configuredParallel,
     allowRemote: true,
     roleTimeoutMs: 180000,
-    authorizeDispatch: async request => {
+    requireIdentityAuthorization: true,
+    authorizeDispatch: createIdentityDispatchGate(identityProvider, async request => {
       const admission = evaluateAutonomyAdmission({
         action: 'agent_hive.role_inference',
         taskId: request.taskId,
@@ -126,7 +131,7 @@ async function main() {
         runtimeRemainingMs -= runtimePerRoleMs;
       }
       return { ...admission, taskId: request.taskId, approvalId };
-    },
+    }),
     invokeRole: request => invokePeerLinkRuntime({
       agent: { id: request.roleId, objective: request.prompt.slice(0, 300) },
       goal,
@@ -143,9 +148,6 @@ async function main() {
     })
   });
 
-  const approvalId = required('HF_CLOUD_APPROVAL_ID');
-  const approvalActor = required('HF_CLOUD_APPROVAL_ACTOR');
-  const cloudRunId = required('HF_CLOUD_RUN_ID');
   const report = await hive.run({
     goal,
     backends: [backend],
@@ -165,6 +167,8 @@ async function main() {
     approvalActor,
     cloudRunId,
     approvalProvenance: 'workflow_metadata_only_not_cryptographically_verified',
+    identityTrustGeneration: identityProvider.trustGeneration,
+    identityCheckpointRevision: identityProvider.checkpointRevision,
     state: report.state,
     verification: report.verification,
     modelOutputUnverified: report.modelOutputUnverified,
@@ -212,6 +216,16 @@ async function main() {
   }
 }
 
+async function main() {
+  const identityProvider = await loadPinnedIdentityProvider({
+    modulePath: required('HF_IDENTITY_PROVIDER_MODULE'),
+    moduleSha256: required('HF_IDENTITY_PROVIDER_SHA256'),
+    workspace: required('GITHUB_WORKSPACE')
+  });
+  try { await runCloudHive(identityProvider); }
+  finally { await identityProvider.close(); }
+}
+
 const os = require('node:os');
 if (require.main === module) {
   main().catch(error => {
@@ -220,4 +234,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createFailClosedAdmissionConfiguration };
+module.exports = { createFailClosedAdmissionConfiguration, runCloudHive, main };

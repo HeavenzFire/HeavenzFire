@@ -62,7 +62,7 @@ jobs:
           node --check UnifiedField/AgentHive/hive.cjs
       - name: Test Hive admission, scheduling, failure handling, and workflow permissions
         run: |
-          node --test UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs src/identity/trust-bundle.test.cjs src/identity/trust-checkpoint.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
+          node --test UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs src/identity/trust-bundle.test.cjs src/identity/trust-checkpoint.test.cjs src/identity/deployment-provider.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs
 
   approval-required:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution != true }}
@@ -138,6 +138,8 @@ jobs:
           HF_CLOUD_RUN_ID: ${{ github.run_id }}
           HF_CLOUD_MAX_PARALLEL: ${{ inputs.max_parallel }}
           HF_CLOUD_REPORT_PATH: ${{ runner.temp }}/heavenzfire-agent-hive-report.json
+          HF_IDENTITY_PROVIDER_MODULE: ${{ vars.HF_IDENTITY_PROVIDER_MODULE }}
+          HF_IDENTITY_PROVIDER_SHA256: ${{ vars.HF_IDENTITY_PROVIDER_SHA256 }}
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
