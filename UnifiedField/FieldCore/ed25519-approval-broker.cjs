@@ -44,7 +44,7 @@ function signApproval({ privateKey, action, subject, approvedBy, reason, nonce =
   const signature = crypto.sign(null, Buffer.from(canonical(payload)), privateKey).toString('base64url');
   return { payload, signature };
 }
-function createEd25519ApprovalVerifier({ publicKey, stateDir, now = () => Date.now() }) {
+function createEd25519ApprovalVerifier({ publicKey, stateDir, now = () => Date.now(), auditLedger = null }) {
   if (!publicKey) throw new Error('approval_public_key_required');
   if (!stateDir) throw new Error('approval_state_dir_required');
   let key;
@@ -83,10 +83,9 @@ function createEd25519ApprovalVerifier({ publicKey, stateDir, now = () => Date.n
     } finally {
       if (fd !== undefined) fs.closeSync(fd);
     }
-    return {
-      approved: true, approvalId: p.approvalId, approvedBy: p.approvedBy,
-      reason: p.reason, method: p.method, verifiedAt: p.verifiedAt
-    };
+    const result = { approved: true, approvalId: p.approvalId, approvedBy: p.approvedBy, reason: p.reason, method: p.method, verifiedAt: p.verifiedAt, action: p.action, subjectSha256: p.subjectSha256 };
+    if (auditLedger) auditLedger.append({ actor: p.approvedBy, action: 'approval.verified', payload: { approvalId: p.approvalId, action: p.action, subjectSha256: p.subjectSha256, method: p.method } });
+    return result;
   };
 }
 function createApprovalVerifierFromEnv({ serviceId }) {

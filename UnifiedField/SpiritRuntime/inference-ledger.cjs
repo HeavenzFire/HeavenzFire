@@ -9,6 +9,7 @@ class InferenceLedger {
   constructor(options = {}) {
     this.ledgerPath = options.ledgerPath || path.join(__dirname, 'inference-ledger.jsonl');
     this.store = options.store || new TransactionalStore(options.storePath || this.ledgerPath + '.txnstore', options.storeOptions);
+    this.auditLedger = options.auditLedger || null;
     const existing = this.store.entries('inference:');
     if (!existing.length && fs.existsSync(this.ledgerPath)) {
       const content = fs.readFileSync(this.ledgerPath, 'utf8').trim();
@@ -29,6 +30,7 @@ class InferenceLedger {
     this._validate(receipt);
     const result = this.store.commit([{ type: 'set', key: 'inference:' + receipt.receiptHash, value: receipt }], { txid: 'inference:' + receipt.receiptHash });
     this._writeMaterializedLedger();
+    if (this.auditLedger) this.auditLedger.append({ actor: 'inference-ledger', action: 'inference.receipt', payload: { receiptHash: receipt.receiptHash, provider: receipt.provider || null, model: receipt.model || null, inferenceCount: receipt.inferenceCount ?? 1 } });
     return { ...result, receiptHash: receipt.receiptHash };
   }
   list() {
