@@ -24,6 +24,13 @@ test('all role dependencies resolve before any scheduler is constructed', () => 
   for (const role of canonicalRoles) {
     for (const dependency of role.dependsOn) assert.ok(ids.has(dependency), role.id + ' -> ' + dependency);
   }
+  const invalidRoles = canonicalRoles.map((role, index) => index === 0 ? { ...role, dependsOn: ['missing-role'] } : role);
+  assert.throws(() => createAgentHive({
+    roles: invalidRoles,
+    invokeRole: async () => ({ output: 'must not execute' }),
+    autonomyPolicy: { allowActions: ['agent_hive_local_compute'], denyActions: [], riskByAction: { agent_hive_local_compute: 'compute' } },
+    resolveAdmissionContext: async () => ({})
+  }), /role_dependency_missing/);
 });
 
 test('shared task contract and local lease journal expose compatible lifecycle primitives', t => {
