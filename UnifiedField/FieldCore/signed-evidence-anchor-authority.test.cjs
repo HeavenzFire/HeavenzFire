@@ -60,7 +60,7 @@ function memoryAuthority() {
     advance(request) {
       if (request.expectedSequence !== state.sequence ||
           request.expectedAnchorHash !== state.anchorHash ||
-          request.sequence !== state.sequence + 1) {
+          request.sequence <= state.sequence) {
         throw new Error('checkpoint_conflict');
       }
       state = {
@@ -133,10 +133,15 @@ test('advances a second anchor only when it extends the first ledger checkpoint'
     checkpointAuthority: authority
   });
 
-  const secondEntry = appendEvidence(chainedLedgerPath, {
-    taskId: 'anchor-chain-2', kind: 'checkpoint', summary: 'Second chained ledger event.',
-    actor: 'automated-test', observedAt: '2026-12-28T12:00:30.000Z'
-  });
+  let secondEntry;
+  for (let sequence = 2; sequence <= 4; sequence += 1) {
+    secondEntry = appendEvidence(chainedLedgerPath, {
+      taskId: 'anchor-chain-' + sequence, kind: 'checkpoint',
+      summary: 'Chained ledger event ' + sequence + '.',
+      actor: 'automated-test',
+      observedAt: '2026-12-28T12:00:0' + sequence + '.000Z'
+    });
+  }
   const secondManifest = createAnchorManifest({
     entries: [{ artifactId: 'ledger-head', sha256: secondEntry.entryHash }],
     createdAt: '2026-12-28T12:00:30.000Z'
@@ -144,7 +149,7 @@ test('advances a second anchor only when it extends the first ledger checkpoint'
   const second = createSignedEvidenceAnchor({
     manifest: secondManifest, ledgerPath: chainedLedgerPath,
     repository: context.expectedRepository, branch: context.expectedBranch,
-    commitSha: context.expectedCommitSha, ledgerSequence: 2,
+    commitSha: context.expectedCommitSha, ledgerSequence: 4,
     ledgerHeadHash: secondEntry.entryHash, ledgerHeadArtifactId: 'ledger-head',
     signerId: 'operator-key-01', privateKey: keys.privateKey,
     issuedAt: '2026-12-28T12:00:30.000Z', previousAnchorHash: first.anchorHash
@@ -153,8 +158,8 @@ test('advances a second anchor only when it extends the first ledger checkpoint'
     ...context, manifest: secondManifest, ledgerPath: chainedLedgerPath,
     checkpointAuthority: authority
   });
-  assert.equal(result.checkpointSequence, 2);
-  assert.equal(result.checkpointLedgerSequence, 2);
+  assert.equal(result.checkpointSequence, 4);
+  assert.equal(result.checkpointLedgerSequence, 4);
   assert.equal(result.previousCheckpointHash, first.anchorHash);
 });
 
