@@ -105,6 +105,29 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   return { ok:true, code:'DNS_PUBLIC_ADDRESSES_PINNED', hostname:url.hostname, addresses, lookup:pinnedLookup };
 }
 
+
+function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', headers={}, timeoutMs=10000 }={}) {
+  if (!provider || provider.mode !== 'online' || !safeEndpoint(provider) || !resolution || resolution.ok !== true || typeof resolution.lookup !== 'function') {
+    return { ok:false, code:'PINNED_HTTPS_INPUT_REJECTED' };
+  }
+  let url;
+  try { url = new URL(provider.endpoint); } catch { return { ok:false, code:'PINNED_HTTPS_INPUT_REJECTED' }; }
+  const normalizeHost = value => String(value || '').toLowerCase().replace(/\.$/, '');
+  if (normalizeHost(resolution.hostname) !== normalizeHost(url.hostname) || !Array.isArray(resolution.addresses) || resolution.addresses.length === 0 ||
+      resolution.addresses.some(item => !item || item.family !== 4 || net.isIP(item.address) !== 4 || !isPublicIpv4(item.address))) {
+    return { ok:false, code:'PINNED_HTTPS_RESOLUTION_MISMATCH' };
+  }
+  if (typeof method !== 'string' || !/^[A-Z]+$/.test(method) || !headers || typeof headers !== 'object' || Array.isArray(headers) ||
+      !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
+    return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
+  }
+  return { ok:true, code:'PINNED_HTTPS_OPTIONS_READY', options:{
+    protocol:'https:', hostname:url.hostname, port:url.port ? Number(url.port) : 443,
+    servername:url.hostname, path:url.pathname || '/', method, headers:{...headers},
+    lookup:resolution.lookup, rejectUnauthorized:true, agent:false, timeout:timeoutMs
+  }};
+}
+
 function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.now }={}) {
   if (!Number.isInteger(failureThreshold) || failureThreshold<1 || !Number.isFinite(cooldownMs) || cooldownMs<1 || typeof now!=='function') throw new TypeError('invalid_circuit_breaker_configuration');
   let failures=0, openedAt=0, probeInFlight=false, generation=0;
@@ -156,4 +179,4 @@ async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retr
   }
   return {ok:false,code:'ALL_ROUTES_FAILED',attempts};
 }
-module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint};
+module.exports={EXPECTED_ROLE_COUNT,validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions};
