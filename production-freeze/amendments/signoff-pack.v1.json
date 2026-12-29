@@ -1,10 +1,10 @@
 {
   "schema": "heavenzfire.production-freeze.amendment.v1",
-  "id": "final-production-signoff-current-base",
+  "id": "final-production-signoff-latest-merged-head",
   "repository": "HeavenzFire/HeavenzFire",
   "targetBranch": "hardbake/local-orchestrator-dots",
-  "baseCommit": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
-  "priorManifestSha256": "3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2",
+  "baseCommit": "1188e03298e1fa76720930c95461870fe9d3c284",
+  "priorManifestSha256": "dbbe0c5c821b91f3e777ef228b9503a183a2f7f79c6bd5d1411be37ce8ad30eb",
   "paths": [
     "production-freeze/amendments/signoff-pack.v1.json",
     "production-freeze/signoff/cutover-signoff.v1.json",
@@ -12,7 +12,7 @@
     "production-freeze/README.md",
     "production-freeze/manifest.json"
   ],
-  "intent": "Reconcile the final production signoff pack to the current hardbake head after merged PRs #474, #475, #478, #479, and #480; record 10K proof as unmerged/unmeasured and preserve explicit NO-GO gates.",
+  "intent": "Reconcile the final production signoff pack to current hardbake head after merged PRs #474, #475, #478, #479, #480, and #482; record 10K proof as unmerged/unmeasured and preserve explicit NO-GO gates.",
   "attestation": {
     "scheme": "GitHub Artifact Attestation (Sigstore keyless)",
     "subjectPath": "production-freeze/signoff/cutover-signoff.v1.json",
@@ -22,6 +22,6 @@
     "inference": "+1 GPT",
     "capital": "zero"
   },
-  "signoffPackSha256": "76421b713783c20af6ae75a37b0afd41821cb7c00afdf00a867dfd891e06060e",
-  "amendmentSha256": "091aec44418a4db4a783acf9a02e12bfdfb3a978d1e10e4712ef2dbd11b0c388"
+  "signoffPackSha256": "db627e49982295551e9890b56a7a9fd211925720c21d80fdbde77820193df195",
+  "amendmentSha256": "54a189a58d5c941b181f72679107d02ced1609d941586fe684a7e9638358b27f"
 }
