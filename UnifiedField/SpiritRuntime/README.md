@@ -12,11 +12,11 @@ Node.js CommonJS, Node built-ins only. No third-party runtime packages, paid API
 - SpiritCapability: default catalog includes browser read/prepare/commit, file read/prepare, memory/context read/prepare, planning/reporting, specialist delegation, approvals and always-forbidden operations. Callers cannot downgrade a capability's permission tier.
 - SpecialistContract: login, checkout, bot-challenge, file-operation and research contracts. These are typed delegation boundaries, not autonomous credential handlers or challenge bypasses.
 - Integration: registry includes native ledger and permanent-instance storage as enabled, with browser, Cloudflare edge and Supabase bridge disabled until their adapters actually exist and are tested.
-- Permission tiers: read, prepare, commit-with-approval and forbidden. Commit requires a valid, unexpired SHA-256 approval receipt; forbidden is always denied.
+- Permission tiers: read, prepare, commit-with-approval and forbidden. Commit requires an unexpired Ed25519 signature from a registered, non-revoked approver, bound to the exact capability, action and commit SHA; unsigned, tampered, expired, unknown-signer and revoked approvals are denied. Private keys are generated at runtime/test time and are never stored in the repository.
 
 ## Security and scope
 
-Actual provider/browser connectors, secret custody and human approval UI are not included. Approval receipts currently use deterministic hashes for integrity, not asymmetric identity signatures; production key custody/signatures remain a gate. Permanent instance storage is single-process/local-file persistence, not distributed consensus or multi-writer transactional storage. DotQueue is an in-memory sequential reference executor, not a distributed durable queue. The 10k benchmark is an in-process software proxy, not distributed worker proof.
+Actual provider/browser connectors, secure production key custody and human approval UI are not included. Ed25519 signing and verification are implemented, but private-key provisioning, hardware-backed custody, multi-operator enrollment and durable revocation distribution remain production gates. Permanent instance storage is single-process/local-file persistence, not distributed consensus or multi-writer transactional storage. DotQueue is an in-memory sequential reference executor, not a distributed durable queue. The 10k benchmark is an in-process software proxy, not distributed worker proof.
 
 ## Tests and benchmark
 
@@ -27,3 +27,4 @@ Run:
 - node UnifiedField/SpiritRuntime/scale-proof.cjs 10000
 
 Local validation receipts are in test-receipt.local.json and scale-proof.local.json. Hosted CI has not yet completed; no GreenReceipt is claimed.
+\n## Identity and approval signatures\n\n`identity.cjs` uses Node's built-in Ed25519 support. `generateIdentity()` returns a runtime-only private key plus its public key; callers register only the public key with `IdentityRegistry`. `signApprovalReceipt()` signs canonical receipt bytes and binds approval to `capabilityId`, `action`, `commitSha`, and expiry. `SpiritRegistry.authorize()` requires the identity registry and commit SHA for every `commit-with-approval` action. Revocation is enforced in-memory; persistence/replication of the revocation list is a remaining production gate. Never persist or commit private key material.\n
