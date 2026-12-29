@@ -19,7 +19,7 @@ The runner starts a disposable Postgres container with a tmpfs data directory, c
 
 It then runs the SQL RPC integration suite and starts two independent `psql` clients concurrently against one queued task. The suite covers heartbeat sequence/upsert, live claim, receipt-link idempotency, task completion, stale lease reclaim, rejection of stale fencing tokens and stale receipt links, monotonic re-claim epoch, named Dots inference admission/record/completion, and a two-worker single-task claim race.
 
-The container is removed (including its tmpfs data) on exit. The password in compose is a disposable local test value only; it is not a production credential and must never be reused.
+The container is removed (including its tmpfs data) on exit. The container uses trust authentication only inside its isolated, disposable network; no credential is configured or stored.
 
 ## Evidence boundary
 
