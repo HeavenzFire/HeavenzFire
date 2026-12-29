@@ -1,0 +1,32 @@
+name: Signed release set
+on:
+  pull_request:
+    paths:
+      - 'src/core/signed-release-set.js'
+      - 'tools/release/signed-release-set.cjs'
+      - 'tools/release/signed-release-set.test.cjs'
+      - '.github/workflows/signed-release-set.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/signed-release-set.js'
+      - 'tools/release/signed-release-set.cjs'
+      - 'tools/release/signed-release-set.test.cjs'
+      - '.github/workflows/signed-release-set.yml'
+permissions:
+  contents: read
+jobs:
+  signed-release-set:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/signed-release-set.js
+          node --check tools/release/signed-release-set.cjs
+          node --check tools/release/signed-release-set.test.cjs
+      - name: Real-key release-set tests
+        run: node --test tools/release/signed-release-set.test.cjs
