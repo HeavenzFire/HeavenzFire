@@ -12,7 +12,6 @@ on:
       - 'src/core/provenance-trust-policy.js'
       - 'tools/release/provenance-trust-policy.cjs'
       - 'tools/release/provenance-trust-policy.test.cjs'
-      - '.github/workflows/provenance-trust-policy.yml'
 permissions:
   contents: read
 concurrency:
