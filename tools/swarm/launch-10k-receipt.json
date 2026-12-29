@@ -1,7 +1,7 @@
 {
-  "schema": "heavenzfire.dots.logical-execution-receipt.v2",
-  "execution": "actual-local-deterministic-logical-dot-run",
-  "generatedAt": "2026-12-29T12:42:12.877Z",
+  "schema": "heavenzfire.dots.logical-execution-receipt.v3",
+  "execution": "actual-local-logical-dot-run-with-optional-ollama-named-brain",
+  "generatedAt": "2026-12-29T12:44:45.380Z",
   "runtime": {
     "node": "v22.16.0",
     "platform": "linux",
@@ -10,16 +10,44 @@
   "plan": {
     "waves": 6,
     "shardsPerWave": 20,
-    "waveDots": [500, 500, 1000, 2000, 4000, 2000],
-    "shardDots": [25, 25, 50, 100, 200, 100],
+    "waveDots": [
+      500,
+      500,
+      1000,
+      2000,
+      4000,
+      2000
+    ],
+    "shardDots": [
+      25,
+      25,
+      50,
+      100,
+      200,
+      100
+    ],
     "totalDots": 10000,
     "consensusThreshold": 0.67,
     "quorumRule": "select two highest-weight voters; equal weights break by ascending SHA-256 hash; selected votes yes",
     "voters": [
-      { "id": "voter-alpha", "weight": 0.34 },
-      { "id": "voter-beta", "weight": 0.34 },
-      { "id": "voter-gamma", "weight": 0.32 }
-    ]
+      {
+        "id": "voter-alpha",
+        "weight": 0.34
+      },
+      {
+        "id": "voter-beta",
+        "weight": 0.34
+      },
+      {
+        "id": "voter-gamma",
+        "weight": 0.32
+      }
+    ],
+    "inference": {
+      "provider": "ollama",
+      "sampleCount": 10,
+      "sampleCountEnv": "OLLAMA_SAMPLE_COUNT (default 10, max 1000)"
+    }
   },
   "results": {
     "dotsProcessed": 10000,
@@ -31,19 +59,82 @@
     "consensusPassRatePercent": 100,
     "consensusYesWeightPerDot": 0.68,
     "errors": 0,
-    "durationMs": 499.487,
-    "throughputDotsPerSecond": 20020.54,
+    "durationMs": 253.69,
+    "throughputDotsPerSecond": 39418.19,
     "modelInferenceCount": 0,
+    "modelInferenceFailures": 0,
     "gptInferenceTurns": 1,
     "deterministicOperationsAreModelInference": false
   },
+  "inference": {
+    "provider": "ollama",
+    "hostConfigured": false,
+    "model": null,
+    "status": "unavailable",
+    "sampleRequested": 10,
+    "sampleAttempted": 0,
+    "inferenceSuccesses": 0,
+    "inferenceFailures": 0,
+    "latencyMsTotal": 0,
+    "latencyMsAverage": 0,
+    "probe": "not-run",
+    "error": "OLLAMA_HOST is not configured"
+  },
   "waves": [
-    { "wave": 1, "shards": 20, "dots": 500, "consensusPass": 500, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 65.788 },
-    { "wave": 2, "shards": 20, "dots": 500, "consensusPass": 500, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 45.21 },
-    { "wave": 3, "shards": 20, "dots": 1000, "consensusPass": 1000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 90.577 },
-    { "wave": 4, "shards": 20, "dots": 2000, "consensusPass": 2000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 119.85 },
-    { "wave": 5, "shards": 20, "dots": 4000, "consensusPass": 4000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 138.111 },
-    { "wave": 6, "shards": 20, "dots": 2000, "consensusPass": 2000, "consensusReject": 0, "consensusPassRatePercent": 100, "durationMs": 39.739 }
+    {
+      "wave": 1,
+      "shards": 20,
+      "dots": 500,
+      "consensusPass": 500,
+      "consensusReject": 0,
+      "consensusPassRatePercent": 100,
+      "durationMs": 28.966
+    },
+    {
+      "wave": 2,
+      "shards": 20,
+      "dots": 500,
+      "consensusPass": 500,
+      "consensusReject": 0,
+      "consensusPassRatePercent": 100,
+      "durationMs": 20.618
+    },
+    {
+      "wave": 3,
+      "shards": 20,
+      "dots": 1000,
+      "consensusPass": 1000,
+      "consensusReject": 0,
+      "consensusPassRatePercent": 100,
+      "durationMs": 22.284
+    },
+    {
+      "wave": 4,
+      "shards": 20,
+      "dots": 2000,
+      "consensusPass": 2000,
+      "consensusReject": 0,
+      "consensusPassRatePercent": 100,
+      "durationMs": 39.099
+    },
+    {
+      "wave": 5,
+      "shards": 20,
+      "dots": 4000,
+      "consensusPass": 4000,
+      "consensusReject": 0,
+      "consensusPassRatePercent": 100,
+      "durationMs": 72.647
+    },
+    {
+      "wave": 6,
+      "shards": 20,
+      "dots": 2000,
+      "consensusPass": 2000,
+      "consensusReject": 0,
+      "consensusPassRatePercent": 100,
+      "durationMs": 68.436
+    }
   ],
   "hashChain": {
     "entries": 10000,
