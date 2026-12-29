@@ -63,6 +63,8 @@ test('restore latency reports median and p95 for 10k entries', () => {
     for (let i = 0; i < 20; i++) { const start = process.hrtime.bigint(); restoreSnapshot({ snapshotPath: f.snapshotPath, storePath: f.storePath }); durations.push(Number(process.hrtime.bigint() - start) / 1e6); }
     durations.sort((a, b) => a - b);
     const p95 = durations[Math.ceil(durations.length * 0.95) - 1];
-    assert.ok(Number.isFinite(p95) && p95 >= 0); assert.ok(Number.isFinite(durations[Math.floor(durations.length / 2)]));
+    const median = (durations[9] + durations[10]) / 2;
+    console.log('RESTORE_LATENCY_10K_MS ' + JSON.stringify({ samples: durations.length, median, p95 }));
+    assert.ok(Number.isFinite(p95) && p95 >= 0); assert.ok(Number.isFinite(median));
   } finally { f.cleanup(); }
 });
