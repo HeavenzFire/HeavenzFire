@@ -2,15 +2,16 @@ name: Release root closure
 on:
   pull_request:
     paths:
+      - '.github/workflows/release-root-closure.yml'
       - 'src/core/release-root-closure.js'
       - 'tools/release/release-root-closure.cjs'
       - 'tools/release/release-root-closure.test.cjs'
-      - '.github/workflows/release-root-closure.yml'
       - 'src/core/signed-release-set.js'
       - 'tools/release/signed-release-set.cjs'
   push:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
+      - '.github/workflows/release-root-closure.yml'
       - 'src/core/release-root-closure.js'
       - 'tools/release/release-root-closure.cjs'
       - 'tools/release/release-root-closure.test.cjs'
@@ -21,7 +22,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/release-root-closure.yml'
 
 jobs:
   release-root-closure:

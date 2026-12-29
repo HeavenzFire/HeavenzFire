@@ -3,15 +3,16 @@ name: Release bundle proof
 on:
   pull_request:
     paths:
+      - '.github/workflows/release-bundle-proof.yml'
       - 'src/core/bundle-proof.js'
       - 'tools/release/proof.cjs'
       - 'tools/release/bundle-proof.test.cjs'
-      - '.github/workflows/release-bundle-proof.yml'
   push:
     branches:
       - main
       - hardbake/local-orchestrator-dots
     paths:
+      - '.github/workflows/release-bundle-proof.yml'
       - 'src/core/bundle-proof.js'
       - 'tools/release/proof.cjs'
       - 'tools/release/bundle-proof.test.cjs'
@@ -22,7 +23,6 @@ permissions:
 concurrency:
   group: proof-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/release-bundle-proof.yml'
 
 jobs:
   release-bundle-proof:

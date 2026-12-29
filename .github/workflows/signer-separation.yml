@@ -2,14 +2,15 @@ name: Signer separation attestation
 on:
   pull_request:
     paths:
+      - '.github/workflows/signer-separation.yml'
       - 'src/core/signer-separation.js'
       - 'src/core/artifact-links.js'
       - 'tools/release/signer-separation.cjs'
       - 'tools/release/signer-separation.test.cjs'
-      - '.github/workflows/signer-separation.yml'
   push:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
+      - '.github/workflows/signer-separation.yml'
       - 'src/core/signer-separation.js'
       - 'src/core/artifact-links.js'
       - 'tools/release/signer-separation.cjs'
@@ -19,7 +20,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/signer-separation.yml'
 
 jobs:
   signer-separation:

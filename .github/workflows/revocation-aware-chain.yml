@@ -2,15 +2,16 @@ name: Revocation-aware release chain
 on:
   pull_request:
     paths:
+      - '.github/workflows/revocation-aware-chain.yml'
       - 'src/core/revocation-aware-chain.js'
       - 'src/core/emergency-root-control.js'
       - 'src/core/artifact-links.js'
       - 'tools/release/revocation-aware-chain.cjs'
       - 'tools/release/revocation-aware-chain.test.cjs'
-      - '.github/workflows/revocation-aware-chain.yml'
   push:
     branches: [main, hardbake/local-orchestrator-dots]
     paths:
+      - '.github/workflows/revocation-aware-chain.yml'
       - 'src/core/revocation-aware-chain.js'
       - 'src/core/emergency-root-control.js'
       - 'src/core/artifact-links.js'
@@ -21,7 +22,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-      - '.github/workflows/revocation-aware-chain.yml'
 
 jobs:
   revocation-aware-chain:
