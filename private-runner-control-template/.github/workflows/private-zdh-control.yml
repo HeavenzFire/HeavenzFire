@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   bounded-operation:
-    if: github.repository == 'HeavenzFire/runner-control' && github.ref == 'refs/heads/main'
+    if: github.repository == 'HeavenzFire/runner-control' && github.ref == 'refs/heads/feat/owned-floor-contracts'
     runs-on: [self-hosted, zdh, windows]
     timeout-minutes: 10
     steps:
@@ -25,7 +25,7 @@ jobs:
         shell: powershell
         run: |
           if ($env:GITHUB_REPOSITORY -ne 'HeavenzFire/runner-control') { throw 'Repository guard rejected execution.' }
-          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Ref guard rejected execution.' }
+          if ($env:GITHUB_REF -ne 'refs/heads/feat/owned-floor-contracts') { throw 'Ref guard rejected execution.' }
           $policy = Get-Content './runner-policy.json' -Raw | ConvertFrom-Json
           if ($policy.admission.max_concurrent_inferences -ne 1 -or $policy.admission.queue_enabled) { throw 'Runner policy rejected execution.' }
       - name: Execute approved bounded operation
@@ -38,3 +38,11 @@ jobs:
           } elseif ($env:HF_OPERATION -eq 'receipt-sync') {
             ./scripts/Sync-VerifiedReceipts.ps1
           } else { throw 'Unsupported operation.' }
+      - name: Upload verified receipt evidence
+        if: inputs.operation == 'receipt-sync'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zdh-verified-receipts-${{ github.run_id }}
+          path: owned-floor-receipts/*.json
+          if-no-files-found: error
+          retention-days: 30
