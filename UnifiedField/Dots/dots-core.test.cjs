@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createDotsCore, canonicalJson } = require('./dots-core.cjs');
 
+
 function setup(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-dots-'));
   const journalPath = path.join(dir, 'dots-events.jsonl');
@@ -234,4 +235,23 @@ test('maxRetries is bounded and included in the owner-approved task digest', t =
   const changed = { ...task, maxRetries: 1 };
   assert.notEqual(core.approvalPayload(task.id, { approvedBy: 'owner', reason: 'test', issuedAt: Date.now(), expiresAt: Date.now()+1000 }).taskDigest,
     require('node:crypto').createHash('sha256').update(canonicalJson({ id: changed.id, title: changed.title, type: changed.type, input: changed.input, createdAt: changed.createdAt, runAt: changed.runAt, maxRetries: changed.maxRetries })).digest('hex'));
+});
+
+test('Dots Core exposes the durable six-state lifecycle alongside legacy task APIs', t => {
+  const { core, journalPath, ownerPublicKeyPem } = setup(t);
+  const dot = core.lifecycle.createDot({ id: 'core-dot-1', idempotencyKey: 'core-request-1' });
+  assert.equal(dot.state, 'PENDING');
+  const lease = core.lifecycle.leaseNext('core-worker');
+  assert.equal(lease.id, dot.id);
+  core.lifecycle.start(dot.id, 'core-worker', lease.leaseEpoch);
+  core.lifecycle.commit(dot.id, 'core-worker', lease.leaseEpoch, { ok: true }, 'core-commit-1');
+  assert.equal(core.lifecycle.getDot(dot.id).state, 'COMMITTED');
+  core.close();
+  const recovered = createDotsCore({
+    journalPath,
+    ownerPublicKeyPem,
+    lifecycleJournalPath: journalPath + '.lifecycle.wal.jsonl'
+  });
+  assert.equal(recovered.lifecycle.getDot(dot.id).state, 'COMMITTED');
+  recovered.close();
 });

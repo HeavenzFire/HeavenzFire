@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { createDotLifecycle } = require('./dot-lifecycle.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -51,6 +52,7 @@ function createDotsCore(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
   const idFactory = typeof options.idFactory === 'function' ? options.idFactory : crypto.randomUUID;
   const leaseMs = Math.max(1000, Math.min(Number(options.leaseMs || 60000), 300000));
+  const lifecycle = createDotLifecycle({ journalPath: options.lifecycleJournalPath || journalPath + '.lifecycle.wal.jsonl', now, leaseMs, maxAttempts: options.lifecycleMaxAttempts ?? 3, seed: options.lifecycleRetrySeed || 'heavenzfire-dots-core' });
   let ownerPublicKey = null;
   if (options.ownerPublicKeyPem) {
     try { ownerPublicKey = crypto.createPublicKey(options.ownerPublicKeyPem); }
@@ -373,9 +375,9 @@ function createDotsCore(options = {}) {
     return { schemaVersion: 1, sequence, headHash: previousHash, taskCount: tasks.size, paused, lastOwnerControlIssuedAt, counts };
   }
 
-  function close() { closed = true; }
+  function close() { closed = true; lifecycle.close(); }
 
-  return Object.freeze({ createTask, approveTask, approvalPayload, taskDigest: id => taskDigest(getTask(id)), controlPayload, setRunState, claimNext, heartbeatTask, releaseTask, completeTask, failTask, cancelTask, listTasks, status, close });
+  return Object.freeze({ createTask, approveTask, approvalPayload, taskDigest: id => taskDigest(getTask(id)), controlPayload, setRunState, claimNext, heartbeatTask, releaseTask, completeTask, failTask, cancelTask, listTasks, status, lifecycle, close });
 }
 
 module.exports = { createDotsCore, canonicalJson };

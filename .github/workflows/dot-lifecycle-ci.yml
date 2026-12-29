@@ -1,0 +1,45 @@
+name: Dot lifecycle hardening
+on:
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/Dots/dot-lifecycle.cjs'
+      - 'UnifiedField/Dots/dot-lifecycle.test.cjs'
+      - 'UnifiedField/Dots/dots-core.cjs'
+      - 'UnifiedField/Dots/dots-core.test.cjs'
+      - '.github/workflows/dot-lifecycle-ci.yml'
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/Dots/dot-lifecycle.cjs'
+      - 'UnifiedField/Dots/dot-lifecycle.test.cjs'
+      - 'UnifiedField/Dots/dots-core.cjs'
+      - 'UnifiedField/Dots/dots-core.test.cjs'
+      - '.github/workflows/dot-lifecycle-ci.yml'
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/Dots/dot-lifecycle.cjs
+          node --check UnifiedField/Dots/dot-lifecycle.test.cjs
+          node --check UnifiedField/Dots/dots-core.cjs
+      - name: Lifecycle and Dots regression tests
+        run: |
+          node --test UnifiedField/Dots/dot-lifecycle.test.cjs
+          node --test UnifiedField/Dots/dots-core.test.cjs
+      - name: Secret-pattern scan
+        shell: bash
+        run: |
+          if grep -RInE --exclude-dir=.git --exclude='*.lock' '(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{30,}|AIza[0-9A-Za-z_-]{30,})' UnifiedField/Dots/dot-lifecycle.cjs UnifiedField/Dots/dot-lifecycle.test.cjs UnifiedField/Dots/dots-core.cjs UnifiedField/Dots/dots-core.test.cjs; then
+            echo 'Potential secret pattern found' >&2
+            exit 1
+          fi
