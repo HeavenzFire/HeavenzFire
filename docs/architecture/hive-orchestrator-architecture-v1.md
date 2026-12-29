@@ -23,7 +23,7 @@ The following are repository observations from the inspected branch, not inferre
 
 | Component | Observed responsibility | Boundary |
 |---|---|---|
-| `UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs` | Declares the 16-role dependency DAG and local inference request behavior | Role execution and DAG definition; local inference endpoint validation is loopback-only |
+| `UnifiedField/FieldCore/agent-role-registry.cjs` | Canonical immutable 16-role DAG and dependency validator | Sole source of role identity, metadata, and dependency edges; consumers import this object |
 | `UnifiedField/AgentHive/hive.cjs` | Plans backend assignments, applies autonomy admission, queues ready roles, and dispatches bounded calls | Maximum parallelism is 16; default configured parallelism is 4 |
 | `UnifiedField/LocalOrchestrator/orchestrator.cjs` | Local task proposal/approval/run/verify HTTP lifecycle and provider selection | Loopback-only control server; local JSONL task ledger |
 | `UnifiedField/LocalOrchestrator/worker-lease-registry.cjs` | Durable worker leases, heartbeats, event journal, lock and recovery behavior | Single-host shared-filesystem coordination, not a distributed database |
@@ -32,7 +32,7 @@ The following are repository observations from the inspected branch, not inferre
 | GitHub Actions validation workflows | Parallel repository validation and bounded branch CI | CI jobs are not autonomous model workers |
 | Dashboard | Human-readable status projection | Must display observed leases/heartbeats and provenance, not infer runtime state from registry size |
 
-The `docs/agent-fleet/1000-worker-orchestrator.md` plan names a FieldCore role registry as canonical, while the inspected Hive imports `ROLES` from `QuantumLab/sixteen-role-orchestrator.cjs`. The named `UnifiedField/FieldCore/agent-role-registry.cjs` path was not present on this branch at inspection. Treat this as a registry ownership/documentation drift to resolve before introducing another role source. Do not create a second independently editable role list.
+The FieldCore role registry is now the canonical source. `QuantumLab/sixteen-role-orchestrator.cjs` and `AgentHive/hive.cjs` import the same exported `ROLES` object; the QuantumLab and Hive test suites also consume that module. `agent-role-registry.test.cjs` verifies uniqueness, immutability, dependency resolution, and cycle rejection. `AgentHive/cross-component-contract.test.cjs` checks object identity and the task/lease contract surface. Keep all future role changes in FieldCore only.
 
 ## 3. Canonical task envelope
 
@@ -147,3 +147,15 @@ The architecture is not enterprise-production-ready until evidence closes each a
 6. Keep remote execution blocked until its admission verifier and shared coordinator pass the production gates.
 
 This document defines the integration target and identifies explicit gaps. It does not claim that the gaps are already closed, that 1,000 workers are running, or that remote execution is deployed.
+
+
+## 11. Canonical registry and contract-test evidence (2026-12-28)
+
+The canonical registry and its first cross-component checks were added on `fix/hive-orchestrator-ready`.
+
+- Canonical registry: `UnifiedField/FieldCore/agent-role-registry.cjs`; frozen role records and dependency arrays; validates exactly 16 unique roles, known dependencies, no self-edges, and acyclic dependency graph.
+- Consumer wiring: QuantumLab and AgentHive import the exact same registry module. AgentHive exports the same reference for identity assertions; its existing test now imports from FieldCore.
+- Focused tests: `UnifiedField/FieldCore/agent-role-registry.test.cjs` and `UnifiedField/AgentHive/cross-component-contract.test.cjs`.
+- Cross-component assertions cover shared role-object identity, DAG dependency resolution, task proposal/approval/running transitions, local lease-registry API availability and empty-journal verification, and fail-closed Hive construction without a trusted admission provider.
+
+**Evidence status:** source edits are committed and individually read back from the target branch. These tests have not yet been executed in a checkout and no green CI run for the resulting head has yet been observed. Do not treat the existence of test files as passing test evidence.
