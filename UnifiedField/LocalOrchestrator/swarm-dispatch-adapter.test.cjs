@@ -1,0 +1,76 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createSwarmDispatchAdapter } = require('./swarm-dispatch-adapter.cjs');
+
+const providers = [
+  { id: 'remote', mode: 'online', endpoint: 'https://remote.example/v1', healthy: true, latencyMs: 5, active: 0, capacity: 4 },
+  { id: 'local-a', mode: 'offline', endpoint: 'http://127.0.0.1:11434', healthy: true, latencyMs: 30, active: 1, capacity: 4 },
+  { id: 'local-b', mode: 'offline', endpoint: 'http://127.0.0.1:11435', healthy: true, latencyMs: 20, active: 0, capacity: 2 }
+];
+const task = { sensitivity: 'public', externalDataAllowed: true };
+
+test('dispatch adapter selects offline capacity before a faster online route', async () => {
+  const calls = [];
+  const adapter = createSwarmDispatchAdapter({
+    providers,
+    policy: { allowOnline: true, humanApproved: true },
+    invoke: async provider => { calls.push(provider.id); return { ok: true, value: 'done' }; }
+  });
+  const result = await adapter.dispatch({ task });
+  assert.equal(result.ok, true);
+  assert.equal(result.route, 'local-b');
+  assert.deepEqual(calls, ['local-b']);
+});
+
+test('online route is never considered without explicit policy and human approval', async () => {
+  const adapter = createSwarmDispatchAdapter({
+    providers: [providers[0]],
+    invoke: async () => { throw new Error('must_not_dispatch'); }
+  });
+  const result = await adapter.dispatch({ task });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'NO_ELIGIBLE_ROUTE');
+});
+
+test('side-effecting multi-route dispatch requires an idempotency key', async () => {
+  let calls = 0;
+  const adapter = createSwarmDispatchAdapter({
+    providers: providers.slice(1),
+    invoke: async () => { calls++; return { ok: true }; }
+  });
+  const result = await adapter.dispatch({ task, sideEffecting: true });
+  assert.equal(result.code, 'IDEMPOTENCY_KEY_REQUIRED');
+  assert.equal(calls, 0);
+});
+
+test('retryable failure advances with the same idempotency key', async () => {
+  const calls = [];
+  const adapter = createSwarmDispatchAdapter({
+    providers: providers.slice(1),
+    maxAttempts: 2,
+    invoke: async (provider, context) => {
+      calls.push([provider.id, context.idempotencyKey]);
+      if (provider.id === 'local-b') throw Object.assign(new Error('temporary'), { retryable: true });
+      return { ok: true, value: 'accepted' };
+    }
+  });
+  const result = await adapter.dispatch({ task, sideEffecting: true, idempotencyKey: 'task-123' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, [['local-b', 'task-123'], ['local-a', 'task-123']]);
+});
+
+test('non-retryable failure abstains without invoking another route', async () => {
+  const calls = [];
+  const adapter = createSwarmDispatchAdapter({
+    providers: providers.slice(1),
+    invoke: async provider => {
+      calls.push(provider.id);
+      throw new Error('policy_denied');
+    }
+  });
+  const result = await adapter.dispatch({ task });
+  assert.equal(result.ok, false);
+  assert.deepEqual(calls, ['local-b']);
+});

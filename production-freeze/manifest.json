@@ -315,6 +315,8 @@
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
+    "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
+    "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
     "docs/cutover/COLD-START-BURNIN.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
@@ -368,7 +370,17 @@
         "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs"
       ],
       "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "swarm-dispatch-adapter",
+      "priorManifestSha256": "22263f4583e065519e014f33be439b5b8b2ad1a8126fac0ad08a8a43169253c9",
+      "baseCommit": "1a7a994a77d05e7cca6fbf25b7de2a1772aeb0e9",
+      "paths": [
+        "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
+        "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "22263f4583e065519e014f33be439b5b8b2ad1a8126fac0ad08a8a43169253c9"
+  "manifestSha256": "e5179f87000bb29da7fdc0e2112c3a48715614a7a94e6ec42e30ff918f76820c"
 }
