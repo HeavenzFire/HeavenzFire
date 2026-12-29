@@ -20,10 +20,10 @@ jobs:
       - name: Resolve changed paths and enforce freeze allowlist
         shell: bash
         run: |
-          if [[ "\${{ github.event_name }}" == "pull_request" ]]; then
-            BASE="\${{ github.event.pull_request.base.sha }}"
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
           else
-            BASE="\${{ github.event.before }}"
+            BASE="${{ github.event.before }}"
             if [[ "$BASE" =~ ^0+$ ]]; then BASE="HEAD^"; fi
           fi
           echo "FREEZE_BASE=$BASE" >> "$GITHUB_ENV"
