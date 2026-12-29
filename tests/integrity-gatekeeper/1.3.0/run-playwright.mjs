@@ -54,17 +54,28 @@ try {
   }, null, { timeout: 15000 });
   const harness = JSON.parse(await page.locator("#report").textContent());
   const routeHitsBeforeToggle = mockedFacebookRouteHits;
-  const killSwitch = await page.evaluate(async () => {
-    const api = window.__HF_IGK__;
-    api.disable("playwright-kill-switch-acceptance");
-    const nativeResponse = await fetch("https://www.facebook.com/tr/?id=kill-switch");
-    const nativeStatus = nativeResponse.status;
-    api.enable();
-    const blockedResponse = await fetch("https://www.facebook.com/tr/?id=reenabled");
-    return { nativeStatus, blockedStatus: blockedResponse.status };
+  const nativeStatus = await page.evaluate(async () => {
+    window.__HF_IGK__.disable("playwright-kill-switch-acceptance");
+    const response = await fetch("https://www.facebook.com/tr/?id=kill-switch");
+    return response.status;
   });
+  const routeHitsAfterDisabledRequest = mockedFacebookRouteHits;
+  const blockedStatus = await page.evaluate(async () => {
+    window.__HF_IGK__.enable();
+    const response = await fetch("https://www.facebook.com/tr/?id=reenabled");
+    return response.status;
+  });
+  const routeHitsAfterReenabledRequest = mockedFacebookRouteHits;
+  const killSwitch = { nativeStatus, blockedStatus };
+  const routeEvidence = {
+    disabledRequestReachedPlaywrightRoute: routeHitsAfterDisabledRequest === routeHitsBeforeToggle + 1,
+    reenabledSyntheticResponseBypassedPlaywrightRoute: routeHitsAfterReenabledRequest === routeHitsAfterDisabledRequest,
+    boundary: "PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY"
+  };
   const killSwitchPassed = killSwitch.nativeStatus === 200 &&
-    killSwitch.blockedStatus === 204 && mockedFacebookRouteHits === routeHitsBeforeToggle + 1;
+    killSwitch.blockedStatus === 204 &&
+    routeEvidence.disabledRequestReachedPlaywrightRoute &&
+    routeEvidence.reenabledSyntheticResponseBypassedPlaywrightRoute;
   const report = {
     suite: "Gatekeeper v1.3.0 Chromium acceptance",
     browser: await browser.version(),
@@ -73,6 +84,7 @@ try {
     harnessTests: harness,
     killSwitch,
     killSwitchPassed,
+    routeEvidence,
     mockedFacebookRouteHits,
     networkBoundary: "PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY",
     zeroTelemetryProof: "NOT_ESTABLISHED",
