@@ -22,7 +22,7 @@ async function main() {
   });
   try {
     const dots = Array.from({ length: dotCount }, (_, index) => ({ id: 'dot-' + String(index).padStart(5, '0'), value: index }));
-    const result = await app.runScaleDots({ dots, workers: workerCount, injectKills, leaseMs: 3000, heartbeatMs: 25, maxAttempts: 4 });
+    const result = await app.runScaleDots({ dots, workers: workerCount, injectKills, leaseMs: 10000, heartbeatMs: 25, maxAttempts: 4 });
     const { receipts, ...summary } = result;
     process.stdout.write(JSON.stringify({ entrypoint: 'UnifiedField/LocalOrchestrator/launch-10k.cjs', ...summary }) + '\n');
     if (result.completed !== dotCount || result.uniqueReceipts !== dotCount || result.verifiedReceipts !== dotCount || result.errors !== 0) process.exitCode = 2;
