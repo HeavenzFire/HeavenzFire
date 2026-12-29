@@ -12,7 +12,6 @@ on:
       - 'tools/release/gate.cjs'
       - 'tools/release/gate.test.cjs'
       - '.github/workflows/release-evidence-gate.yml'
-      - 'src/core/*'
   push:
     branches:
       - main
@@ -23,9 +22,12 @@ on:
       - 'tools/release/gate.cjs'
       - 'tools/release/gate.test.cjs'
       - '.github/workflows/release-evidence-gate.yml'
-      - 'src/core/*'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   release-evidence-gate:
     runs-on: ubuntu-latest
