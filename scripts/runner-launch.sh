@@ -32,13 +32,15 @@ cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT TERM
 curl -fsSL "$asset_url" -o "$work/runner.tar.gz"
 tar -xzf "$work/runner.tar.gz" -C "$work"
-"$work/bin/installdependencies.sh" >/dev/null 2>&1 || true
+cd "$work"
+if [ "$platform" = "linux" ] && [ -x "./bin/installdependencies.sh" ] && command -v sudo >/dev/null; then
+  sudo ./bin/installdependencies.sh
+fi
 
 # Token comes from the existing gh credential store and is never exported or written to disk.
 registration_token="$(gh api --method POST "repos/$REPO/actions/runners/registration-token" --jq .token)"
 [ -n "$registration_token" ] || { echo "GitHub did not return a runner registration token." >&2; exit 2; }
-"$work/config.sh" --url "https://github.com/$REPO" --token "$registration_token" --name "hf-ephemeral-$(hostname)-$$" --labels "$LABEL" --ephemeral --unattended --disableupdate
+./config.sh --url "https://github.com/$REPO" --token "$registration_token" --name "hf-ephemeral-$(hostname)-$$" --labels "$LABEL" --ephemeral --unattended --disableupdate
 unset registration_token
 echo "Ephemeral runner ready; waiting for one job (label: $LABEL)."
-cd "$work"
 ./run.sh

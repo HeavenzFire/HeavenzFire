@@ -6,39 +6,36 @@ This provisions one temporary GitHub Actions runner, executes at most one queued
 
 Run the matching command on the machine that will host the runner, from any working directory:
 
-**Linux / macOS (Bash):**
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/hardbake/local-orchestrator-dots/scripts/runner-launch.sh)
-```
-
 **Windows (PowerShell 7 or Windows PowerShell 5.1):**
 ```powershell
 irm https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/hardbake/local-orchestrator-dots/scripts/runner-launch.ps1 | iex
 ```
 
-For an auditable local copy, download the script first and run `bash ./runner-launch.sh` or `./runner-launch.ps1`.
+**Linux / macOS (Bash):**
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/HeavenzFire/HeavenzFire/hardbake/local-orchestrator-dots/scripts/runner-launch.sh)
+```
+
+## Zach's immediate launch
+
+The merge push already queued workflow run **52526476812** against the `heavenzfire-ephemeral` label. Start the command above on the runner host; do not dispatch a second run. The script waits for the queued job, runs it once, and exits when the job is complete.
+
+For a future manual run, open **Actions → Launch 10k Logical Dots → Run workflow**, choose `ephemeral` for **Runner target**, then start the launcher. Choosing `hosted` uses `ubuntu-latest`.
 
 ## Prerequisites
 
 - GitHub CLI (`gh`) installed and already authenticated as an account with repository administration permission to manage Actions runners for `HeavenzFire/HeavenzFire`.
 - Network access to GitHub and the runner host.
-- Linux/macOS: `curl`, `tar`, `jq`. Windows: `curl.exe`, `Expand-Archive`, PowerShell, and GitHub CLI.
+- Linux/macOS: `curl`, `tar`, `jq`; Linux also needs `sudo` for the runner dependency installer when dependencies are missing. Windows: PowerShell, `curl.exe`, `Expand-Archive`, and GitHub CLI.
 - Node.js 22 on the runner host for the job.
-- For real Ollama inference, set the repository Actions variables `OLLAMA_HOST` and `OLLAMA_MODEL` to a reachable Ollama endpoint and installed model. These are non-secret configuration values. If they are absent, the logical 10k workload still runs and the receipt records model inference as unavailable; it does not fabricate model successes.
-
-## Queue and dispatch
-
-1. Start the one-command script. It creates a short-lived runner registration token through the already-authenticated `gh` credential store, configures the runner with the `heavenzfire-ephemeral` label and `--ephemeral`, then waits for one job.
-2. In GitHub, open **Actions → Launch 10k Logical Dots → Run workflow**.
-3. Select `ephemeral` for **Runner target**. The job matches `self-hosted, heavenzfire-ephemeral`. Leave the default `hosted` selection to use `ubuntu-latest`.
-4. The runner exits after the one job; the launcher removes its temporary directory. If no job is queued, it waits. Stop it with Ctrl+C; the ephemeral registration is discarded on the next job or can be removed from **Settings → Actions → Runners**.
+- For real Ollama inference, set the repository Actions variables `OLLAMA_HOST` and `OLLAMA_MODEL` to a reachable Ollama endpoint and installed model. These are non-secret configuration values. If absent, the logical 10k workload still runs and the receipt records model inference as unavailable; it does not fabricate model successes.
 
 ## Security boundaries
 
 - The scripts do not ask for, store, echo, or export a PAT or repository token. They use the existing `gh` login and request a short-lived runner-registration token just in time. GitHub's runner configuration command receives that token as a process argument; run on a trusted machine and do not enable shell tracing or process-command auditing that records arguments.
-- The scripts use a temporary directory, do not install a persistent service, and do not register a persistent runner.
+- The scripts use a temporary directory, do not install a persistent service, and register with `--ephemeral`; GitHub removes the runner registration after its one job.
 - Do not run an untrusted workflow on a machine containing sensitive files or credentials. The runner executes repository workflow code with the host user's permissions.
-- The workflow uses the automatic GitHub Actions token only for the checkout action, with read-only contents permission and credential persistence disabled. No repository token is supplied by the operator.
+- The workflow grants read-only contents permission and disables checkout credential persistence. No repository token is supplied by the operator.
 
 ## Evidence
 
