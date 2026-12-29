@@ -1,3 +1,7 @@
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 name: Unified Field task inbox
 
 on:
@@ -8,6 +12,11 @@ on:
       - 'unified-field/**'
       - 'worker/**'
       - 'safety/**'
+    paths:
+      - 'UnifiedField/BrowserBridge/**'
+      - 'UnifiedField/FieldCore/**'
+      - 'UnifiedField/ErrorLogicContainment/**'
+      - '.github/workflows/unified-field-cross-repo.yml'
   pull_request:
     branches:
       - main
