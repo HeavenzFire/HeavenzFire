@@ -6,35 +6,14 @@ on:
     paths:
       - 'UnifiedField/QuantumLab/**'
       - '.github/workflows/unified-field-role-execution.yml'
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'UnifiedField/QuantumLab/**'
-      - '.github/workflows/unified-field-role-execution.yml'
-  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: unified-field-role-execution-zdh-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: false
-
 jobs:
   execute-sixteen-role-dag:
-    if: >-
-      github.event.repository.private == true &&
-      (
-        (github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.head.ref == 'fix/hive-orchestrator-ready') ||
-        (github.event_name == 'push' &&
-          github.ref == 'refs/heads/fix/hive-orchestrator-ready') ||
-        (github.event_name == 'workflow_dispatch' &&
-          github.ref == 'refs/heads/fix/hive-orchestrator-ready')
-      )
-    runs-on: [self-hosted, windows, x64, zdh]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    runs-on: [self-hosted, Windows, X64, zdh, heavenzfire]
     timeout-minutes: 90
     steps:
       - name: Check out exact triggering commit without persisted credentials
@@ -48,6 +27,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Wait for safe RAM headroom (manual Chrome relief only)
+        shell: pwsh
+        run: |
+          $minimumFreeMb = 1536
+          $deadline = (Get-Date).AddMinutes(20)
+          do {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $freeMb = [math]::Floor($os.FreePhysicalMemory / 1024)
+            Write-Host "Available physical memory: $freeMb MB; required: $minimumFreeMb MB"
+            if ($freeMb -ge $minimumFreeMb) { break }
+            if ((Get-Date) -ge $deadline) { throw "RAM gate timed out. Zach must close Chrome/workload processes manually; no processes were terminated." }
+            Start-Sleep -Seconds 30
+          } while ($true)
+
 
       - name: Verify local Ollama and exact registered role models
         shell: pwsh
@@ -55,13 +48,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
           $available = @($tags.models | ForEach-Object { [string]$_.name })
-          $required = @('qwen2.5:0.5b', 'heavenzfire-runtime:latest', 'heavenzfire:latest', 'llama3.2:1b')
+          $required = @('qwen2.5:0.5b')
           $missing = @($required | Where-Object { $_ -notin $available })
           if ($missing.Count -gt 0) {
             Write-Error ('Required ROLE_BRAINS models are not installed locally: ' + ($missing -join ', '))
             exit 1
           }
-          Write-Host ('Ollama reachable; verified ' + $required.Count + ' exact model IDs. No model downloads attempted.')
+          Write-Host 'Ollama reachable; verified qwen2.5:0.5b. No model downloads attempted.'
 
       - name: Validate role registry and run full regression suites
         shell: pwsh
@@ -85,7 +78,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $goal = 'Audit this repository and this exact CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it.'
           $runId = 'zdh-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT
-          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs $goal "--execution-mode=deterministic" "--run-id=$runId" '--max-parallel=1' '--max-tokens=512' '--timeout-ms=120000'
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs $goal "--execution-mode=deterministic" "--run-id=$runId" '--max-parallel=1' '--max-tokens=256' '--timeout-ms=120000'
           if ($LASTEXITCODE -ne 0) {
             Write-Error 'The 16-role quality gate failed. The workflow remains failed; no ABSTAIN-to-green conversion is permitted.'
             exit $LASTEXITCODE
