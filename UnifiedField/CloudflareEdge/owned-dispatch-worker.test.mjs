@@ -54,3 +54,9 @@ test('valid dispatch relays only the pinned inference payload and separates acce
     assert.equal(captured.init.body, JSON.stringify({ operation: 'inference', sourceSha: 'a'.repeat(40), idempotencyKey: 'request-1234' }));
   } finally { globalThis.fetch = original; }
 });
+
+test('dispatch enforces the byte limit even without content-length', async () => {
+  const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+  const r = await handleOwnedDispatch(req('/v1/dispatch', 'POST', headers, ' '.repeat(4097)), env);
+  assert.equal(r.status, 413);
+});
