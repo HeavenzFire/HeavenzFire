@@ -36,18 +36,21 @@ function brainFixture(arm='uptime-fleet'){
 }
 test('brain inference credit requires matching arm, model, two phases, and ledger records',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dots-brain-proof-'));
+ const nl=String.fromCharCode(10);
  try{
   const {brain,lines}=brainFixture();
-  fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify(brain));
-  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),lines.map(x=>JSON.stringify(x)).join(String.fromCharCode(10))+String.fromCharCode(10)
-  const wrongArm={...brain,arm:'proof-site'};
-  fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify(wrongArm));
+  const brainPath=path.join(dir,'arm-uptime-fleet-brain.json');
+  const ledgerPath=path.join(dir,'dots-arm-uptime-fleet-inference.jsonl');
+  fs.writeFileSync(brainPath,JSON.stringify(brain));
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
+  assert.equal(validateBrainEvidence('uptime-fleet',dir).real_inferences,2);
+  fs.writeFileSync(brainPath,JSON.stringify({...brain,arm:'proof-site'}));
   assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
-  fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify(brain));
-  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),JSON.stringify({...lines[1],phase:'initial'})+String.fromCharCode(10)+JSON.stringify(lines[1])+String.fromCharCode(10)
+  fs.writeFileSync(brainPath,JSON.stringify(brain));
+  fs.writeFileSync(ledgerPath,[{...lines[1],phase:'initial'},lines[1]].map(x=>JSON.stringify(x)).join(nl)+nl);
   assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
-  fs.writeFileSync(path.join(dir,'dots-arm-uptime-fleet-inference.jsonl'),lines.map(x=>JSON.stringify(x)).join('\\n')+'\\n');
-  fs.writeFileSync(path.join(dir,'arm-uptime-fleet-brain.json'),JSON.stringify({...brain,real_inferences:99}));
+  fs.writeFileSync(ledgerPath,lines.map(x=>JSON.stringify(x)).join(nl)+nl);
+  fs.writeFileSync(brainPath,JSON.stringify({...brain,real_inferences:99}));
   assert.equal(validateBrainEvidence('uptime-fleet',dir),null);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
