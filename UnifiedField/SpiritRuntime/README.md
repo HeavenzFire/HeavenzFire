@@ -36,3 +36,11 @@ Run:
 - `node UnifiedField/SpiritRuntime/scale-proof.cjs 10000`
 
 The durable-storage suite runs SIGKILL crash recovery at four fault points, concurrent multi-process writers, torn-write recovery, checksum corruption detection, and persistence integration checks. Hosted CI status must be verified separately; local test results are not a GreenReceipt.
+
+
+## Additional governance and worker implementation (parallel PR #442)
+
+- `slices-a-d.cjs` exports `PrincipalRegistry`, `ApprovalService`, `DotWorkerPool`, and AES-256-GCM/scrypt key-custody helpers. Principal events are replayed from WAL; the latest key ID and revocation state are checked before signature verification.
+- `approval-cli.cjs` supports `request`, `approve`, `deny`, `expire`, `status`, and `audit`. Configure `HF_APPROVAL_STORE`, `HF_PRINCIPAL_STORE`, `HF_KEY_FILE`, and `HF_KEY_PASSPHRASE`. The passphrase is read from the environment, never a command-line argument.
+- Run the A-D gates with `node --test UnifiedField/SpiritRuntime/slices-a-d.test.cjs`. The worker benchmark uses actual local child processes and the shared WAL; it is explicitly a single-host proxy, not proof of distributed 10k-agent production capacity.
+- Software key encryption does not equal HSM custody. Validate Windows ACLs separately; POSIX file mode 0600 is tested on Unix-like runners.
