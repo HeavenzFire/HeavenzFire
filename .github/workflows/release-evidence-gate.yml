@@ -2,7 +2,10 @@ name: Release evidence gate
 on:
   pull_request:
     paths:
-      - 'src/core/external-root-custody.js'\n      - 'tools/release/external-root.cjs'\n      - 'tools/release/external-root.test.cjs'\n      - 'src/core/artifact-links.js'
+      - 'src/core/external-root-custody.js'
+      - 'tools/release/external-root.cjs'
+      - 'tools/release/external-root.test.cjs'
+      - 'src/core/artifact-links.js'
       - 'tools/release/links.cjs'
       - 'tools/release/links.test.cjs'
       - 'src/core/release-gate.js'
@@ -32,13 +35,18 @@ jobs:
           node-version: 22
       - name: Syntax checks
         run: |
-          node --check src/core/external-root-custody.js\n          node --check tools/release/external-root.cjs\n          node --check tools/release/external-root.test.cjs\n          node --check src/core/artifact-links.js
+          node --check src/core/external-root-custody.js
+          node --check tools/release/external-root.cjs
+          node --check tools/release/external-root.test.cjs
+          node --check src/core/artifact-links.js
           node --check tools/release/links.cjs
           node --check tools/release/links.test.cjs
           node --check src/core/release-gate.js
           node --check tools/release/gate.cjs
           node --check tools/release/gate.test.cjs
-      - name: External root custody tests\n        run: node --test tools/release/external-root.test.cjs\n      - name: Artifact linkage tests
+      - name: External root custody tests
+        run: node --test tools/release/external-root.test.cjs
+      - name: Artifact linkage tests
         run: node --test tools/release/links.test.cjs
       - name: Release evidence gate tests
         run: node --test tools/release/gate.test.cjs
