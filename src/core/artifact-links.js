@@ -38,6 +38,10 @@ function verifyLinks(packet) {
     return outcome('invalid', 'artifact_link_packet_invalid');
   }
   const evidence = packet.evidence;
+  if (!/^[a-f0-9]{40}$/.test(packet.commitSha || '') ||
+      !NAMES.every(name => evidence[name].commitSha === packet.commitSha)) {
+    return outcome('invalid', 'artifact_link_commit_mismatch');
+  }
   for (const name of NAMES) {
     if (!evidence[name] || typeof evidence[name] !== 'object' || Array.isArray(evidence[name])) {
       return outcome('invalid', 'artifact_link_missing', { artifact: name });
