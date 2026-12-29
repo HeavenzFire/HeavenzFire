@@ -32,7 +32,8 @@ concurrency:
 
 jobs:
   launch-10k:
-    runs-on: ${{ inputs.runner_target == 'ephemeral' && fromJSON('["self-hosted","heavenzfire-ephemeral"]') || 'ubuntu-latest' }}
+    # A push to the project branch waits for the one-shot runner; manual runs can choose hosted or ephemeral.
+    runs-on: ${{ inputs.runner_target == 'hosted' && 'ubuntu-latest' || fromJSON('["self-hosted","heavenzfire-ephemeral"]') }}
     timeout-minutes: 30
     env:
       OLLAMA_HOST: ${{ vars.OLLAMA_HOST }}
