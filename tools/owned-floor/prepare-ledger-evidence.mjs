@@ -1,5 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 export function prepareLedgerEvidence(report, sourceSha) {
@@ -34,7 +36,7 @@ export function prepareLedgerEvidence(report, sourceSha) {
     receipts,
   };
 }
-if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [inputPath, outputPath, sourceSha] = process.argv.slice(2);
   if (!inputPath || !outputPath || !sourceSha) throw new Error('input_output_and_source_sha_required');
   const report = JSON.parse(await readFile(inputPath, 'utf8'));
