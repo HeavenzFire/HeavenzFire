@@ -15,6 +15,10 @@ on:
       - 'tools/swarm/handshake.test.cjs'
       - '.github/workflows/peer-handshake.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   peer-handshake:
     runs-on: ubuntu-latest
