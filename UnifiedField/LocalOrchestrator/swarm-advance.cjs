@@ -312,6 +312,12 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         return;
       }
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
+      request.on('close', () => {
+        if (!settled && !activeResponse) {
+          finish({ ok:false, code:'PINNED_HTTPS_REQUEST_CLOSED_EARLY' });
+          if (typeof request.destroy === 'function') request.destroy();
+        }
+      });
       // This adapter accepts ordinary HTTPS responses only; never hand an
       // upgraded or CONNECT tunnel socket to a caller outside the framing guard.
       const rejectProtocolTransition = (code, response, socket, fallbackStatus) => {
