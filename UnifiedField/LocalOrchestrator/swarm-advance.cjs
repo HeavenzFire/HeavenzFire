@@ -221,6 +221,53 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
 }
 
 
+function snapshotResponseHeaders(headers) {
+  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) return null;
+  let prototype, descriptors;
+  try {
+    prototype = Object.getPrototypeOf(headers);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    descriptors = Object.getOwnPropertyDescriptors(headers);
+  } catch {
+    return null;
+  }
+  const snapshot = Object.create(null);
+  const names = new Set();
+  for (const key of Reflect.ownKeys(descriptors)) {
+    const descriptor = descriptors[key];
+    if (typeof key !== 'string' || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(key) ||
+        !descriptor || !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, 'value')) return null;
+    const name = key.toLowerCase();
+    if (names.has(name)) return null;
+    names.add(name);
+    const value = descriptor.value;
+    if (typeof value === 'string') {
+      snapshot[name] = value;
+      continue;
+    }
+    if (!Array.isArray(value)) return null;
+    let arrayDescriptors;
+    try { arrayDescriptors = Object.getOwnPropertyDescriptors(value); }
+    catch { return null; }
+    const lengthDescriptor = arrayDescriptors.length;
+    const length = lengthDescriptor && lengthDescriptor.value;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 1024) return null;
+    const values = [];
+    for (let index = 0; index < length; index++) {
+      const item = arrayDescriptors[String(index)];
+      if (!item || !Object.prototype.hasOwnProperty.call(item, 'value') ||
+          typeof item.value !== 'string') return null;
+      values.push(item.value);
+    }
+    if (Reflect.ownKeys(arrayDescriptors).some(item =>
+        item !== 'length' && (typeof item !== 'string' ||
+          !/^(0|[1-9][0-9]*)$/.test(item) || Number(item) >= length))) return null;
+    snapshot[name] = Object.freeze(values);
+  }
+  return Object.freeze(snapshot);
+}
+
 async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', headers={}, timeoutMs=10000, body, httpsClient=https, maxRequestBytes=1048576, maxResponseBytes=1048576, signal }={}) {
   const prepared = createPinnedHttpsRequestOptions(provider, resolution, { method, headers, timeoutMs });
   if (!prepared.ok) return { ok:false, code:prepared.code };
@@ -310,7 +357,8 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           } catch {}
         };
         try {
-          responseHeaders = response.headers || {};
+          responseHeaders = snapshotResponseHeaders(response.headers || {});
+          if (!responseHeaders) throw new TypeError('invalid_response_headers');
           contentLength = responseHeaders['content-length'];
           transferEncoding = responseHeaders['transfer-encoding'];
           statusCode = response.statusCode || null;
