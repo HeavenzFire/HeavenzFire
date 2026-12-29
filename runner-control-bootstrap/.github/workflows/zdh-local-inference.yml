@@ -1,0 +1,154 @@
+name: ZDH Private Runner Control (8GB, sequential)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: "Exact current head SHA of HeavenzFire/HeavenzFire fix/hive-orchestrator-ready"
+        required: true
+        type: string
+      confirm:
+        description: "Type RUN to authorize this one local execution"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  zdh-inference:
+    if: ${{ github.repository == 'HeavenzFire/heavenzfire-runner-control' && github.event.repository.private == true && github.event_name == 'workflow_dispatch' && inputs.confirm == 'RUN' }}
+    runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
+    timeout-minutes: 45
+    steps:
+      - name: ZDH RAM admission gate before checkout or model work
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $os = Get-CimInstance Win32_OperatingSystem
+          $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
+          $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
+          "ZDH_TOTAL_RAM_MB=$totalMb"
+          "ZDH_FREE_RAM_MB=$freeMb"
+          if ($totalMb -lt 6144 -or $totalMb -gt 10240) { throw "Expected an 8GB-class host; detected $totalMb MB." }
+          if ($freeMb -lt 2048) { throw "RAM admission blocked: $freeMb MB free; at least 2048 MB required. No process is terminated." }
+
+      - name: Check out private runner-control policy
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          persist-credentials: false
+          submodules: false
+
+      - name: Fetch exact authorized public source branch head
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:SOURCE_SHA -notmatch '^[a-f0-9]{40}$') { throw 'source_sha must be a full 40-character lowercase commit SHA.' }
+          git init source
+          git -C source remote add origin https://github.com/HeavenzFire/HeavenzFire.git
+          git -C source fetch --depth=1 origin refs/heads/fix/hive-orchestrator-ready
+          $actual = (git -C source rev-parse FETCH_HEAD).Trim()
+          if ($actual -ne $env:SOURCE_SHA) { throw "Source branch moved or SHA mismatch. Expected $env:SOURCE_SHA; observed $actual." }
+          git -C source checkout --detach $actual
+          if ((git -C source rev-parse HEAD).Trim() -ne $env:SOURCE_SHA) { throw 'Source checkout SHA verification failed.' }
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+
+      - name: Verify local Ollama and required small model
+        shell: pwsh
+        working-directory: source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --version
+          $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
+          $models = @($tags.models | ForEach-Object { [string]$_.name })
+          if ($models -notcontains 'qwen2.5:0.5b') { throw 'Required local model qwen2.5:0.5b is not installed; no download attempted.' }
+          Invoke-RestMethod -Uri 'http://127.0.0.1:11434/v1/models' -TimeoutSec 10 | Out-Null
+
+      - name: Verify role registry and orchestrator syntax
+        shell: pwsh
+        working-directory: source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run full role, Hive, and worker regression suites
+        shell: pwsh
+        working-directory: source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --test UnifiedField/QuantumLab/agent-brain-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/LocalOrchestrator/worker-agent.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Regression suite failed with exit code $LASTEXITCODE. Inference is blocked." }
+
+      - name: Execute named ROLE_BRAINS sequentially
+        shell: pwsh
+        working-directory: source
+        env:
+          HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
+          HF_UNIFIED_FIELD_MAX_PARALLEL: '1'
+          HF_UNIFIED_FIELD_MAX_TOKENS: '128'
+          HF_UNIFIED_FIELD_TIMEOUT_MS: '60000'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $goal = "Branch-only inference proof for exact source SHA $env:SOURCE_SHA"
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs $goal "--execution-mode=deterministic" "--run-id=$runId" '--max-parallel=1' '--max-tokens=128' '--timeout-ms=60000'
+          if ($LASTEXITCODE -ne 0) { throw "Role inference/quality gate failed with exit code $LASTEXITCODE." }
+
+      - name: Export redacted provider receipts
+        if: always()
+        shell: pwsh
+        working-directory: source
+        run: |
+          New-Item -ItemType Directory -Force -Path '../zdh-evidence' | Out-Null
+          $sourceReport = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
+          if (Test-Path $sourceReport) {
+            $r = Get-Content -Raw $sourceReport | ConvertFrom-Json
+            $safe = [ordered]@{
+              schema = 'heavenzfire.zdh-inference-evidence.v1'
+              sourceSha = $env:SOURCE_SHA
+              runId = $r.runId
+              startedAt = $r.startedAt
+              finishedAt = $r.finishedAt
+              roleCount = $r.roleCount
+              counts = $r.counts
+              inferenceCounts = $r.inferenceCounts
+              qualityGate = $r.qualityGate
+              inferenceReceipts = @($r.inferenceReceipts | ForEach-Object {
+                [ordered]@{
+                  receiptId = $_.receiptId
+                  workerId = $_.workerId
+                  roleId = $_.roleId
+                  provider = $_.provider
+                  model = $_.model
+                  status = $_.status
+                  evidenceClass = $_.evidenceClass
+                  startedAt = $_.startedAt
+                  completedAt = $_.completedAt
+                  durationMs = $_.durationMs
+                  outputBytes = $_.outputBytes
+                  responseSha256 = $_.responseSha256
+                }
+              })
+            }
+            $safe | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 '../zdh-evidence/inference-receipts.json'
+          }
+          $checkpoint = "UnifiedField/QuantumLab/reports/runs/sixteen-role-zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.checkpoints.jsonl"
+          if (Test-Path $checkpoint) { Copy-Item $checkpoint '../zdh-evidence/checkpoints.jsonl' -Force }
+
+      - name: Upload redacted evidence to the private control repository
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zdh-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: zdh-evidence/
+          if-no-files-found: warn
+          retention-days: 14
