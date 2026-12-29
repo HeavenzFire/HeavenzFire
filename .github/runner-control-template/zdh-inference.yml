@@ -101,6 +101,7 @@ jobs:
           HF_UNIFIED_FIELD_TIMEOUT_MS: '60000'
           HF_UNIFIED_FIELD_GOAL: ${{ inputs.goal }}
         run: |
+          Set-Location $env:HF_PROJECT_DIR
           $ErrorActionPreference = 'Stop'
           $goal = $env:HF_UNIFIED_FIELD_GOAL
           if ([string]::IsNullOrWhiteSpace($goal)) { $goal = 'PR #436 branch-only inference and regression proof.' }
