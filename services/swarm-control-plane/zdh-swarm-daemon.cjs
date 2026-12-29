@@ -22,7 +22,7 @@ async function heartbeat(){
 }
 async function flushOutbox(){
  let names=[];try{names=(await fs.readdir(OUTBOX)).filter(n=>n.endsWith('.json')).sort();}catch(e){if(e.code==='ENOENT')return DRY_RUN?{dry_run:true,examined:0,eligible:0}:0;throw e;}
- if(DRY_RUN){let eligible=0;for(const name of names){const receipt=JSON.parse(await fs.readFile(path.join(OUTBOX,name),'utf8'));if(typeof receipt.receipt_hash==='string'&&/^[0-9a-f]{64}$/.test(receipt.receipt_hash))eligible++;}return {dry_run:true,examined:names.length,eligible};}
+ if(DRY_RUN){let hashFieldValid=0;for(const name of names){const receipt=JSON.parse(await fs.readFile(path.join(OUTBOX,name),'utf8'));if(typeof receipt.receipt_hash==='string'&&/^[0-9a-f]{64}$/.test(receipt.receipt_hash))hashFieldValid++;}return {dry_run:true,examined:names.length,hash_field_valid:hashFieldValid};}
  const sentDir=path.join(path.dirname(OUTBOX),'sent');await fs.mkdir(sentDir,{recursive:true});
  let sent=0;
  for(const name of names){
