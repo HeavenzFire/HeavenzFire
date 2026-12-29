@@ -302,3 +302,37 @@ test('pinned HTTPS destroys a late response without attaching handlers after abo
   assert.equal(responseDestroyCalls, 1);
   assert.equal(responseListenerCalls, 0);
 });
+
+
+test('pinned HTTPS settles and tears down when response listener registration throws', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = {};
+  response.complete = true;
+  let responseDestroyCalls = 0;
+  let requestDestroyCalls = 0;
+  response.destroy = () => { responseDestroyCalls++; };
+  response.on = function(name, handler) {
+    if (name === 'data') throw new Error('hostile listener registration');
+    return EventEmitter.prototype.on.call(this, name, handler);
+  };
+  const httpsClient = {
+    request(options, callback) {
+      const request = new EventEmitter();
+      request.setTimeout = () => {};
+      request.write = () => {};
+      request.end = () => callback(response);
+      request.destroy = () => { requestDestroyCalls++; };
+      return request;
+    }
+  };
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, { httpsClient });
+  assert.deepEqual(result, {
+    ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID', statusCode:200
+  });
+  assert.equal(responseDestroyCalls, 1);
+  assert.equal(requestDestroyCalls, 1);
+});
