@@ -16,9 +16,9 @@ on:
       - '.github/workflows/uf-tcp-local-orchestrator.yml'
 permissions:
   contents: read
-# Unique per-run groups avoid cancelling or replacing queued work.
+# Shared across both orchestrator workflows on this ref; never cancel an active test.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.run_id }}
+  group: heavenzfire-local-orchestrator-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   deterministic-node-tests:
