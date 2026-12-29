@@ -153,3 +153,37 @@ The source tree and component registry are refreshed to the observed branch revi
 - Signed-anchor test refinement: three new negative/edge-case tests are present in branch history.
 - Exact-SHA CI: **PENDING**, not a pass unless all required jobs finish successfully on the exact same SHA.
 - Production readiness: **ABSTAIN (0)** while the listed runtime, security, provenance, ownership, and operational exit criteria remain open.
+
+## Inventory validator hardening — 2026-12-28
+
+The registry now has explicit ownership and canonical grouping fields, so the inventory validator was extended to enforce them rather than merely display them.
+
+Changes on `fix/hive-orchestrator-ready`:
+- `UnifiedField/test-fabric/validate-repository-inventory.cjs`: validates repository-group ID syntax, same-repository grouping consistency, unique group-to-repository mapping, relationship classification, explicit ownership state, and inventory steward.
+- Assigned ownership requires both a non-empty accountable-owner label and non-empty ownership evidence.
+- Unassigned ownership must keep accountable owner and ownership evidence null; repository namespace ownership cannot be inferred as human accountability.
+- Malformed/missing registry containers and malformed repository identities are handled as validation errors rather than uncaught iteration errors.
+- `UnifiedField/test-fabric/validate-repository-inventory.test.cjs`: adds tests for missing/false ownership, unsupported ownership state, assignment evidence, grouping collisions, relationship mismatches, and malformed registry input.
+- `.github/workflows/repository-inventory-validation.yml`: adds a branch-scoped, read-only Node 22 workflow to syntax-check, run the inventory validator tests, and validate the checked-in snapshot/registry. `cancel-in-progress: false` prevents newer branch commits from cancelling this inventory validation run.
+
+### Latest exact source observation
+
+- Branch: `fix/hive-orchestrator-ready`
+- Observed HEAD: `8415d9f75a9f3277171d722d06c0fffd6e3e2428`
+- Recursive tree: 1943 entries; truncated=false.
+- Workflow files: 138.
+- Registry: 25 component records / 21 canonical repositories.
+- Accountable owners: 25 unassigned.
+
+### CI on the exact source SHA
+
+Commit status: **pending** (0 status contexts).
+
+```
+Repository Inventory Validation #52413665829 — pending/no conclusion — undefined
+UnifiedField Parallel Sandbox Test Fabric #52413665832 — pending/no conclusion — undefined
+```
+
+The dedicated workflow is `Repository Inventory Validation`. A pending or queued run is not a test pass. If the workflow has not completed on the exact SHA above, the validator changes remain **implemented but CI-unverified**. Earlier cancelled runs are excluded from all pass counts.
+
+The 276-repository snapshot remains historical (2026-10-20); current account-wide enumeration remains blocked by connector endpoint restrictions. This update refreshes the repository tree and reconciles the current 25-record component registry, not the entire account repository catalogue.
