@@ -114,6 +114,18 @@ test('aggregate rejects provenance drift between worker jobs',()=>{
  rows[3]={...rows[3],provenance:{...rows[3].provenance,commit:'b'.repeat(40)}};
  assert.throws(()=>aggregateResults(rows),/provenance mismatch/);
 });
+test('aggregate binds check success to a zero exit code and requires a command',()=>{
+ const nonzeroSuccess=allArms();
+ nonzeroSuccess[0]={...nonzeroSuccess[0],checks:[{command:['node','--test'],ok:true,exitCode:1}]};
+ assert.throws(()=>aggregateResults(nonzeroSuccess),/check_exit_code_mismatch/);
+ const zeroFailure=allArms();
+ zeroFailure[0]={...zeroFailure[0],checks:[{command:['node','--test'],ok:false,exitCode:0}]};
+ assert.throws(()=>aggregateResults(zeroFailure),/check_exit_code_mismatch/);
+ const emptyCommand=allArms();
+ emptyCommand[0]={...emptyCommand[0],checks:[{command:[],ok:true,exitCode:0}]};
+ assert.throws(()=>aggregateResults(emptyCommand),/check_invalid/);
+});
+
 test('aggregate rejects invalid status, missing evidence, and contradictory PASS',()=>{
  const rows=allArms();
  rows[0]={...rows[0],status:'MAYBE'};
