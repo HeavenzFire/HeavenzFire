@@ -186,7 +186,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--help') return { help: true };
     if (!['--input', '--output'].includes(argv[i]) || !argv[i + 1] ||
-        argv[i + 1].startsWith('--') || args[argv[i]]) throw new Error('usage_invalid');
+        argv[i + 1].startsWith('--') || args[argv[i].slice(2)]) throw new Error('usage_invalid');
     args[argv[i].slice(2)] = argv[++i];
   }
   if (!args.input) throw new Error('usage_requires_input');
