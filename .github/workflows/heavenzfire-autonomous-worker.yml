@@ -13,13 +13,14 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: heavenzfire-pr-status-audit
+  group: heavenzfire-pr-status-audit-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   report-open-prs:
     name: Report PR readiness without mutation
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Summarize open PR state
         env:
@@ -33,7 +34,7 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           gh pr list --repo "$REPO" --author "$AUTHOR" --state open --limit 100 \
             --json number,title,isDraft,mergeStateStatus,url \
-            --jq '.[] | "| #\(.number) | \(.title) | draft=\(.isDraft) | mergeState=\(.mergeStateStatus) | [open](\(.url)) |"' \
+            --jq '.[] | "| #\\(.number) | \\(.title) | draft=\\(.isDraft) | mergeState=\\(.mergeStateStatus) | [open](\\(.url)) |"' \
             > /tmp/pr-status.md
           {
             echo "| PR | Title | Draft | Merge state | Link |"
