@@ -6,7 +6,7 @@ This repository is currently public. The ZDH workflows therefore use a narrow tr
 - Pull-request validation stays on GitHub-hosted runners.
 - Fork pull requests are excluded from the local-orchestrator and UF-TCP jobs.
 - The 16-role inference workflow has no pull-request or manual-dispatch trigger; it runs only for pushes to the exact branch.
-- Every job targeting ZDH requires the labels `self-hosted`, `Windows`, `X64`, `zdh`, and `heavenzfire`.
+- Every job targeting ZDH requires the labels `self-hosted`, `Windows`, `X64`, `zdh-8gb`, and `heavenzfire-inference`.
 - One registered runner with those labels gives a one-job-at-a-time execution lane. Do not register a second ZDH runner with the same labels.
 - The workflow does not cancel older runs. Do not add `cancel-in-progress: true` to this lane.
 
@@ -24,13 +24,13 @@ Use a dedicated, standard (non-administrator) Windows account for the runner, ke
 4. Configure it using the URL and temporary token from that page. Add the two custom labels below; GitHub supplies the standard labels automatically:
 
    ```powershell
-   .\config.cmd --url https://github.com/HeavenzFire/HeavenzFire --token <ONE_TIME_REGISTRATION_TOKEN> --labels zdh,heavenzfire --work _work --unattended
+   .\config.cmd --url https://github.com/HeavenzFire/HeavenzFire --token <ONE_TIME_REGISTRATION_TOKEN> --labels zdh-8gb,heavenzfire-inference --work _work --unattended
    ```
 
    Do not add `--replace`; do not register duplicate runners with these labels.
 5. Start it interactively with ` .\run.cmd ` and leave that terminal open. Interactive mode avoids installing a persistent service with unnecessary privileges. The runner must show **Idle** / **Online** in GitHub before a job can start.
 6. Confirm Ollama is already running locally at `http://127.0.0.1:11434` and that `qwen2.5:0.5b` is installed. The workflows do not download models and do not print credentials.
-7. If free physical RAM is below 1536 MB, Zach must close Chrome or other workload processes manually. The RAM gate waits up to 20 minutes and never terminates processes. Do not assume more than 8 GB total RAM.
+7. If free physical RAM is below 2048 MB, Zach must close Chrome or other workload processes manually. The RAM gate waits up to 20 minutes and never terminates processes. Do not assume more than 8 GB total RAM.
 
 ## Queue and evidence behavior
 
