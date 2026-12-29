@@ -1,4 +1,4 @@
-"Durable, atomic nonce consumption for the pediatric approval reference flow.
+"""Durable, atomic nonce consumption for the pediatric approval reference flow.
 
 This module is a storage primitive only. It does not verify signatures, authenticate
 approvers, create payment intents, or enable payment execution. Call it only after
