@@ -192,13 +192,13 @@ jobs:
           node-version: 22
       - name: Verify and sign exact 10000-agent cascade evidence
         env:
-          GITHUB_SHA: \${{ github.sha }}
+          GITHUB_SHA: ${{ github.sha }}
           HF_CASCADE_SHARDS_DIR: cascade-shards
           HF_CASCADE_PROOF_OUT: cascade-proof.json
         run: node tools/readiness/cascade-proof.cjs
       - uses: actions/upload-artifact@v7
         with:
-          name: cascade-proof-\${{ github.sha }}
+          name: cascade-proof-${{ github.sha }}
           path: cascade-proof.json
           retention-days: 14
           if-no-files-found: error
