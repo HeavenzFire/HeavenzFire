@@ -31,7 +31,9 @@ jobs:
         run: node --test UnifiedField/Consensus/consensus-engine.test.cjs
       - name: Spirit Runtime tests
         run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
-      - name: Advanced mirror and capability parity tests\n        run: node --test UnifiedField/SpiritRuntime/mirror-advanced.test.cjs UnifiedField/SpiritRuntime/capability-registry.test.cjs\n      - name: Transactional storage crash, concurrent-writer and corruption tests
+      - name: Advanced mirror and capability parity tests
+        run: node --test UnifiedField/SpiritRuntime/mirror-advanced.test.cjs UnifiedField/SpiritRuntime/capability-registry.test.cjs
+      - name: Transactional storage crash, concurrent-writer and corruption tests
         run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
       - name: Spirit Runtime slices A-D acceptance tests
         run: node --test UnifiedField/SpiritRuntime/slices-a-d.test.cjs
