@@ -159,3 +159,21 @@ The canonical registry and its first cross-component checks were added on `fix/h
 - Cross-component assertions cover shared role-object identity, DAG dependency resolution, task proposal/approval/running transitions, local lease-registry API availability and empty-journal verification, and fail-closed Hive construction without a trusted admission provider.
 
 **Evidence status:** source edits are committed and individually read back from the target branch. These tests have not yet been executed in a checkout and no green CI run for the resulting head has yet been observed. Do not treat the existence of test files as passing test evidence.
+
+
+## 12. Architecture gate evidence matrix
+
+| Gate | Evidence now present on branch | Status |
+|---|---|---|
+| Single canonical 16-role source | FieldCore registry; QuantumLab and Hive import it; Hive validates injected role graphs | Implemented in source; runtime tests pending |
+| Registry integrity | Unit tests cover uniqueness, immutability, missing edges, duplicate IDs, and cycles | Tests added; execution pending |
+| Cross-component contract | Tests assert shared object identity, task state transitions, lease API surface, empty journal verification, and fail-closed admission construction | Tests added; execution pending |
+| CI enforcement | Cloud Hive workflow now includes registry, cross-component, QuantumLab, shared-task, and Hive tests | Workflow updated; run evidence pending |
+| Lease fencing / multi-host claims | Existing registry remains explicitly single-host filesystem coordination | Open; blocks multi-host production |
+| Remote signed admission and isolation | Cloud adapter remains ABSTAIN-only without cryptographically verified admission | Open; remote dispatch remains blocked |
+| Crash/race/recovery qualification | Existing unit coverage is not yet a full multi-process crash/race matrix | Open |
+| Windows/macOS/Ubuntu parity | No new cross-OS evidence was produced by this change set | Open |
+| Load/capacity qualification | No new 16/72/250/1,000-slot benchmark evidence was produced | Open |
+| Independent verification | Source readback and commit identity checked; test execution and independent semantic review not yet recorded | Partial |
+
+**Current gate decision:** architecture source ownership is corrected, but the orchestration system is **not certified enterprise-production-ready**. The unclosed multi-host coordination, remote admission, recovery, cross-OS, load, and independent-verification gates remain release blockers. A successful unit workflow will close only the test-execution portion of the first four rows; it will not close the remaining production gates.
