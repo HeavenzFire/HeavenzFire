@@ -20,12 +20,13 @@ jobs:
       - name: Resolve changed paths and enforce freeze allowlist
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE="${{ github.event.pull_request.base.sha }}"
+          if [[ "\${{ github.event_name }}" == "pull_request" ]]; then
+            BASE="\${{ github.event.pull_request.base.sha }}"
           else
-            BASE="${{ github.event.before }}"
+            BASE="\${{ github.event.before }}"
             if [[ "$BASE" =~ ^0+$ ]]; then BASE="HEAD^"; fi
           fi
+          echo "FREEZE_BASE=$BASE" >> "$GITHUB_ENV"
           git diff --name-only "$BASE"...HEAD > "$RUNNER_TEMP/freeze-changed-paths.txt"
           node production-freeze/freeze-guard.cjs --check-file "$RUNNER_TEMP/freeze-changed-paths.txt"
       - name: Syntax and freeze guard tests
@@ -44,13 +45,14 @@ jobs:
           node --test UnifiedField/LocalOrchestrator/task-ledger.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
       - name: Whitespace validation
-        run: git diff --check "$BASE"...HEAD
+        run: git diff --check "$FREEZE_BASE"...HEAD
       - name: Scoped secret scan
         shell: bash
         run: |
           python - <<'PY'
-          import pathlib, re, subprocess, sys
-          paths = subprocess.check_output(['git', 'diff', '--name-only', 'HEAD^', 'HEAD'], text=True).splitlines()
+          import os, pathlib, re, subprocess, sys
+          base = os.environ['FREEZE_BASE']
+          paths = subprocess.check_output(['git', 'diff', '--name-only', base + '...HEAD'], text=True).splitlines()
           patterns = [
               re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
               re.compile(r'(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b'),
