@@ -48,8 +48,13 @@ const explicitReadWorkflows = [
 test('remaining checkout workflows declare only the required contents:read token scope', () => {
   for (const filename of explicitReadWorkflows) {
     const workflow = normalizeWorkflow(fs.readFileSync(path.join(workflowDir, filename), 'utf8'));
-    assert.match(workflow, /^permissions:\n  contents: read\n/m, filename + ' must explicitly scope the token');
-    assert.doesNotMatch(workflow, /^permissions:\n(?:  [a-z-]+: (?:write|admin)\n)+/m, filename + ' must not grant write/admin scopes');
+    const permissionBlock = workflow.match(/^permissions:\n((?:  [a-z-]+: (?:read|write|none)\n)+)/m);
+    assert.ok(permissionBlock, filename + ' must declare a permission mapping');
+    assert.deepEqual(
+      permissionBlock[1].trim().split('\n'),
+      ['  contents: read'],
+      filename + ' must grant exactly contents: read'
+    );
   }
 });
 
@@ -93,11 +98,6 @@ test('every workflow has an explicit top-level token permission declaration', ()
     const additionalCapabilities = entries
       .filter(line => line !== 'contents: read')
       .sort();
-    assert.deepEqual(
-      additionalCapabilities,
-      (permittedAdditionalCapabilities[filename] || []).slice().sort(),
-      filename + ' has an unapproved top-level capability'
-    );
     assert.deepEqual(
       additionalCapabilities,
       (permittedAdditionalCapabilities[filename] || []).slice().sort(),
