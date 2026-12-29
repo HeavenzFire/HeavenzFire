@@ -12,6 +12,7 @@ on:
       - 'scripts/Write-VerifyInferenceReceipt.ps1'
       - 'tests/owned-floor-contracts.test.mjs'
       - '.github/workflows/owned-floor-contracts.yml'
+      - 'private-runner-control-template/**'
   pull_request:
     paths:
       - 'config/owned-floor-admission.json'
