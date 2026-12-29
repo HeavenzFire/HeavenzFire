@@ -544,6 +544,11 @@ if __name__ == "__main__":
             with self.assertRaisesRegex(RuntimeError, "history chain invalid|head/history mismatch"):
                 self.authority.current()
 
+        def test_authority_rejects_repository_local_database_path(self):
+            repository_root = Path(__file__).resolve().parents[1]
+            with self.assertRaisesRegex(ValueError, "outside the repository"):
+                SQLiteCheckpointAuthority(repository_root / "forbidden-checkpoint.sqlite3")
+
         def test_authority_database_is_owner_only_on_posix(self):
             if os.name == "nt":
                 self.skipTest("Windows ACL validation is deployment-specific")
