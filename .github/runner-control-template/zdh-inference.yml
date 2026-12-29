@@ -22,7 +22,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: zdh-singleton-inference
+  # Unique run group preserves every dispatch; one registered ZDH runner serializes execution.
+  group: zdh-inference-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
