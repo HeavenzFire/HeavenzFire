@@ -91,9 +91,33 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   let records;
   try { records = await lookup(url.hostname, { all:true, verbatim:true }); }
   catch { return { ok:false, code:'DNS_RESOLUTION_FAILED', addresses:[] }; }
-  if (!Array.isArray(records) || records.length === 0) return { ok:false, code:'DNS_EMPTY_ANSWER', addresses:[] };
+  let recordSnapshot;
+  try {
+    if (!Array.isArray(records)) return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    const descriptors = Object.getOwnPropertyDescriptors(records);
+    const lengthDescriptor = descriptors.length;
+    const length = lengthDescriptor && lengthDescriptor.value;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 4096) {
+      return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    }
+    recordSnapshot = [];
+    for (let index = 0; index < length; index++) {
+      const descriptor = descriptors[String(index)];
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+        return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+      }
+      recordSnapshot.push(descriptor.value);
+    }
+    if (Reflect.ownKeys(descriptors).some(key => key !== 'length' &&
+        (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length))) {
+      return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+    }
+  } catch {
+    return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
+  }
+  if (recordSnapshot.length === 0) return { ok:false, code:'DNS_EMPTY_ANSWER', addresses:[] };
   const addresses = [];
-  for (const record of records) {
+  for (const record of recordSnapshot) {
     // DNS adapters are injectable in tests and deployments. Read only own
     // data properties so accessor-backed records cannot change an address
     // between validation and pinning.

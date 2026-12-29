@@ -102,3 +102,49 @@ test('one malformed DNS record rejects the complete answer without partial pinni
     addresses: []
   });
 });
+
+test('DNS lookup rejects hostile record-array reflection without leaking exceptions', async () => {
+  const revoked = Proxy.revocable([{ address: '8.8.8.8', family: 4 }], {});
+  revoked.revoke();
+  const result = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => revoked.proxy
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    code: 'DNS_ADDRESS_REJECTED',
+    addresses: []
+  });
+});
+
+test('DNS lookup rejects hostile record-array ownKeys traps before inspecting records', async () => {
+  const records = new Proxy([{ address: '8.8.8.8', family: 4 }], {
+    ownKeys() { throw new Error('hostile DNS answer collection'); }
+  });
+  const result = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => records
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    code: 'DNS_ADDRESS_REJECTED',
+    addresses: []
+  });
+});
+
+test('DNS lookup rejects accessor-backed record-array slots without invoking them', async () => {
+  let reads = 0;
+  const records = [];
+  Object.defineProperty(records, '0', {
+    enumerable: true,
+    get() { reads += 1; return { address: '8.8.8.8', family: 4 }; }
+  });
+  records.length = 1;
+  const result = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => records
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    code: 'DNS_ADDRESS_REJECTED',
+    addresses: []
+  });
+  assert.equal(reads, 0);
+});
