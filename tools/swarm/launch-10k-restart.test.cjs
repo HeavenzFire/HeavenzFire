@@ -20,7 +20,8 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function readCompletedCount(walPath) {
   if (!fs.existsSync(walPath)) return 0;
   const raw = fs.readFileSync(walPath, 'utf8');
-  return raw.split(/\r?\n/).filter(Boolean).reduce((count, line) => {
+  const lines = raw.includes('\n') ? raw.split(/\r?\n/) : raw.split('\\n');
+  return lines.filter(Boolean).reduce((count, line) => {
     try { return count + (JSON.parse(line).type === 'completed' ? 1 : 0); }
     catch { return count; }
   }, 0);
@@ -38,7 +39,7 @@ function launch(outDir, delayMs) {
     HF_DOT_SERVICE_ID: SERVICE_ID,
     HF_DOT_STATE_DIR: STATE_ROOT
   };
-  return spawn(process.execPath, [
+  const child = spawn(process.execPath, [
     ENTRYPOINT,
     '--workers', '128',
     '--dots', '10000',
@@ -49,7 +50,14 @@ function launch(outDir, delayMs) {
     '--service-id', SERVICE_ID,
     '--state-dir', STATE_ROOT,
     '--out', outDir
-  ], { cwd: ROOT, env, stdio: 'ignore' });
+  ], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const capture = { stdout: '', stderr: '' };
+  for (const [stream, key] of [[child.stdout, 'stdout'], [child.stderr, 'stderr']]) {
+    stream.setEncoding('utf8');
+    stream.on('data', chunk => { capture[key] = (capture[key] + chunk).slice(-16384); });
+  }
+  child.capture = capture;
+  return child;
 }
 
 function signJson(value) {
@@ -77,7 +85,8 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
     observedCompleted = readCompletedCount(walPath);
     if (observedCompleted >= 128 && observedCompleted < 10000) break;
     if (first.exitCode !== null || first.signalCode !== null) {
-      throw new Error('first_entrypoint_exited_before_crash_injection:' + first.exitCode + ':' + first.signalCode);
+      throw new Error('first_entrypoint_exited_before_crash_injection:' + first.exitCode + ':' + first.signalCode +
+        ':stderr=' + first.capture.stderr + ':stdout=' + first.capture.stdout);
     }
     await sleep(25);
   }
