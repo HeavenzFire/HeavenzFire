@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.invalid/contracts/dispatch-request.schema.json",
+  "title": "Owned Floor Dispatch Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "created_at", "agent_id", "model", "task"],
+  "properties": {
+    "request_id": { "type": "string", "format": "uuid" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "agent_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$" },
+    "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "task": { "type": "string", "enum": ["inference", "health_check"] },
+    "input": { "type": "object", "additionalProperties": true }
+  }
+}
