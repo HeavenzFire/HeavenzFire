@@ -6,24 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const ROLES = Object.freeze([
-  { id: 'architect', title: 'Architect', dependsOn: [], task: 'Define boundaries, interfaces, and the smallest viable design.' },
-  { id: 'planner', title: 'Planner', dependsOn: ['architect'], task: 'Produce an ordered implementation plan with concrete checkpoints.' },
-  { id: 'researcher', title: 'Researcher', dependsOn: ['architect'], task: 'Separate repository evidence from assumptions and list unknowns.' },
-  { id: 'requirements', title: 'Requirements', dependsOn: ['architect'], task: 'Convert the goal into testable acceptance criteria.' },
-  { id: 'designer', title: 'Designer', dependsOn: ['requirements'], task: 'Define component interfaces and failure-state behavior.' },
-  { id: 'builder', title: 'Builder', dependsOn: ['planner', 'designer'], task: 'Propose minimal code changes; do not claim to have edited files.' },
-  { id: 'integrator', title: 'Integrator', dependsOn: ['builder'], task: 'Check integration boundaries, contracts, and compatibility.' },
-  { id: 'test-engineer', title: 'Test Engineer', dependsOn: ['builder'], task: 'Specify executable regression tests and expected results.' },
-  { id: 'security-reviewer', title: 'Security Reviewer', dependsOn: ['designer'], task: 'Identify concrete trust boundaries, threats, and mitigations.' },
-  { id: 'adversarial-verifier', title: 'Adversarial Verifier', dependsOn: ['builder', 'security-reviewer'], task: 'Challenge claims and propose negative tests.' },
-  { id: 'reliability-engineer', title: 'Reliability Engineer', dependsOn: ['designer', 'builder'], task: 'Analyze timeouts, retries, crashes, recovery, and idempotency.' },
-  { id: 'performance-analyst', title: 'Performance Analyst', dependsOn: ['test-engineer'], task: 'Identify measurable bottlenecks and a reproducible benchmark.' },
-  { id: 'documentation', title: 'Documentation', dependsOn: ['builder'], task: 'Draft operator instructions and clearly state limitations.' },
-  { id: 'evidence-auditor', title: 'Evidence Auditor', dependsOn: ['test-engineer', 'adversarial-verifier'], task: 'Classify each claim as verified, unverified, or contradicted.' },
-  { id: 'release-manager', title: 'Release Manager', dependsOn: ['integrator', 'evidence-auditor', 'documentation'], task: 'Define release gates and rollback; never assume CI passed.' },
-  { id: 'synthesis', title: 'Synthesis', dependsOn: ['researcher', 'requirements', 'integrator', 'test-engineer', 'security-reviewer', 'adversarial-verifier', 'reliability-engineer', 'performance-analyst', 'documentation', 'evidence-auditor', 'release-manager'], task: 'Summarize cross-role findings, unresolved risks, and next steps.' }
-]);
+const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
 
 const REFUSAL = /^\s*(?:i can(?:not|'t) help|i am unable to help|i cannot assist|sorry,? i can(?:not|'t))/i;
 
