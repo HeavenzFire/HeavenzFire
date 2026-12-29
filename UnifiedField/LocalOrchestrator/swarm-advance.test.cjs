@@ -270,7 +270,7 @@ test('pinned HTTPS header snapshot rejects accessors without invoking them', asy
   const malformed=[
     {'X-Test':'safe','x-test':'duplicate'},
     {'bad name':'value'},
-    {'x-test':'line\\nbreak'},
+    {'x-test':'line\nbreak'},
     Object.defineProperty({},'x-test',{enumerable:false,value:'hidden'})
   ];
   for(const headers of malformed) assert.equal(createPinnedHttpsRequestOptions(provider,resolution,{headers}).code,'PINNED_HTTPS_OPTIONS_INVALID');
