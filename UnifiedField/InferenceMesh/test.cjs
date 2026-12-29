@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { assertLoopbackEndpoint, resolveEngine, resolveSuppliedBrain, buildRequest } = require('./registry.cjs');
-const { canonical, verifySuppliedReceipt } = require('./supplied-receipt.cjs');
+const { canonical, sha256, verifySuppliedReceipt } = require('./supplied-receipt.cjs');
 
 test('requires an explicit known engine and configured endpoint', () => {
   assert.throws(() => resolveEngine('missing', {}), /inference_engine_unknown/);
@@ -31,21 +31,36 @@ test('GPT, Gemini, and Muse are supplied-result adapters, never remote callers',
   assert.throws(() => resolveSuppliedBrain('gpt'), /inference_supplied_brain_unknown/);
 });
 
-test('accepts a signed supplied receipt and rejects tampering', () => {
+test('accepts a signed v2 supplied receipt and rejects tampering', () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const input = 'owner-supplied prompt fixture';
   const output = 'measured supplied brain result';
+  const inputSha256 = sha256(input);
+  const outputSha256 = sha256(output);
+  const modelId = 'gemini-fixture-model-v2';
+  const latencyMs = 7.5;
+  const tokenCount = 6;
+  const provenance = { inputSha256, outputSha256, modelId, latencyMs, tokenCount };
   const unsigned = {
     provider: 'Gemini',
     model: 'owner-supplied',
+    modelId,
     output,
-    outputHash: crypto.createHash('sha256').update(output).digest('hex'),
+    inputSha256,
+    outputSha256,
+    provenanceSha256: sha256(canonical(provenance)),
+    latencyMs,
+    tokenCount,
     assignments: 200,
-    events: 2
+    events: 2,
+    nonce: crypto.randomUUID()
   };
   const receipt = { ...unsigned, signature: crypto.sign(null, Buffer.from(canonical(unsigned)), privateKey).toString('base64') };
-  const verified = verifySuppliedReceipt(receipt, publicKey.export({ type: 'spki', format: 'pem' }));
+  const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+  const verified = verifySuppliedReceipt(receipt, publicKeyPem);
   assert.equal(verified.verified, true);
+  assert.equal(verified.inferenceCounted, true);
   assert.equal(verified.assignments, 200);
   assert.equal(verified.events, 2);
-  assert.throws(() => verifySuppliedReceipt({ ...receipt, output: 'tampered' }, publicKey.export({ type: 'spki', format: 'pem' })), /inference_receipt_hash_mismatch/);
+  assert.throws(() => verifySuppliedReceipt({ ...receipt, output: 'tampered' }, publicKeyPem), /inference_receipt_hash_mismatch/);
 });
