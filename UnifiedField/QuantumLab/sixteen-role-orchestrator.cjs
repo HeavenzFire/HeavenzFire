@@ -715,8 +715,8 @@ async function main(argv) {
   }
   const goal = goalParts.join(' ').trim();
   if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs goal [--execution-mode=concurrent|deterministic] [--run-id=ID] and existing endpoint/model/token flags');
-  const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11800';
-  const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'heavenzfire-qwen-0.5b';
+  const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || ROLE_BRAINS[ROLES[0].id].endpoint;
+  const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'per-role-explicit-brains';
   const roleModels = parseRoleModelsJson(flags, process.env.HF_UNIFIED_FIELD_ROLE_MODELS);
   const context = flags['context-file'] ? fs.readFileSync(path.resolve(flags['context-file']), 'utf8') : '';
   const result = await runSixteenRoleField({

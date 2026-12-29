@@ -15,8 +15,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-local-orchestrator-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   deterministic-node-tests:
     runs-on: ubuntu-latest
