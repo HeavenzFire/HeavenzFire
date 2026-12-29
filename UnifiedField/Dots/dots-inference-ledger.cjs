@@ -38,16 +38,26 @@ function isHash(value) {
   return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 }
 
+function isBoundedText(value, maxLength) {
+  return typeof value === 'string' && value.length > 0 && value.length <= maxLength && !/[\\u0000-\\u001f\\u007f]/.test(value);
+}
+
+function isCanonicalTimestamp(value) {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString() === value;
+}
+
 function validateRecord(record, expectedSequence, previousHash) {
   if (!record || typeof record !== 'object' || Array.isArray(record) ||
       Object.keys(record).length !== RECORD_FIELDS.length ||
       RECORD_FIELDS.some(field => !Object.prototype.hasOwnProperty.call(record, field)) ||
       record.sequence !== expectedSequence ||
-      typeof record.timestamp !== 'string' ||
+      !isCanonicalTimestamp(record.timestamp) ||
       typeof record.workerId !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(record.workerId) ||
-      typeof record.model !== 'string' ||
-      typeof record.phase !== 'string' ||
-      typeof record.taskId !== 'string' ||
+      !isBoundedText(record.model, 128) ||
+      !['initial', 'refinement'].includes(record.phase) ||
+      !isBoundedText(record.taskId, 128) ||
       !isHash(record.promptHash) ||
       !Number.isSafeInteger(record.promptLength) || record.promptLength < 0 ||
       !isHash(record.responseHash) ||
@@ -135,8 +145,8 @@ function createDotsInferenceLedger(options = {}) {
   let { sequence, previousHash, size, device, inode } = readLedger(resolved, trustedCheckpoint);
 
   function append(input) {
-    if (!input || typeof input.workerId !== 'string' || typeof input.model !== 'string' ||
-        typeof input.phase !== 'string' || typeof input.taskId !== 'string') {
+    if (!input || typeof input.workerId !== 'string' || !isBoundedText(input.model, 128) ||
+        !['initial', 'refinement'].includes(input.phase) || !isBoundedText(input.taskId, 128)) {
       throw new Error('inference ledger record is incomplete');
     }
     if (!/^[A-Za-z0-9._-]{1,64}$/.test(input.workerId)) throw new Error('invalid inference worker id');
@@ -147,9 +157,10 @@ function createDotsInferenceLedger(options = {}) {
       throw new Error('inference ledger changed since it was opened');
     }
 
-    const timestamp = typeof input.timestamp === 'string'
-      ? input.timestamp
-      : new Date(typeof options.now === 'function' ? options.now() : Date.now()).toISOString();
+    const timestamp = input.timestamp === undefined
+      ? new Date(typeof options.now === 'function' ? options.now() : Date.now()).toISOString()
+      : input.timestamp;
+    if (!isCanonicalTimestamp(timestamp)) throw new Error('inference ledger timestamp is invalid');
     const prompt = String(input.prompt || '');
     const response = String(input.response || '');
     const roundedLatency = Number.isFinite(input.latencyMs) ? Math.round(input.latencyMs) : null;
