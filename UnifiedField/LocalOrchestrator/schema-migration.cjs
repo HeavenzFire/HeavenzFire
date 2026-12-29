@@ -71,7 +71,10 @@ function planMigration(input) {
     schemaVersion: 2,
     payload: clone(source.payload)
   };
-  const material = migrationMaterial(1, 2, migrated);
+  const material = {
+    ...migrationMaterial(1, 2, migrated),
+    rollbackSnapshot: source
+  };
   const digest = checksum(material);
   migrated.migration = {
     fromVersion: 1,
@@ -114,8 +117,11 @@ function verifyMigration(document) {
   if (!record || record.fromVersion !== 1 || record.toVersion !== 2 || typeof record.checksum !== 'string') {
     throw new Error('schema_migration_record_invalid');
   }
-  const { migration: ignoredMigration, ...documentWithoutMigration } = document;
-  const material = migrationMaterial(1, 2, documentWithoutMigration);
+  const { migration, ...documentWithoutMigration } = document;
+  const material = {
+    ...migrationMaterial(1, 2, documentWithoutMigration),
+    rollbackSnapshot: migration.rollbackSnapshot
+  };
   if (checksum(material) !== record.checksum) throw new Error('schema_migration_checksum_mismatch');
   return true;
 }
