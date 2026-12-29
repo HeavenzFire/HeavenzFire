@@ -70,7 +70,7 @@ async function swarmRoute(req:Request,env:Env,u:URL):Promise<Response|null>{
     if(path==="/v1/swarm/tasks/complete"){
       return json(await rpc(env,"complete_swarm_task",{p_task_id:data.task_id,p_worker_id:data.worker_id,p_fencing_token:data.fencing_token,p_receipt_hash:data.receipt_hash||null}),200);
     }
-    if(path==="/v1/swarm/inference/record"){
+    if(path==="/v1/swarm/inference/begin")return json(await rpc(env,"begin_swarm_inference",{p_worker_id:data.worker_id,p_task_id:data.task_id,p_fencing_token:data.fencing_token}),200);\n    if(path==="/v1/swarm/inference/abort")return json(await rpc(env,"abort_swarm_inference",{p_worker_id:data.worker_id,p_task_id:data.task_id,p_fencing_token:data.fencing_token}),200);\n    if(path==="/v1/swarm/inference/record"){
       return json(await rpc(env,"record_swarm_inference",{p_event:data}),201);
     }
     if(path==="/v1/swarm/receipts/link"){
