@@ -26,7 +26,7 @@ The catalog distinguishes source-code license from model-weight license. Model w
 - `HeavenzFire/Muse-Capsule` — public Muse capsule and Ollama Modelfile/local agent; not an independent inference engine.
 - `HeavenzFire/Somi` — public local-agent framework built around Ollama; not an independent inference engine.
 
-No installed HeavenzFire repos were found for vLLM, SGLang, TGI, LocalAI, Transformers, ONNX Runtime, Whisper, or the embedding runtime during this inventory. Private per-engine target names are recorded in `private-repo-provisioning.json`; the GitHub connector does not expose a create-repository operation. The PowerShell script is an explicit operator-run provisioning aid and is not executed by CI.
+Private adapters for vLLM, SGLang, TGI, LocalAI, Transformers, and ONNX Runtime are merged into their respective private repositories (merge SHAs are recorded in `private-repo-provisioning.json`). `OpenSourceAIHub`'s loopback bridge PR is also merged. Eight additional private targets remain not-created: Ollama, llama.cpp, OpenAI-compatible, Whisper, embeddings, and supplied-result sample repositories for GPT, Gemini, and Muse. GPT-only provisioning was requested, but the connected GitHub toolset exposes no repository-creation action or GPT provisioning route; no repository is marked created without GitHub confirmation. No source or model weights were cloned, pulled, or downloaded.
 
 ## Run tests
 
