@@ -609,3 +609,30 @@ test('pinned HTTPS dispatch enforces empty Content-Length framing on 205 Reset C
     assert.deepEqual(result,scenario.expected);
   }
 });
+
+
+test('pinned HTTPS dispatch rejects forbidden 204 response framing', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const scenario of [
+    {headers:{},expected:{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:204,headers:{},body:''}},
+    {headers:{'content-length':'0'},expected:{ok:false,code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID',statusCode:204}},
+    {headers:{'content-length':'5'},expected:{ok:false,code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID',statusCode:204}},
+    {headers:{'transfer-encoding':'chunked'},expected:{ok:false,code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID',statusCode:204}},
+    {headers:{'content-length':'0','transfer-encoding':'chunked'},expected:{ok:false,code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID',statusCode:204}}
+  ]) {
+    const fakeHttps={request(options,callback) {
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+      request.destroy=()=>{};
+      request.end=()=>{
+        const response=new EventEmitter(); response.statusCode=204; response.complete=true;
+        response.headers=scenario.headers; callback(response);
+        queueMicrotask(()=>response.emit('end'));
+      };
+      return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+    assert.deepEqual(result,scenario.expected);
+  }
+});
