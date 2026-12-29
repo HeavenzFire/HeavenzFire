@@ -14,7 +14,7 @@ concurrency:
 # Unique run IDs preserve every dispatch; one registered ZDH runner serializes all jobs.
 jobs:
   execute-sixteen-role-dag:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
+    if: ${{ github.event.repository.private == true && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     # Exactly one registered runner with these labels enforces concurrency 1 across this lane.
     timeout-minutes: 45
