@@ -2,7 +2,8 @@
 
 ## Operating contract
 
-- Repository: HeavenzFire/HeavenzFire
+- Public application repository: HeavenzFire/HeavenzFire (stays public).
+- Private runner-control repository: HeavenzFire/HeavenzFire-runner-control (must be created as private before runner registration).
 - Branch: fix/hive-orchestrator-ready
 - Host: ZDH, Windows x64, approximately 8 GB physical RAM.
 - Exactly one registered runner instance.
@@ -13,18 +14,18 @@
 - No model pull/download occurs in the workflow.
 - GitHub-hosted regression tests remain on ubuntu-latest; local ZDH inference is a separate lane.
 
-## Public-repository safety mode
+## Private runner-control separation
 
-The repository is currently public. The ZDH entry workflow is the existing .github/workflows/unified-field-role-execution.yml, which already exists on the default branch with workflow_dispatch. Its branch version is dispatch-only, checks the selected branch is exactly fix/hive-orchestrator-ready, and checks the dispatch actor is HeavenzFire.
+Never register the ZDH self-hosted runner against the public application repository. Create a separate private repository named `HeavenzFire-runner-control` under the same owner. The connected GitHub tools in this session can read and write existing repositories but do not expose a repository-creation operation, so the private repository itself still requires Zach's one-time creation in GitHub.
 
-There is no push or pull_request trigger in the ZDH branch workflow. Fork PRs and ordinary PRs therefore do not dispatch ZDH work. The workflow has read-only repository permissions and checkout credential persistence is disabled.
+The exact workflow to install in that private repository is prepared at `.github/runner-control-template/zdh-inference.yml` in this branch. Copy it to `.github/workflows/zdh-inference.yml` in the new private repository. It checks out only the public application branch `fix/hive-orchestrator-ready`, derives the 16-model mapping from `ROLE_BRAINS`, gates on 2 GB free RAM, runs tests sequentially, and uploads redacted receipts to the private repository's Actions artifacts. It has no push or pull-request trigger.
 
-This is a mitigation, not a guarantee of safety for a public repository. A compromised owner account can still dispatch code from the trusted branch. Restrict write access to the trusted branch and keep the runner account unprivileged. Branch protection was not independently verified in this work.
+The public application repository remains public and keeps its separate read-only hosted CI. Do not add a self-hosted runner to it. This separation materially reduces exposure but does not make a compromised owner account or compromised runner host harmless; use a dedicated standard Windows account and keep the runner revocable from the private control repository.
 
 ## One-time runner registration on ZDH
 
-1. In GitHub, open HeavenzFire/HeavenzFire → Settings → Actions → Runners → New self-hosted runner.
-2. Select Windows x64. Download the exact runner package GitHub presents and verify its displayed checksum.
+1. In GitHub, create `HeavenzFire/HeavenzFire-runner-control` with visibility **Private** (empty repository; no README or template required).
+2. Open the new private repository → Settings → Actions → Runners → New self-hosted runner. Select Windows x64. Download the exact runner package GitHub presents and verify its displayed checksum.
 3. Create a dedicated standard Windows account for the runner. Do not run the runner as Administrator. Give that account access only to its runner directory/workspace and the local Ollama loopback service.
 4. Extract the downloaded package into C:\actions-runner-zdh.
 5. Generate the one-time registration token in GitHub immediately before configuration. It expires; do not put it in a script, repository file, chat, or log.
@@ -46,7 +47,7 @@ $RunnerToken = $null
 
 try {
     $RunnerToken = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($TokenPointer)
-    .\config.cmd --url 'https://github.com/HeavenzFire/HeavenzFire' --token $RunnerToken --name 'ZDH' --labels 'zdh-8gb,heavenzfire-inference' --work '_work' --unattended
+    .\config.cmd --url 'https://github.com/HeavenzFire/HeavenzFire-runner-control' --token $RunnerToken --name 'ZDH' --labels 'zdh-8gb,heavenzfire-inference' --work '_work' --unattended
 }
 finally {
     if ($TokenPointer -ne [IntPtr]::Zero) {
@@ -74,12 +75,11 @@ The workflow checks physical RAM before checkout, Node setup, tests, or model in
 
 ## Start the hybrid online/offline run
 
-1. Confirm the ZDH runner shows Online in Settings → Actions → Runners.
+1. Confirm the ZDH runner shows Online in the private runner-control repository's Settings → Actions → Runners.
 2. Check ZDH has at least 2 GB free RAM. If not, Zach manually reduces Chrome/memory pressure first.
-3. In Actions, select Unified Field 16-role inference diagnostic (ABSTAIN allowed).
-4. Select Run workflow, choose branch fix/hive-orchestrator-ready, and dispatch as the HeavenzFire owner account.
-5. Let the hosted PR validation workflows continue on GitHub-hosted runners at the same time. They do not consume ZDH RAM.
-6. ZDH emits role start/pass/fail lines to the GitHub Actions log as each role runs. The orchestrator also fsyncs its hash-chained checkpoint journal locally. At completion or failure, the workflow uploads redacted inference receipts and the per-role checkpoint journal as an artifact.
+3. In the private repository's Actions tab, select `ZDH 8GB sequential inference` and run it with `project_ref=fix/hive-orchestrator-ready`.
+4. Let the public application's hosted PR validation workflows continue on GitHub-hosted runners concurrently. They do not consume ZDH RAM.
+5. ZDH emits role start/pass/fail lines to the private control repo's Actions log. Redacted inference receipts and the per-role checkpoint journal are uploaded as private Actions artifacts.
 
 The artifact contains role/worker IDs, model/route, timing, status, output byte counts, response hashes, and counts. It excludes prompts, model response text, credentials, and secret values. The runner token is never written to the artifact.
 
