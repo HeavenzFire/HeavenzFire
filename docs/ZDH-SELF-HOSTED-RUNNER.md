@@ -12,7 +12,7 @@ The repository is currently public. Do not register ZDH against this public repo
 
 ## Required labels
 
-The Windows runner has GitHub's default labels plus two custom labels: zdh-8gb and heavenzfire-inference. Register with exactly the custom labels shown in the PowerShell command; GitHub supplies self-hosted, Windows, and X64 automatically.
+The Windows runner has GitHub's default labels (self-hosted, Windows, X64) plus two custom labels: zdh-8gb and heavenzfire-inference. Register only those two custom labels; GitHub supplies the defaults automatically.
 
 The ZDH workflows require:
 
@@ -20,7 +20,7 @@ The ZDH workflows require:
 runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
 ~~~
 
-The runner must reach GitHub Actions and local Ollama at http://127.0.0.1:11434. Node.js 22 is provisioned by the workflow. The workflow never downloads models.
+The runner must reach GitHub Actions and local Ollama at http://127.0.0.1:11434. Node.js 20 is provisioned by the workflow. The workflow never downloads models.
 
 ## Register ZDH locally
 
@@ -35,7 +35,7 @@ Set-Location 'C:\actions-runner-zdh'
 $secureToken = Read-Host 'One-time GitHub runner registration token' -AsSecureString
 $runnerToken = [System.Net.NetworkCredential]::new('', $secureToken).Password
 try {
-    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh,heavenzfire,zdh-8gb,heavenzfire-inference', '--work', '_work')
+    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh-8gb,heavenzfire-inference', '--work', '_work')
     & .\config.cmd @configArgs
     if ($LASTEXITCODE -ne 0) { throw 'Runner registration did not complete successfully.' }
 }
