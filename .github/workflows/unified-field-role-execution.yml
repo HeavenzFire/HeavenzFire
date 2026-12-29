@@ -77,7 +77,7 @@ jobs:
           HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
           HF_UNIFIED_FIELD_MAX_PARALLEL: '1'
           HF_UNIFIED_FIELD_MAX_TOKENS: '128'
-          HF_UNIFIED_FIELD_TIMEOUT_MS: '120000'
+          HF_UNIFIED_FIELD_TIMEOUT_MS: '60000'
         run: |
           $ErrorActionPreference = 'Stop'
           $goal = 'Audit this repository and this exact CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it.'
