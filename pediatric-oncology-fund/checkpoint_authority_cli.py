@@ -37,8 +37,13 @@ def main() -> int:
     if not database.is_absolute():
         print("database_path_must_be_absolute", file=sys.stderr)
         return 2
+    repository_root = Path(__file__).resolve().parents[1]
+    resolved_database = database.resolve()
+    if resolved_database == repository_root or repository_root in resolved_database.parents:
+        print("database_must_be_outside_repository", file=sys.stderr)
+        return 2
     try:
-        authority = SQLiteCheckpointAuthority(database)
+        authority = SQLiteCheckpointAuthority(resolved_database)
         if operation == "current":
             result = serialize(authority.current())
         elif operation == "advance":
