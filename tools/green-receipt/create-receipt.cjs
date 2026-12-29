@@ -42,7 +42,7 @@ function vote(brain,verdict){return consensus.createVote({
   proposal_hash:proposal.proposal_hash,voter_brain:brain,verdict,claim_verdicts:{gate:verdict},
   evidence_hashes:[evidence],tokens:{input:1,output:1,total:2},inference_count:1
 },proposal);}
-const consensusReceipt=consensus.createReceipt(proposal,[vote('brain-a','AGREE'),vote('brain-b','AGREE'),vote('brain-c','ABSTAIN')],2);
+const consensusReceipt=consensus.createReceipt(proposal,[vote('brain-a','AGREE'),vote('brain-b','AGREE'),vote('brain-c','AGREE'),vote('brain-d','ABSTAIN')],2);
 const consensusRatio=consensusReceipt.counts.agree/consensusReceipt.vote_count;
 
 let inferenceThroughput=0;
