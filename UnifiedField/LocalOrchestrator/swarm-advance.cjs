@@ -296,13 +296,13 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           return;
         }
         // RFC 9110 §8.6 and §15.3.5: 204 forbids both framing fields.
-        if (response.statusCode === 204 && (contentLength !== undefined || transferEncoding !== undefined)) {
+        if (statusCode === 204 && (contentLength !== undefined || transferEncoding !== undefined)) {
           rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
           return;
         }
-        const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 205 && response.statusCode !== 304;
+        const bodyExpected = method !== 'HEAD' && statusCode !== 204 && statusCode !== 205 && statusCode !== 304;
         // RFC 9110 §15.3.6: a 205 may declare only a canonical zero length.
-        if (response.statusCode === 205 && contentLength !== undefined &&
+        if (statusCode === 205 && contentLength !== undefined &&
             (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== 0)) {
           rejectResponseFraming('PINNED_HTTPS_RESPONSE_LENGTH_INVALID');
           return;
@@ -322,8 +322,8 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           }
         }
         // Reject redirects at the header boundary; never consume an untrusted redirect body.
-        if (response.statusCode >= 300 && response.statusCode < 400 && response.statusCode !== 304) {
-          finish({ ok:false, code:'PINNED_HTTPS_REDIRECT_REJECTED', statusCode:response.statusCode });
+        if (statusCode >= 300 && statusCode < 400 && statusCode !== 304) {
+          finish({ ok:false, code:'PINNED_HTTPS_REDIRECT_REJECTED', statusCode:statusCode });
           if (typeof response.destroy === 'function') response.destroy();
           if (request && typeof request.destroy === 'function') request.destroy();
           return;
@@ -334,14 +334,14 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           if (settled) return;
           const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
           if (!bodyExpected && data.length > 0) {
-            finish({ ok:false, code:'PINNED_HTTPS_UNEXPECTED_RESPONSE_BODY', statusCode:response.statusCode || null });
+            finish({ ok:false, code:'PINNED_HTTPS_UNEXPECTED_RESPONSE_BODY', statusCode:statusCode || null });
             if (typeof response.destroy === 'function') response.destroy();
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
           received += data.length;
           if (received > maxResponseBytes) {
-            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_TOO_LARGE', statusCode:response.statusCode || null });
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_TOO_LARGE', statusCode:statusCode || null });
             if (typeof response.destroy === 'function') response.destroy();
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
@@ -349,8 +349,11 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           chunks.push(data);
         });
         response.on('end', () => {
-          if (response.complete !== true) {
-            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INCOMPLETE', statusCode:response.statusCode || null });
+          let responseComplete;
+          try { responseComplete = response.complete; }
+          catch { rejectResponseFraming('PINNED_HTTPS_RESPONSE_INVALID'); return; }
+          if (responseComplete !== true) {
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INCOMPLETE', statusCode:statusCode || null });
             if (typeof response.destroy === 'function') response.destroy();
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
@@ -358,31 +361,31 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           // Bodyless-status framing was validated before response bytes were consumed.
           if (bodyExpected && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
-            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:statusCode || null });
             if (typeof response.destroy === 'function') response.destroy();
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
           finish({
             ok:true, code:'PINNED_HTTPS_RESPONSE_RECEIVED',
-            statusCode:response.statusCode || null,
-            headers:response.headers || {},
+            statusCode:statusCode || null,
+            headers:responseHeaders || {},
             body:Buffer.concat(chunks).toString('utf8')
           });
         });
         response.on('aborted', () => {
-          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_ABORTED', statusCode:response.statusCode || null });
+          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_ABORTED', statusCode:statusCode || null });
           if (typeof response.destroy === 'function') response.destroy();
           if (request && typeof request.destroy === 'function') request.destroy();
         });
         response.on('close', () => {
           if (!settled) {
-            finish({ ok:false, code:response.complete === true ? 'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END' : 'PINNED_HTTPS_RESPONSE_CLOSED_EARLY', statusCode:response.statusCode || null });
+            finish({ ok:false, code:(() => { try { return response.complete === true ? 'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END' : 'PINNED_HTTPS_RESPONSE_CLOSED_EARLY'; } catch { return 'PINNED_HTTPS_RESPONSE_INVALID'; } })(), statusCode });
             if (request && typeof request.destroy === 'function') request.destroy();
           }
         });
         response.on('error', () => {
-          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED', statusCode:response.statusCode || null });
+          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED', statusCode:statusCode || null });
           if (typeof response.destroy === 'function') response.destroy();
           if (request && typeof request.destroy === 'function') request.destroy();
         });
@@ -405,7 +408,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       // This adapter accepts ordinary HTTPS responses only; never hand an
       // upgraded or CONNECT tunnel socket to a caller outside the framing guard.
       const rejectProtocolTransition = (code, response, socket, fallbackStatus) => {
-        finish({ ok:false, code, statusCode:response && response.statusCode || fallbackStatus });
+        finish({ ok:false, code, statusCode:response && statusCode || fallbackStatus });
         if (response && typeof response.destroy === 'function') response.destroy();
         if (socket && typeof socket.destroy === 'function') socket.destroy();
         if (typeof request.destroy === 'function') request.destroy();
