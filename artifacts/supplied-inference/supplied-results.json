@@ -1,0 +1,28 @@
+{
+  "schema": "heavenzfire.supplied-inference.v1",
+  "status": "HOLD",
+  "accounting": {
+    "expectedSuppliedModelInferences": 2,
+    "expectedInferenceEvents": 2,
+    "expectedDotAssignments": 200,
+    "sampledDotsPerResult": 100
+  },
+  "results": [],
+  "missingSources": [
+    {
+      "provider": "gemini",
+      "turnRef": "Gemini blueprint turn",
+      "state": "missing-source-output",
+      "outputSha256": null,
+      "provenanceNote": "No Gemini-generated output or source artifact was preserved; do not substitute assistant-authored text."
+    },
+    {
+      "provider": "gpt",
+      "turnRef": "this GPT turn",
+      "state": "awaiting-final-turn-output",
+      "outputSha256": null,
+      "provenanceNote": "A result hash must be calculated from the actual completed supplied output, not from this request or a fabricated placeholder."
+    }
+  ],
+  "provenancePolicy": "SHA-256 is calculated over the exact UTF-8 supplied model output. The signed manifest protects integrity after ingestion; it does not independently attest provider identity."
+}
