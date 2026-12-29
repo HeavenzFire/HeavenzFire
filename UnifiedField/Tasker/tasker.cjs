@@ -3,13 +3,14 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { createTaskLedger } = require('../LocalOrchestrator/task-ledger.cjs');
+const { createReplayQuarantine } = require('../LocalOrchestrator/replay-quarantine.cjs');
 
 const MAX_JOBS = 500;
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const MAX_RESULT_BYTES = 64 * 1024;
 const MIN_INTERVAL_MS = 60_000;
 const MAX_INTERVAL_MS = 365 * 24 * 60 * 60 * 1000;
-const STATES = new Set(['scheduled', 'running', 'paused', 'completed', 'failed', 'cancelled']);
+const STATES = new Set(['scheduled', 'running', 'paused', 'completed', 'failed', 'cancelled', 'quarantined']);
 
 function jsonClone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -104,6 +105,9 @@ function createTasker(options = {}) {
   }
 
   const jobs = new Map(ledger.load().map(job => [job.id, job]));
+  const quarantine = options.quarantine || createReplayQuarantine({
+    filePath: options.quarantinePath || (options.ledgerPath || path.join(__dirname, 'data', 'tasker.jsonl')) + '.quarantine.jsonl'
+  });
   let tickPromise = null;
   let timer = null;
   let stopped = false;
@@ -116,7 +120,13 @@ function createTasker(options = {}) {
   // A crashed worker is never silently treated as successful. Requeue the
   // idempotent handler with a fresh attempt and an explicit recovery marker.
   for (const job of jobs.values()) {
-    if (job.state === 'running') {
+    if (quarantine.isQuarantined(job.id)) {
+      job.state = 'quarantined';
+      job.enabled = false;
+      job.nextRunAtMs = null;
+      job.quarantine = quarantine.get(job.id);
+      ledger.save(job);
+    } else if (job.state === 'running') {
       job.state = 'scheduled';
       job.attempts = Number(job.attempts || 0) + 1;
       job.nextRunAtMs = now();
@@ -196,6 +206,7 @@ function createTasker(options = {}) {
   function resume(id) {
     const job = jobs.get(id);
     if (!job) throw new Error('job_not_found');
+    if (job.state === 'quarantined' || quarantine.isQuarantined(id)) throw new Error('job_quarantined');
     if (job.state !== 'paused') throw new Error('job_not_paused');
     if (job.schedule.kind === 'once' && job.nextRunAtMs <= now()) throw new Error('one_time_schedule_expired');
     job.state = 'scheduled';
@@ -217,7 +228,39 @@ function createTasker(options = {}) {
     return publicJob(job);
   }
 
+  function quarantineJob(id, details = {}) {
+    const job = jobs.get(id);
+    if (!job) throw new Error('job_not_found');
+    const record = quarantine.quarantine({
+      id,
+      reason: details.reason || 'operator_or_replay_quarantine',
+      expectedHash: details.expectedHash || null,
+      actualHash: details.actualHash || null,
+      metadata: details.metadata || { jobId: id }
+    });
+    job.state = 'quarantined';
+    job.enabled = false;
+    job.nextRunAtMs = null;
+    job.quarantine = record;
+    save(job);
+    emit('job_quarantined', job, { reason: record.reason });
+    return publicJob(job);
+  }
+
+  function listQuarantined() {
+    return quarantine.list();
+  }
+
   async function execute(job) {
+    if (quarantine.isQuarantined(job.id)) {
+      job.state = 'quarantined';
+      job.enabled = false;
+      job.nextRunAtMs = null;
+      job.quarantine = quarantine.get(job.id);
+      save(job);
+      emit('job_quarantined', job, { reason: job.quarantine.reason });
+      return;
+    }
     const handler = handlerEntries.get(job.handler);
     const dueAtMs = job.nextRunAtMs;
     const attempt = Number(job.attempts || 0) + 1;
@@ -319,7 +362,7 @@ function createTasker(options = {}) {
     return get(id);
   }
 
-  return Object.freeze({ create, get, list, pause, resume, cancel, tick, start, stop, runNow });
+  return Object.freeze({ create, get, list, pause, resume, cancel, quarantine: quarantineJob, listQuarantined, tick, start, stop, runNow });
 }
 
 module.exports = { createTasker, validateSchedule, safeError, MIN_INTERVAL_MS, MAX_INTERVAL_MS, STATES };
