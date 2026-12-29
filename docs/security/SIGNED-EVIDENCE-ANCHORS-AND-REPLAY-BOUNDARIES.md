@@ -128,3 +128,30 @@ parent directories request owner-only permissions (0700). Windows requires an
 explicit restrictive NTFS ACL and an ACL audit; POSIX mode bits are not treated as
 a Windows security control. The Node adapter additionally rejects repository-local
 paths before starting the bridge.
+
+
+## Durable approval nonce integration
+
+The Ed25519 approval broker can now use the same file-backed SQLite authority
+database for global nonce consumption. Configure HF_APPROVAL_SQLITE_DATABASE with
+an absolute path outside the repository; the broker then uses the narrow CLI bridge
+to atomically claim each verified nonce in SQLite. The nonce primary key is global
+to that database, so a replay is rejected even when it is presented to a different
+service ID. The scope digest records the service, action and exact subject binding.
+If the SQLite authority is unavailable, verification fails closed. The prior
+per-service file-marker store remains available when the SQLite environment setting
+is not configured.
+
+The Node broker tests now include persistence across verifier recreation,
+cross-service replay rejection, and environment-configured SQLite operation. The
+Python SQLite tests independently cover concurrent duplicate claims and transaction
+atomicity. These are two different test layers: the Node-to-Python integration is
+single-host and process-invoked; the Python concurrency test uses multiple threads
+and database connections.
+
+This does not yet make nonce consumption atomic with downstream task-intent
+persistence or checkpoint advancement. A process can consume an approval nonce and
+then fail before persisting its task intent. This is fail-closed against reuse but
+does not provide exactly-once task execution. A durable intent/outbox state machine
+and crash-recovery protocol remain required. The local SQLite authority is not a
+multi-host shared replay service; WAL databases must remain on one host.
