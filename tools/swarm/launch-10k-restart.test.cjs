@@ -1,4 +1,5 @@
 'use strict';
+// Final compound proof regression rerun.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
