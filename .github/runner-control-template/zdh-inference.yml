@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   execute:
-    if: ${{ github.event.repository.private == true && inputs.confirm == 'RUN' }}
+    if: ${{ github.event.repository.private == true && github.actor == 'HeavenzFire' && inputs.confirm == 'RUN' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 45
     steps:
