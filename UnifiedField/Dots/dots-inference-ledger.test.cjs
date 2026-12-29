@@ -96,6 +96,17 @@ test('ledger validates record input and trusted checkpoint shape', t => {
   assert.throws(() => ledger.append(recordInput({ workerId: 'bad id' })), /invalid inference worker id/);
 });
 
+test('ledger rejects noncanonical timestamps and unbounded or unsupported identity fields', t => {
+  const { filePath } = createLedgerFixture(t);
+  const ledger = createDotsInferenceLedger({ filePath, now: () => 0 });
+  assert.throws(() => ledger.append(recordInput({ timestamp: 'yesterday' })), /timestamp is invalid/);
+  assert.throws(() => ledger.append(recordInput({ timestamp: '2026-02-30T00:00:00.000Z' })), /timestamp is invalid/);
+  assert.throws(() => ledger.append(recordInput({ model: 'm'.repeat(129) })), /record is incomplete/);
+  assert.throws(() => ledger.append(recordInput({ phase: 'retry-forever' })), /record is incomplete/);
+  assert.throws(() => ledger.append(recordInput({ taskId: 't'.repeat(129) })), /record is incomplete/);
+  assert.equal(fs.readFileSync(filePath, 'utf8'), '');
+});
+
 test('ledger refuses symlink paths', t => {
   const { directory, filePath } = createLedgerFixture(t);
   const target = path.join(directory, 'target.jsonl');
