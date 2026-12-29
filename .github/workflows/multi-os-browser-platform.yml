@@ -29,6 +29,7 @@ permissions:
 concurrency:
   group: browser-platform-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   browser-platform:
