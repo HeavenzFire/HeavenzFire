@@ -75,6 +75,33 @@ jobs:
           print('secret_pattern_scan_passed')
           PY
 
+      - name: Generate exact-checkout signed green receipt
+        run: node tools/green-receipt/create-receipt.cjs
+      - name: Verify signed receipt and bind it to this exact checkout
+        shell: bash
+        run: |
+          node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const receipt = JSON.parse(fs.readFileSync('artifacts/green-receipt/receipt.json', 'utf8'));
+          const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
+          if (receipt.payload.commit !== head || receipt.payload.tree !== tree) {
+            throw new Error('green_receipt_exact_checkout_binding_failed');
+          }
+          if (receipt.payload.totals.failed !== 0 || receipt.payload.totals.tests !== receipt.payload.totals.passed) {
+            throw new Error('green_receipt_test_totals_not_green');
+          }
+          console.log(JSON.stringify({ status: 'VERIFIED', commit: head, tree, totals: receipt.payload.totals }));
+          NODE
+      - name: Upload exact-checkout signed green receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-checkout-signed-green-receipt
+          path: artifacts/green-receipt/
+          if-no-files-found: error
+          retention-days: 30
       - name: Sign cutover manifest amendment with GitHub artifact attestation
         uses: actions/attest@v2
         with:
