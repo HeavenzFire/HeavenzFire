@@ -29,7 +29,7 @@ function verifyReceipt(dir) {
   const digest = sha256(payload);
   const signatureValid = crypto.verify(null, payload, publicKey, signature);
   const results = receipt.results || {};
-  const valid = receipt.schema === 'heavenzfire.dots.logical-execution-receipt.v3' &&
+  const valid = ['heavenzfire.dots.logical-execution-receipt.v2', 'heavenzfire.dots.logical-execution-receipt.v3'].includes(receipt.schema) &&
     results.dotsProcessed === 10000 &&
     results.tasksExecuted === 10000 &&
     results.votesCast === 30000 &&
