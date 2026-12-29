@@ -324,6 +324,7 @@ test('actual HTTPS dispatch uses only the validated pinned lookup and preserves 
       ended=true;
       const response=new EventEmitter();
       response.statusCode=200;
+      response.complete=true;
       response.headers={'content-type':'application/json'};
       callback(response);
       queueMicrotask(()=>{response.emit('data',Buffer.from('{"ok":true}'));response.emit('end');});
@@ -479,5 +480,46 @@ test('pinned HTTPS dispatch accepts exact content length and empty framing', asy
     const result=await dispatchPinnedHttpsRequest(provider,resolution,{...input,httpsClient:fakeHttps});
     assert.equal(result.ok,true);
     if(input.body!==undefined) assert.equal(written,input.body);
+  }
+});
+
+
+test('pinned HTTPS dispatch rejects an end event for an incomplete response', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const fakeHttps={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.complete=false;
+      response.headers={}; callback(response);
+      queueMicrotask(()=>response.emit('end'));
+    };
+    request.destroy=()=>{}; return request;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_INCOMPLETE',statusCode:200});
+});
+
+test('pinned HTTPS dispatch enforces exact response Content-Length bytes', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const scenario of [
+    {headers:{'content-length':'4'},body:'test',expected:'PINNED_HTTPS_RESPONSE_RECEIVED'},
+    {headers:{'content-length':'5'},body:'test',expected:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID'},
+    {headers:{'content-length':'04'},body:'test',expected:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID'}
+  ]) {
+    const fakeHttps={request(options,callback) {
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+      request.end=()=>{
+        const response=new EventEmitter(); response.statusCode=200; response.complete=true;
+        response.headers=scenario.headers; callback(response);
+        queueMicrotask(()=>{response.emit('data',Buffer.from(scenario.body));response.emit('end');});
+      };
+      request.destroy=()=>{}; return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+    assert.equal(result.code,scenario.expected);
   }
 });
