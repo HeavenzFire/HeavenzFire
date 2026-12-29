@@ -458,6 +458,9 @@ function createOrchestrator(options = {}) {
     for (const line of fs.readFileSync(swarmJobPath, 'utf8').split(/\r?\n/).filter(Boolean)) {
       const saved = JSON.parse(line);
       if (!saved || typeof saved.jobId !== 'string' || typeof saved.idempotencyKey !== 'string') throw new Error('swarm_state_record_invalid');
+      if (!/^[0-9a-f-]{36}$/i.test(saved.jobId) || !/^[A-Za-z0-9._:-]{8,128}$/.test(saved.idempotencyKey) || !Number.isInteger(saved.workers) || saved.workers < 1 || saved.workers > 64 || !Number.isInteger(saved.dots) || saved.dots < 1 || saved.dots > 10000 || !['queued','running','completed','failed'].includes(saved.status)) throw new Error('swarm_state_record_invalid');
+      if (swarmJobs.has(saved.jobId)) throw new Error('swarm_state_duplicate_job_id');
+      if (swarmIdempotency.has(saved.idempotencyKey)) throw new Error('swarm_state_duplicate_idempotency_key');
       if (saved.status === 'running' || saved.status === 'queued') {
         saved.status = 'failed';
         saved.error = 'orchestrator_restarted_before_terminal_receipt';
@@ -465,6 +468,7 @@ function createOrchestrator(options = {}) {
       }
       swarmJobs.set(saved.jobId, saved);
       swarmIdempotency.set(saved.idempotencyKey, saved.jobId);
+      if (swarmJobs.size > 2048) throw new Error('swarm_state_retention_limit_exceeded');
     }
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -486,8 +490,13 @@ function createOrchestrator(options = {}) {
   }
   function allowSwarmRequest(key) {
     const current = Date.now();
-    const recent = (swarmRate.get(key) || []).filter(stamp => current - stamp < 60000);
-    if (recent.length >= 20) { swarmRate.set(key, recent); return false; }
+    for (const [client, stamps] of swarmRate) {
+      const live = stamps.filter(stamp => current - stamp < 60000);
+      if (live.length) swarmRate.set(client, live); else swarmRate.delete(client);
+    }
+    if (!swarmRate.has(key) && swarmRate.size >= 256) return false;
+    const recent = swarmRate.get(key) || [];
+    if (recent.length >= 20) return false;
     recent.push(current); swarmRate.set(key, recent); return true;
   }
 
@@ -514,7 +523,7 @@ function createOrchestrator(options = {}) {
             const job = swarmJobs.get(jobId);
             return job ? json(res, 200, { job }) : json(res, 404, { error: 'swarm_job_not_found' });
           }
-          return json(res, 200, { jobs: [...swarmJobs.values()], readiness: swarmReadiness() });
+          return json(res, 200, { jobs: [...swarmJobs.values()].slice(-100), totalJobs: swarmJobs.size, truncated: swarmJobs.size > 100, readiness: swarmReadiness() });
         }
         if (req.method === 'POST' && url.pathname === '/swarm/launch') {
           const input = await readBody(req);
@@ -526,6 +535,7 @@ function createOrchestrator(options = {}) {
           }
           if (!Number.isInteger(dots) || dots < 1 || dots > 10000) return json(res, 400, { error: 'dots_must_be_integer_1_to_10000' });
           if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idem)) return json(res, 400, { error: 'idempotency_key_required_8_to_128_safe_characters' });
+          if (swarmJobs.size >= 2048) return json(res, 503, { error: 'swarm_job_retention_limit_reached', readiness: 'HOLD' });
           const priorId = swarmIdempotency.get(idem);
           if (priorId) {
             const prior = swarmJobs.get(priorId);

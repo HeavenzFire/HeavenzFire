@@ -54,7 +54,15 @@ async function runForkedDotBatch(options = {}) {
   const injectKills = Math.max(0, Math.min(10000, Number(options.injectKills || 0)));
   if (!Array.isArray(dots) || dots.length < 1 || dots.length > 100000) throw new Error('dots_must_be_array_1_to_100000');
   const ids = dots.map(dot => dot && dot.id);
-  if (ids.some(id => typeof id !== 'string' || !id || id.length > 160) || new Set(ids).size !== ids.length) throw new Error('dot_ids_must_be_unique_nonempty_strings');
+  if (ids.some(id => typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(id)) || new Set(ids).size !== ids.length) throw new Error('dot_ids_must_be_unique_nonempty_safe_strings');
+  for (const dot of dots) {
+    const value = dot.value === undefined ? null : dot.value;
+    if (!(value === null || ['string', 'number', 'boolean'].includes(typeof value)) ||
+        (typeof value === 'string' && Buffer.byteLength(value, 'utf8') > 12000) ||
+        (typeof value === 'number' && !Number.isFinite(value))) throw new Error('dot_value_invalid_or_too_large');
+    const delay = dot.delayMs === undefined ? 30 : dot.delayMs;
+    if (!Number.isInteger(delay) || delay < 0 || delay > 2000) throw new Error('dot_delay_invalid');
+  }
   const durableState = options.stateDir ? createDurableDotState({ dir: options.stateDir }) : null;
   const restoredTerminal = durableState ? durableState.completedIds() : new Set();
   const restoredReceipts = durableState ? [...restoredTerminal].map(id => durableState.getTerminal(id)) : [];
@@ -244,7 +252,7 @@ async function runForkedDotBatch(options = {}) {
     if (child.pid) seenPids.add(child.pid);
     child.on('error', () => { entry.dead = true; });
     child.on('message', message => {
-      if (!message || message.workerId !== workerId) return;
+      if (!message || typeof message !== 'object' || Array.isArray(message) || message.workerId !== workerId || typeof message.type !== 'string') return;
       if (message.type === 'ready') {
         entry.ready = true;
         startupReady++;
@@ -270,6 +278,10 @@ async function runForkedDotBatch(options = {}) {
         return;
       }
       if (message.type === 'result') {
+        if (!message.result || typeof message.result !== 'object' || Array.isArray(message.result) ||
+            message.result.dotId !== message.dotId ||
+            message.result.checksum !== String(message.dotId) + ':' + String(message.result.value) ||
+            Buffer.byteLength(JSON.stringify(message.result)) > 16384) { staleResultMessages++; return; }
         const lease = leases.get(message.dotId);
         if (!lease || lease.leaseToken !== message.leaseToken || lease.fencingToken !== message.fencingToken || lease.workerId !== workerId || terminal.has(message.dotId)) { staleResultMessages++; return; }
         const finishedAt = Date.now();
