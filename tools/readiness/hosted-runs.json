@@ -1,0 +1,8 @@
+{
+  "schema":"heavenzfire.hosted-readiness-snapshot.v1",
+  "runs":[
+    {"id":52583352747,"role":"runner-attestation","status":"queued","jobs":1,"artifacts":0},
+    {"id":52527517835,"role":"launch-10k","status":"queued","jobs":1,"artifacts":0},
+    {"id":52151447337,"role":"dots-cascade","status":"queued","jobs":20,"artifacts":60}
+  ]
+}
