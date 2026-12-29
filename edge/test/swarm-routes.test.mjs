@@ -61,3 +61,26 @@ test('ledger conflict is surfaced as HTTP 409 without exposing provider body',as
  assert.equal(r.status,409);assert.deepEqual(await r.json(),{error:'conflict'});}
  finally{globalThis.fetch=old;}
 });
+
+test('remaining swarm RPC routes preserve endpoint-to-RPC argument contracts',async()=>{
+ const cases=[
+  ['/v1/swarm/workers/heartbeat',{worker_id:'w1'},{name:'heartbeat_swarm_worker',key:'p_worker_id',value:'w1'},200],
+  ['/v1/swarm/tasks',{idempotency_key:'k1'},{name:'create_swarm_task',key:'p_task',value:{idempotency_key:'k1'}},201],
+  ['/v1/swarm/tasks/complete',{task_id:'t1',worker_id:'w1',fencing_token:2},{name:'complete_swarm_task',key:'p_task_id',value:'t1'},200],
+  ['/v1/swarm/inference/begin',{worker_id:'w1',task_id:'t1',fencing_token:2},{name:'begin_swarm_inference',key:'p_worker_id',value:'w1'},200],
+  ['/v1/swarm/inference/abort',{worker_id:'w1',task_id:'t1',fencing_token:2},{name:'abort_swarm_inference',key:'p_worker_id',value:'w1'},200],
+  ['/v1/swarm/inference/record',{event_id:'e1',worker_id:'w1'},{name:'record_swarm_inference',key:'p_event',value:{event_id:'e1',worker_id:'w1'}},201],
+  ['/v1/swarm/receipts/link',{receipt_hash:'a'.repeat(64)},{name:'link_swarm_receipt',key:'p_link',value:{receipt_hash:'a'.repeat(64)}},201],
+  ['/v1/swarm/reclaim',{heartbeat_ttl_seconds:120},{name:'reclaim_stale_swarm',key:'p_heartbeat_ttl_seconds',value:120},200]
+ ];
+ const old=globalThis.fetch;
+ try{
+  for(let i=0;i<cases.length;i++){
+   const [route,body,expected,status]=cases[i];let seen;
+   globalThis.fetch=async(url,init)=>{seen={url:String(url),body:JSON.parse(init.body)};return json({ok:true});};
+   const response=await worker.fetch(req(route,{body,ip:'203.0.113.'+(10+i)}),env);
+   assert.equal(response.status,status,route);assert.match(seen.url,new RegExp('rpc/'+expected.name+'$'),route);
+   assert.deepEqual(seen.body[expected.key],expected.value,route);
+  }
+ }finally{globalThis.fetch=old;}
+});
