@@ -7,6 +7,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
+const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
+validateRoleBrains();
 
 const REFUSAL = /^\s*(?:i can(?:not|'t) help|i am unable to help|i cannot assist|sorry,? i can(?:not|'t))/i;
 
@@ -42,11 +44,16 @@ function sanitizeProgressObserverError(error) {
 }
 
 function normalizeRoleModels(value, roleIds) {
-  if (value === undefined || value === null) return Object.freeze({});
+  const normalized = Object.create(null);
+  for (const roleId of roleIds) {
+    const brain = ROLE_BRAINS[roleId];
+    if (!brain || typeof brain.model !== 'string' || !brain.model.trim()) throw new Error('explicit_brain_missing:' + roleId);
+    normalized[roleId] = brain.model;
+  }
+  if (value === undefined || value === null) return Object.freeze(normalized);
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError('roleModels must be a JSON object keyed by known role IDs');
   }
-  const normalized = Object.create(null);
   for (const [roleId, modelName] of Object.entries(value)) {
     if (!roleIds.has(roleId)) throw new TypeError('roleModels contains unknown role: ' + roleId);
     if (typeof modelName !== 'string' || !modelName.trim() || modelName.length > 128) {
@@ -57,13 +64,14 @@ function normalizeRoleModels(value, roleIds) {
   return Object.freeze(normalized);
 }
 
-async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temperature = 0.1, timeoutMs = 90000 }) {
+async function callLocalModel({ endpoint, routePath = '/v1/chat/completions', model, prompt, maxTokens = 256, temperature = 0.1, timeoutMs = 90000 }) {
   const base = validateEndpoint(endpoint);
+  if (typeof routePath !== 'string' || !/^\/[A-Za-z0-9/_-]+$/.test(routePath)) throw new TypeError('routePath must be an explicit absolute API path');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.min(Math.max(Number(timeoutMs) || 90000, 1000), 120000));
   const started = Date.now();
   try {
-    const response = await fetch(new URL('/v1/chat/completions', base), {
+    const response = await fetch(new URL(routePath, base), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -337,7 +345,7 @@ async function runSixteenRoleField(options = {}) {
   const contextSha256 = context ? crypto.createHash('sha256').update(context).digest('hex') : null;
   const endpoint = options.endpoint || 'http://127.0.0.1:11800';
   validateEndpoint(endpoint);
-  const model = String(options.model || 'heavenzfire-qwen-0.5b').trim();
+  const model = String(options.model || 'per-role-explicit-brains').trim();
   if (!model || model.length > 128) throw new TypeError('model must be non-empty text up to 128 characters');
   const roleIds = new Set(ROLES.map(role => role.id));
   const roleModels = normalizeRoleModels(options.roleModels, roleIds);
@@ -438,8 +446,8 @@ async function runSixteenRoleField(options = {}) {
       const role = byId.get(id);
       const terminalBadDependency = role.dependsOn.find(dep => records[dep] && records[dep].status !== 'completed' && records[dep].status !== 'running');
       if (terminalBadDependency) {
-        records[id] = { roleId: id, title: role.title, model: roleModels[id] || model, status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
-        emitProgress({ type: 'role_blocked', roleId: id, title: role.title, model: roleModels[id] || model, reason: records[id].reason, blockedBy: records[id].blockedBy });
+        records[id] = { roleId: id, title: role.title, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
+        emitProgress({ type: 'role_blocked', roleId: id, title: role.title, model: roleModels[id], reason: records[id].reason, blockedBy: records[id].blockedBy });
         pending.delete(id);
         changed = true;
       }
@@ -449,12 +457,14 @@ async function runSixteenRoleField(options = {}) {
       const role = ROLES.find(candidate => pending.has(candidate.id) && candidate.dependsOn.every(dep => records[dep] && records[dep].status === 'completed'));
       if (!role) break;
       pending.delete(role.id);
-      const roleModel = roleModels[role.id] || model;
+      const roleBrain = ROLE_BRAINS[role.id];
+      if (!roleBrain || !roleBrain.workerId || !roleBrain.model || !roleBrain.routePath) throw new Error('explicit_brain_missing:' + role.id);
+      const roleModel = roleModels[role.id];
       records[role.id] = { roleId: role.id, title: role.title, model: roleModel, status: 'running', response: '', usable: false, dependencyIds: role.dependsOn.slice() };
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults, context);
       const task = Promise.resolve().then(() => invoke({
-        endpoint, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
+        endpoint: roleBrain.endpoint || endpoint, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
       })).then(async firstOutput => {
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
         const firstFinishReason = firstOutput && firstOutput.finishReason ? firstOutput.finishReason : 'unknown';
@@ -482,7 +492,7 @@ async function runSixteenRoleField(options = {}) {
           });
           try {
             const retryOutput = await invoke({
-              endpoint, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
+              endpoint: roleBrain.endpoint || endpoint, routePath: roleBrain.routePath, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
               temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1
             });
             output = retryOutput || {};
@@ -529,7 +539,7 @@ async function runSixteenRoleField(options = {}) {
         };
         emitProgress({
           type: usable ? 'role_completed' : 'role_review_required',
-          roleId: role.id, title: role.title, model: records[role.id].model,
+          roleId: role.id, title: role.title, workerId: roleBrain.workerId, provider: roleBrain.provider, routePath: roleBrain.routePath, model: records[role.id].model,
           providerModel: records[role.id].providerModel,
           durationMs: records[role.id].durationMs, finishReason, refusal,
           roleSpecificityPassed: specificity.roleSpecificityPassed,
@@ -551,14 +561,14 @@ async function runSixteenRoleField(options = {}) {
     }
     if (pending.size && !changed) {
       for (const id of pending) {
-        records[id] = { roleId: id, title: byId.get(id).title, model: roleModels[id] || model, status: 'blocked', response: '', usable: false, dependencyIds: byId.get(id).dependsOn.slice(), reason: 'No schedulable stage; dependency graph may contain a cycle' };
-        emitProgress({ type: 'role_blocked', roleId: id, title: byId.get(id).title, model: roleModels[id] || model, reason: records[id].reason });
+        records[id] = { roleId: id, title: byId.get(id).title, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: byId.get(id).dependsOn.slice(), reason: 'No schedulable stage; dependency graph may contain a cycle' };
+        emitProgress({ type: 'role_blocked', roleId: id, title: byId.get(id).title, model: roleModels[id], reason: records[id].reason });
       }
       pending.clear();
     }
   }
 
-  const roleRecords = ROLES.map(role => records[role.id] || { roleId: role.id, title: role.title, model: roleModels[role.id] || model, status: 'not_run', response: '', usable: false, dependencyIds: role.dependsOn.slice() });
+  const roleRecords = ROLES.map(role => records[role.id] || { roleId: role.id, title: role.title, workerId: ROLE_BRAINS[role.id].workerId, provider: ROLE_BRAINS[role.id].provider, routePath: ROLE_BRAINS[role.id].routePath, model: roleModels[role.id], status: 'not_run', response: '', usable: false, dependencyIds: role.dependsOn.slice() });
   const counts = { total: roleRecords.length, completed: 0, failed: 0, blocked: 0, reviewRequired: 0, notRun: 0 };
   for (const record of roleRecords) {
     if (record.status === 'completed') counts.completed += 1;
