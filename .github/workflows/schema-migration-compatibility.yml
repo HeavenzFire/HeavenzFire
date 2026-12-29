@@ -14,6 +14,10 @@ on:
       - '.github/workflows/schema-migration-compatibility.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   schema-migration:
     runs-on: ubuntu-latest
