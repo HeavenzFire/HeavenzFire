@@ -17,6 +17,7 @@ on:
     branches:
       - main
       - hardbake/local-orchestrator-dots
+      - hardbake/external-root-custody
     paths:
       - 'src/core/release-gate.js'
       - 'tools/release/gate.cjs'
