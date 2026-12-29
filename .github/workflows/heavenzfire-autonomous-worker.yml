@@ -34,7 +34,7 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           gh pr list --repo "$REPO" --author "$AUTHOR" --state open --limit 100 \
             --json number,title,isDraft,mergeStateStatus,url \
-            --jq '.[] | "| #\(.number) | \(.title) | draft=\(.isDraft) | mergeState=\(.mergeStateStatus) | [open](\(.url)) |"' \
+            --jq '.[] | "| #\\(.number) | \\(.title) | draft=\\(.isDraft) | mergeState=\\(.mergeStateStatus) | [open](\\(.url)) |"' \
             > /tmp/pr-status.md
           {
             echo "| PR | Title | Draft | Merge state | Link |"
