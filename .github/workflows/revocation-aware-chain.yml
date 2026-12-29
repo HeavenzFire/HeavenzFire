@@ -1,0 +1,36 @@
+name: Revocation-aware release chain
+on:
+  pull_request:
+    paths:
+      - 'src/core/revocation-aware-chain.js'
+      - 'src/core/emergency-root-control.js'
+      - 'src/core/artifact-links.js'
+      - 'tools/release/revocation-aware-chain.cjs'
+      - 'tools/release/revocation-aware-chain.test.cjs'
+      - '.github/workflows/revocation-aware-chain.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/revocation-aware-chain.js'
+      - 'src/core/emergency-root-control.js'
+      - 'src/core/artifact-links.js'
+      - 'tools/release/revocation-aware-chain.cjs'
+      - 'tools/release/revocation-aware-chain.test.cjs'
+      - '.github/workflows/revocation-aware-chain.yml'
+permissions:
+  contents: read
+jobs:
+  revocation-aware-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/revocation-aware-chain.js
+          node --check tools/release/revocation-aware-chain.cjs
+          node --check tools/release/revocation-aware-chain.test.cjs
+      - name: Revocation-aware chain tests
+        run: node --test tools/release/revocation-aware-chain.test.cjs
