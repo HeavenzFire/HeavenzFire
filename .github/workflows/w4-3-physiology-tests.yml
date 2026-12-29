@@ -3,12 +3,19 @@ on:
   push:
     branches:
       - feat/w4-3-azazel-physiology-engine
+    paths:
+      - "research/azazel-physiology/**"
+      - ".github/workflows/w4-3-physiology-tests.yml"
   pull_request:
     branches:
       - main
     paths:
       - "research/azazel-physiology/**"
       - ".github/workflows/w4-3-physiology-tests.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
