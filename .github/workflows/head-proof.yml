@@ -21,6 +21,7 @@ permissions:
   contents: read
 
 # Preserve the original group key so this policy also supersedes the old pending run.
+# Re-trigger this proof at the current branch HEAD after the inference workflow update.
 concurrency:
   group: head-proof-${{ github.ref }}
   cancel-in-progress: true
