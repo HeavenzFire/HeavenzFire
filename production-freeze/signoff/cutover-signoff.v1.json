@@ -294,7 +294,21 @@
         ]
       }
     },
-    "receipt": "NO_COMPLETED_EXACT_BASE_SIGNED_GREEN_RECEIPT_VERIFIED"
+    "receipt": "NO_COMPLETED_EXACT_BASE_SIGNED_GREEN_RECEIPT_VERIFIED",
+    "receiptChasePR475": {
+      "state": "MERGED",
+      "head": "8ae1d525abaacd05a01ef109881e36dc1dbabc5c",
+      "merge": "a234251095c5a16f3072f5e2138a36aee7eee52b",
+      "runs": {
+        "queued": [
+          52474499850,
+          52474499722,
+          52474500136,
+          52474499834
+        ]
+      },
+      "artifact": "NOT_VERIFIED; run completion and exact checkout receipt upload required"
+    }
   },
   "goNoGo": "NO_GO",
   "operatorSteps": [
@@ -329,7 +343,8 @@
     "No completed exact-base signed green receipt or verified artifact attestation.",
     "PR #472 10K logical proof is closed unmerged; its six latest-head runs are queued/pending and its artifact is unavailable.",
     "Production restore, production load, and infrastructure rollback have not been executed.",
-    "Zach production approval is not granted."
+    "Zach production approval is not granted.",
+    "PR #475 exact-checkout signed-receipt tooling is merged, but all four receipt-workflow runs remain queued and no signed receipt artifact is verified."
   ],
-  "packSha256": "5d5e2b6839c8ba7110e0b35f6743653e4bfe08c1c8e730cfcae67db48f99c7a2"
+  "packSha256": "79f03aa0425781e42de20084d52fd3c880027bea81ead5ad6ccc9b9b742da360"
 }
