@@ -93,6 +93,21 @@ test('decision WAL is fsynced, hash chained, and deterministic across restart', 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+
+test('service-limited work remains queued until its own semaphore releases', async () => {
+  const c = createAdmissionController({ maxConcurrent: 2, serviceLimits: { gpt: 1 }, maxQueue: 8 });
+  const first = await c.acquire({ service: 'gpt', dot: 'dot-a' });
+  const waiting = c.acquire({ service: 'gpt', dot: 'dot-b', priority: 'HIGH' });
+  const otherService = await c.acquire({ service: 'gemini', dot: 'dot-c' });
+  otherService.release();
+  assert.equal(c.snapshot().queueDepth, 1);
+  first.release();
+  const granted = await waiting;
+  assert.equal(granted.admitted, true);
+  granted.release();
+  assert.equal(c.snapshot().active, 0);
+});
+
 test('queue is bounded and reports queue depth and wait p95', () => {
   let now = 0;
   const c = createAdmissionController({ clock: () => now, maxQueue: 2 });

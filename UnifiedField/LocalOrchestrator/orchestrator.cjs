@@ -632,10 +632,16 @@ function createOrchestrator(options = {}) {
           res.setHeader('retry-after', String(admissionLease.retryAfter));
           return json(res, 429, { error: 'admission_shed', retryable: true, retryAfter: admissionLease.retryAfter, reasons: admissionLease.reasons, admission: admissionController.snapshot() });
         }
-        const capacityReservation = capacityGovernor.reserve(
-          requestedRunMaxParallel,
-          { backendSlots: requestedRunMaxParallel, workloadClass: 'io' }
-        );
+        let capacityReservation;
+        try {
+          capacityReservation = capacityGovernor.reserve(
+            requestedRunMaxParallel,
+            { backendSlots: requestedRunMaxParallel, workloadClass: 'io' }
+          );
+        } catch (error) {
+          admissionLease.release();
+          throw error;
+        }
         if (capacityReservation && capacityReservation.grantedWorkers < 1) {
           admissionLease.release();
           return json(res, 503, { error: 'capacity_unavailable', retryable: true, capacity: capacityReservation.plan });

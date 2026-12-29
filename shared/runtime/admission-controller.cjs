@@ -137,12 +137,20 @@ function createAdmissionController(options = {}) {
     return chosen;
   }
   function pump() {
-    while (active < maxConcurrent) {
-      const item = next(); if (!item) return;
+    const deferred = [];
+    const initialDepth = PRIORITIES.reduce((n, p) => n + queues[p].length, 0);
+    for (let attempt = 0; attempt < initialDepth && active < maxConcurrent; attempt++) {
+      const item = next(); if (!item) break;
       const lease = decision(item, clock());
       if (lease.admitted) { if (typeof item.resolve === 'function') item.resolve(lease); }
-      else { shed++; append('shed', { service: lease.service, dot: lease.dot, priority: lease.priority, reasons: lease.reasons, at: clock() }); if (typeof item.resolve === 'function') item.resolve(lease); }
+      else if (lease.reasons.length && lease.reasons.every(reason => ['service_limit', 'dot_limit'].includes(reason))) {
+        deferred.push(item);
+      } else {
+        shed++; append('shed', { service: lease.service, dot: lease.dot, priority: lease.priority, reasons: lease.reasons, at: clock() });
+        if (typeof item.resolve === 'function') item.resolve(lease);
+      }
     }
+    for (const item of deferred) queues[item.priority].push(item);
   }
   function acquire(request = {}) {
     const result = decision(request, clock());
@@ -184,6 +192,7 @@ function createAdmissionController(options = {}) {
       const p = event.payload || {};
       if (event.type === 'admitted') {
         const at = Number(p.at) || 0;
+        sequence = Math.max(sequence, Number(p.id) || 0);
         const serviceBucket = bucketFor('service:' + p.service, at);
         const dotBucket = bucketFor('dot:' + p.dot, at);
         serviceBucket.tokens = Math.max(0, serviceBucket.tokens - p.cost);
@@ -193,7 +202,7 @@ function createAdmissionController(options = {}) {
         admitted++;
       } else if (event.type === 'released') completed++;
       else if (event.type === 'shed') shed++;
-      else if (event.type === 'queued') queued++;
+      else if (event.type === 'queued') { queued++; sequence = Math.max(sequence, Number(p.sequence) || 0); }
     }
     eventSeq = events.length; chainHash = checked.head;
     return checked;
