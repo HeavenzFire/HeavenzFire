@@ -361,12 +361,13 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         // Reject redirects at the header boundary; never consume an untrusted redirect body.
         if (statusCode >= 300 && statusCode < 400 && statusCode !== 304) {
           finish({ ok:false, code:'PINNED_HTTPS_REDIRECT_REJECTED', statusCode:statusCode });
-          if (typeof response.destroy === 'function') response.destroy();
+          destroyTransportQuietly(response)
           if (request && typeof request.destroy === 'function') request.destroy();
           return;
         }
         const chunks = [];
         let received = 0;
+        try {
         response.on('data', chunk => {
           if (settled) return;
           let data;
@@ -377,14 +378,14 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           }
           if (!bodyExpected && data.length > 0) {
             finish({ ok:false, code:'PINNED_HTTPS_UNEXPECTED_RESPONSE_BODY', statusCode:statusCode || null });
-            if (typeof response.destroy === 'function') response.destroy();
+            destroyTransportQuietly(response)
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
           received += data.length;
           if (received > maxResponseBytes) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_TOO_LARGE', statusCode:statusCode || null });
-            if (typeof response.destroy === 'function') response.destroy();
+            destroyTransportQuietly(response)
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
@@ -396,7 +397,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           catch { rejectResponseFraming('PINNED_HTTPS_RESPONSE_INVALID'); return; }
           if (responseComplete !== true) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INCOMPLETE', statusCode:statusCode || null });
-            if (typeof response.destroy === 'function') response.destroy();
+            destroyTransportQuietly(response)
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
@@ -404,7 +405,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           if (bodyExpected && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:statusCode || null });
-            if (typeof response.destroy === 'function') response.destroy();
+            destroyTransportQuietly(response)
             if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
@@ -417,7 +418,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         });
         response.on('aborted', () => {
           finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_ABORTED', statusCode:statusCode || null });
-          if (typeof response.destroy === 'function') response.destroy();
+          destroyTransportQuietly(response)
           if (request && typeof request.destroy === 'function') request.destroy();
         });
         response.on('close', () => {
@@ -428,9 +429,15 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         });
         response.on('error', () => {
           finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED', statusCode:statusCode || null });
-          if (typeof response.destroy === 'function') response.destroy();
-          if (request && typeof request.destroy === 'function') request.destroy();
+          destroyTransportQuietly(response);
+          destroyTransportQuietly(request);
         });
+        } catch {
+          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID', statusCode:statusCode || null });
+          destroyTransportQuietly(response);
+          destroyTransportQuietly(request);
+          return;
+        }
       });
       // An abort may fire synchronously while an injected HTTPS adapter is
       // constructing the request. The abort handler cannot destroy a request
@@ -444,7 +451,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       request.on('close', () => {
         if (!settled && !activeResponse) {
           finish({ ok:false, code:'PINNED_HTTPS_REQUEST_CLOSED_EARLY' });
-          if (typeof request.destroy === 'function') request.destroy();
+          destroyTransportQuietly(request)
         }
       });
       // This adapter accepts ordinary HTTPS responses only; never hand an
@@ -455,7 +462,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         finish({ ok:false, code, statusCode:transitionStatus });
         if (response && typeof response.destroy === 'function') response.destroy();
         if (socket && typeof socket.destroy === 'function') socket.destroy();
-        if (typeof request.destroy === 'function') request.destroy();
+        destroyTransportQuietly(request)
       };
       request.on('upgrade', (response, socket) => {
         rejectProtocolTransition('PINNED_HTTPS_PROTOCOL_UPGRADE_REJECTED', response, socket, 101);
@@ -465,7 +472,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       });
       request.setTimeout(timeoutMs, () => {
         finish({ ok:false, code:'PINNED_HTTPS_TIMEOUT' });
-        if (typeof request.destroy === 'function') request.destroy();
+        destroyTransportQuietly(request)
       });
       if (body !== undefined) request.write(body);
       request.end();
