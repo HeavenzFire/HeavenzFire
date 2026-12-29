@@ -16,9 +16,12 @@ on:
       - 'src/core/artifact-links.js'
       - 'tools/release/revocation-aware-chain.cjs'
       - 'tools/release/revocation-aware-chain.test.cjs'
-      - '.github/workflows/revocation-aware-chain.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   revocation-aware-chain:
     runs-on: ubuntu-latest

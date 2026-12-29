@@ -13,7 +13,10 @@ on:
       - 'src/core/proof-envelope.js'
       - 'tools/release/proof.cjs'
       - 'tools/release/proof.test.cjs'
-      - '.github/workflows/production-proof-envelope.yml'
+
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   production-proof-envelope:

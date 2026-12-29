@@ -12,9 +12,12 @@ on:
       - 'src/core/deployment-permit.js'
       - 'tools/release/deployment-permit.cjs'
       - 'tools/release/deployment-permit.test.cjs'
-      - '.github/workflows/deployment-permit.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deployment-permit:
     runs-on: ubuntu-latest

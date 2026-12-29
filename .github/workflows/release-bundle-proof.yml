@@ -15,10 +15,13 @@ on:
       - 'src/core/bundle-proof.js'
       - 'tools/release/proof.cjs'
       - 'tools/release/bundle-proof.test.cjs'
-      - '.github/workflows/release-bundle-proof.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   release-bundle-proof:

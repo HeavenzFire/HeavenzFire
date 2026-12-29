@@ -12,9 +12,12 @@ on:
       - 'src/core/build-provenance.js'
       - 'tools/release/build-provenance.cjs'
       - 'tools/release/build-provenance.test.cjs'
-      - '.github/workflows/build-provenance.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-provenance:
     runs-on: ubuntu-latest

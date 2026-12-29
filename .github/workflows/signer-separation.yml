@@ -14,9 +14,12 @@ on:
       - 'src/core/artifact-links.js'
       - 'tools/release/signer-separation.cjs'
       - 'tools/release/signer-separation.test.cjs'
-      - '.github/workflows/signer-separation.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   signer-separation:
     runs-on: ubuntu-latest

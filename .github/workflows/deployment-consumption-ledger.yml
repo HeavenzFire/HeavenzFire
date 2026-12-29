@@ -12,9 +12,12 @@ on:
       - 'src/core/deployment-consumption-ledger.js'
       - 'tools/release/deployment-consumption-ledger.cjs'
       - 'tools/release/deployment-consumption-ledger.test.cjs'
-      - '.github/workflows/deployment-consumption-ledger.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deployment-consumption-ledger:
     runs-on: ubuntu-latest
