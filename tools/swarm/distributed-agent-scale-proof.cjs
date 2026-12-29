@@ -75,7 +75,7 @@ async function main() {
     try {
       const stage = await runStage(workers);
       report.stages.push(stage);
-      process.stdout.write(JSON.stringify({ stage: workers, verdict: 'PASS', ...stage }) + '\\n');
+      process.stdout.write(JSON.stringify({ stage: workers, verdict: 'PASS', ...stage }) + '\n');
     } catch (error) {
       const code = error && error.code;
       if (RESOURCE_CODES.has(code)) {
@@ -94,13 +94,13 @@ async function main() {
   report.allCompletedStagesExactlyOnce = report.stages.every(s => s.exactlyOnce && s.logicalDotsCompleted === TOTAL_DOTS && s.uniqueReceipts === TOTAL_DOTS);
   const out = path.resolve(process.env.HF_SCALE_PROOF_OUT || 'distributed-scale-proof.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(report, null, 2) + '\\n', { flag: 'wx', mode: 0o600 });
-  process.stdout.write(JSON.stringify({ verdict: report.allCompletedStagesExactlyOnce && report.stages.length > 0 ? 'PASS' : 'HOLD', reportFile: out, ...report }, null, 2) + '\\n');
+  fs.writeFileSync(out, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+  process.stdout.write(JSON.stringify({ verdict: report.allCompletedStagesExactlyOnce && report.stages.length > 0 ? 'PASS' : 'HOLD', reportFile: out, ...report }, null, 2) + '\n');
   process.exitCode = report.allCompletedStagesExactlyOnce && report.stages.length > 0 ? 0 : 5;
 }
 
 if (require.main === module) main().catch(error => {
-  process.stderr.write(String(error && (error.stack || error)) + '\\n');
+  process.stderr.write(String(error && (error.stack || error)) + '\n');
   process.exitCode = 5;
 });
 module.exports = { runStage, STAGES, TOTAL_DOTS };
