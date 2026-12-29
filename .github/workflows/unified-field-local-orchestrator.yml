@@ -47,7 +47,7 @@ jobs:
   node-tests:
     # Fail closed: never execute repository code on ZDH while this repository is public,
     # or for a pull request whose head repository is not this repository.
-    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    if: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/hive-orchestrator-ready')) && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
     # ZDH is selected only after Zach changes this repository to private. Until then, use GitHub-hosted CI.
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","Windows","X64","zdh","heavenzfire"]') || 'ubuntu-latest' }}
     timeout-minutes: 60
