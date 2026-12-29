@@ -19,7 +19,7 @@ concurrency:
 jobs:
   native-core-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +31,11 @@ jobs:
         run: node --test UnifiedField/Consensus/consensus-engine.test.cjs
       - name: Spirit Runtime tests
         run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
-      - name: Transactional storage crash, concurrent-writer and corruption tests
+      - name: Mirror and capability parity tests
+        run: node --test UnifiedField/SpiritRuntime/mirror-advanced.test.cjs UnifiedField/SpiritRuntime/capability-registry.test.cjs UnifiedField/SpiritRuntime/dot-lease-coordinator.test.cjs
+      - name: Gemini swarm enhancement tests
+        run: node --test UnifiedField/SpiritRuntime/gemini-swarm.test.cjs
+      - name: Transactional storage tests
         run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
       - name: Spirit Runtime slices A-D acceptance tests
         run: node --test UnifiedField/SpiritRuntime/slices-a-d.test.cjs
@@ -41,10 +45,10 @@ jobs:
             echo 'Secret-like material found in Spirit Runtime source' >&2
             exit 1
           fi
-      - name: 10k Dot service proxy benchmark
-        run: node UnifiedField/SpiritRuntime/scale-proof.cjs 10000 > spirit-scale-proof.json
+      - name: 10k Dot logical service benchmark
+        run: node UnifiedField/SpiritRuntime/swarm-scale-proof.cjs 10000 > swarm-scale-proof.json
       - name: Upload measured scale proof
         uses: actions/upload-artifact@v4
         with:
-          name: spirit-scale-proof
-          path: spirit-scale-proof.json
+          name: swarm-scale-proof
+          path: swarm-scale-proof.json
