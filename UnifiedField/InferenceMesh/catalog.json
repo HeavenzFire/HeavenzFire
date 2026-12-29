@@ -224,5 +224,55 @@
     "Record each exact model revision and its own license/terms before use.",
     "Do not mirror gated, non-redistributable, or unknown-license weights into private repositories.",
     "Private repository status does not change upstream license obligations."
+  ],
+  "existingHeavenzFireRepositories": [
+    {
+      "repository": "HeavenzFire/ollama",
+      "visibility": "public",
+      "role": "inference-runtime-source",
+      "sourceLicense": "MIT",
+      "status": "existing",
+      "notes": "Dedicated Ollama source repo."
+    },
+    {
+      "repository": "HeavenzFire/llama.cpp",
+      "visibility": "public",
+      "role": "inference-runtime-source",
+      "sourceLicense": "MIT",
+      "status": "existing",
+      "notes": "Dedicated llama.cpp source repo."
+    },
+    {
+      "repository": "HeavenzFire/llama",
+      "visibility": "public",
+      "role": "model-loader-example",
+      "sourceLicense": "Meta Llama 2 Community License applies to weights/use; verify exact revision terms",
+      "status": "deprecated-upstream",
+      "notes": "README marks the repo deprecated and points to Meta's consolidated Llama repositories; model weights require Meta license acceptance. Not a separate inference runtime."
+    },
+    {
+      "repository": "HeavenzFire/OpenSourceAIHub",
+      "visibility": "private",
+      "role": "local-model-discovery-and-hub",
+      "sourceLicense": "project-specific",
+      "status": "existing",
+      "notes": "README documents Ollama inventory, Hugging Face model discovery, and local multi-stage pipeline; it is a hub, not an engine."
+    },
+    {
+      "repository": "HeavenzFire/Muse-Capsule",
+      "visibility": "public",
+      "role": "agent-capsule-and-ollama-modelfile",
+      "sourceLicense": "project-specific",
+      "status": "existing",
+      "notes": "Contains Muse capsule, local agent runtime, and Ollama Modelfile; not an independent inference engine."
+    },
+    {
+      "repository": "HeavenzFire/Somi",
+      "visibility": "public",
+      "role": "local-agent-framework",
+      "sourceLicense": "project-specific",
+      "status": "existing",
+      "notes": "README describes a self-hosted framework using Ollama; not an independent inference runtime."
+    }
   ]
 }
