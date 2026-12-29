@@ -19,9 +19,12 @@ The catalog distinguishes source-code license from model-weight license. Model w
 
 ## Existing HeavenzFire assets found
 
-- `HeavenzFire/ollama` — public, MIT source repository.
-- `HeavenzFire/llama.cpp` — public, MIT source repository.
-- `HeavenzFire/OpenSourceAIHub` — private repository; its README documents local Ollama inventory, public model discovery, and local pipeline integration.
+- `HeavenzFire/ollama` — public, MIT inference-runtime source.
+- `HeavenzFire/llama.cpp` — public, MIT inference-runtime source.
+- `HeavenzFire/llama` — public, deprecated Llama 2 loader example; its README points to Meta's consolidated repos and requires acceptance of Meta's model terms. It is not an engine and weights are not vendored.
+- `HeavenzFire/OpenSourceAIHub` — private model-discovery/integration hub; documents Ollama inventory, Hugging Face discovery, and a local pipeline. It is not an engine.
+- `HeavenzFire/Muse-Capsule` — public Muse capsule and Ollama Modelfile/local agent; not an independent inference engine.
+- `HeavenzFire/Somi` — public local-agent framework built around Ollama; not an independent inference engine.
 
 No installed HeavenzFire repos were found for vLLM, SGLang, TGI, LocalAI, Transformers, ONNX Runtime, Whisper, or the embedding runtime during this inventory. Private per-engine target names are recorded in `private-repo-provisioning.json`; the GitHub connector does not expose a create-repository operation. The PowerShell script is an explicit operator-run provisioning aid and is not executed by CI.
 
