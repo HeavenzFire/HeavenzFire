@@ -36,6 +36,7 @@ test('sync writes then verifies receipt count and hash readback', async () => {
   const calls = [];
   const fetchMock = async (url, init) => {
     calls.push({ url, init });
+    if (url.includes('hf_jobs?id=')) return new Response(JSON.stringify([{ id: url.match(/id=eq\.([^&]+)/)[1], state: 'succeeded', source_sha: 'b'.repeat(40) }]), { status: 200 });
     if (url.includes('hf_inference_receipts?job_id=')) return new Response(JSON.stringify([{ inference_sequence: 1, receipt_sha256: 'c'.repeat(64), evidence_class: 'actual', status: 'succeeded' }]), { status: 200 });
     return new Response(null, { status: 201 });
   };
@@ -43,12 +44,14 @@ test('sync writes then verifies receipt count and hash readback', async () => {
   assert.equal(result.written, 1);
   assert.equal(result.readBack, 1);
   assert.equal(result.actualReceipts, 1);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
 });
 
 test('sync refuses a mismatched readback hash', async () => {
-  const fetchMock = async url => url.includes('hf_inference_receipts?job_id=')
-    ? new Response(JSON.stringify([{ inference_sequence: 1, receipt_sha256: 'd'.repeat(64) }]), { status: 200 })
-    : new Response(null, { status: 201 });
+  const fetchMock = async url => url.includes('hf_jobs?id=')
+    ? new Response(JSON.stringify([{ id: url.match(/id=eq\.([^&]+)/)[1], source_sha: 'b'.repeat(40) }]), { status: 200 })
+    : url.includes('hf_inference_receipts?job_id=')
+      ? new Response(JSON.stringify([{ inference_sequence: 1, receipt_sha256: 'd'.repeat(64) }]), { status: 200 })
+      : new Response(null, { status: 201 });
   await assert.rejects(() => syncEvidence(input, { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'test-only', SUPABASE_OWNER_ID: owner }, fetchMock), /ledger_readback_hash_mismatch/);
 });
