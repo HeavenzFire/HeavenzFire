@@ -1,16 +1,18 @@
 {
   "schema": "heavenzfire.production-freeze.amendment.v1",
-  "id": "cutover-signoff-pack",
+  "id": "final-production-signoff-current-base",
   "repository": "HeavenzFire/HeavenzFire",
   "targetBranch": "hardbake/local-orchestrator-dots",
-  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
-  "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+  "baseCommit": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
+  "priorManifestSha256": "3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2",
   "paths": [
     "production-freeze/amendments/signoff-pack.v1.json",
     "production-freeze/signoff/cutover-signoff.v1.json",
-    "production-freeze/signoff.test.cjs"
+    "production-freeze/signoff.test.cjs",
+    "production-freeze/README.md",
+    "production-freeze/manifest.json"
   ],
-  "intent": "Add a deterministic, fail-closed cutover signoff pack and regression test without asserting production approval.",
+  "intent": "Reconcile the final production signoff pack to the current hardbake head after merged PRs #474, #475, #478, #479, and #480; record 10K proof as unmerged/unmeasured and preserve explicit NO-GO gates.",
   "attestation": {
     "scheme": "GitHub Artifact Attestation (Sigstore keyless)",
     "subjectPath": "production-freeze/signoff/cutover-signoff.v1.json",
@@ -20,5 +22,6 @@
     "inference": "+1 GPT",
     "capital": "zero"
   },
-  "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2"
+  "signoffPackSha256": "76421b713783c20af6ae75a37b0afd41821cb7c00afdf00a867dfd891e06060e",
+  "amendmentSha256": "091aec44418a4db4a783acf9a02e12bfdfb3a978d1e10e4712ef2dbd11b0c388"
 }
