@@ -12,12 +12,12 @@ The repository was verified public when this runbook was prepared. Do not regist
 
 ## Required labels
 
-The Windows runner has GitHub's default labels plus four custom labels: zdh, heavenzfire, zdh-8gb, and heavenzfire-inference, in addition to the defaults self-hosted, windows, and x64.
+The Windows runner has GitHub's default labels plus two custom labels: zdh-8gb and heavenzfire-inference. Register with exactly the custom labels shown in the PowerShell command; GitHub supplies self-hosted, Windows, and X64 automatically.
 
-The workflow requires:
+The ZDH workflows require:
 
 ~~~yaml
-runs-on: [self-hosted, windows, x64, zdh, heavenzfire]
+runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
 ~~~
 
 The runner must reach GitHub Actions and local Ollama at http://127.0.0.1:11434. Node.js 22 is provisioned by the workflow. The workflow never downloads models.
@@ -76,14 +76,14 @@ This is the exact model ID in UnifiedField/QuantumLab/agent-brain-registry.cjs. 
 
 ## Start and verify the exact-head run
 
-After the repository is private and GitHub shows runner ZDH as Idle with all seven labels:
+After the repository is private and GitHub shows runner ZDH as Idle with all five labels:
 
 1. Open Actions → Unified Field 16-role inference diagnostic (ZDH local).
 2. Select branch fix/hive-orchestrator-ready.
 3. Select Run workflow.
 4. In the job details, verify the assigned runner is ZDH.
 
-The workflow accepts only pushes or manual dispatches on fix/hive-orchestrator-ready, and only while the repository is private. It has no pull_request trigger, so fork PRs cannot start it. Because the repository remains public by default, the ZDH job is intentionally skipped until Zach explicitly changes repository visibility. No visibility change is made by this branch.
+The ZDH Local Inference workflow accepts only a manual dispatch on fix/hive-orchestrator-ready by the authorized GitHub actor, and only while the repository is private. The separate 16-role diagnostic accepts target-branch pushes/manual dispatches, also only while private. Neither has a pull_request trigger, so fork PRs cannot start ZDH work. Because the repository remains public, both ZDH jobs are intentionally ineligible. No visibility change is made by this branch.
 
 ## Sequential queue, RAM gate, and hosted/offline split
 
