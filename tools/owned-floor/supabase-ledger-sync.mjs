@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const uuid = value => {
@@ -84,7 +86,7 @@ export async function syncEvidence(input, env, fetchImpl = fetch) {
   return { jobId: jobRow.id, written: expectedCount, readBack: rows.length, actualReceipts: rows.filter(r => r.evidence_class === 'actual' && r.status === 'succeeded').length };
 }
 
-if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const file = process.argv[2];
   if (!file) throw new Error('evidence_file_required');
   const input = JSON.parse(await readFile(file, 'utf8'));
