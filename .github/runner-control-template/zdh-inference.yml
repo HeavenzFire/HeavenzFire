@@ -92,7 +92,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node --test UnifiedField/QuantumLab/agent-brain-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/LocalOrchestrator/worker-agent.test.cjs
+          node --test UnifiedField/QuantumLab/agent-brain-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/LocalOrchestrator/worker-agent.test.cjs UnifiedField/CloudflareEdge/owned-dispatch-worker.test.mjs UnifiedField/CloudflareEdge/edge-contract.test.cjs tools/owned-floor/supabase-ledger-sync.test.mjs tools/owned-floor/prepare-ledger-evidence.test.mjs supabase/schema-contract.test.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Execute sixteen named role brains one at a time
@@ -194,6 +194,7 @@ jobs:
           path: |
             project/zdh-evidence/inference-receipts.json
             project/zdh-evidence/inference-checkpoints.jsonl
+            project/zdh-evidence/ledger-evidence.json
           if-no-files-found: warn
           retention-days: 14
 ) { throw 'A full lowercase source SHA is required.' }
