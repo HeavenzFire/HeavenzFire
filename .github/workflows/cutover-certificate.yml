@@ -1,0 +1,32 @@
+name: Cutover Completion Certificate
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/cutover-certificate.js'
+      - 'tools/release/certificate.cjs'
+      - 'tools/release/certificate.test.cjs'
+      - '.github/workflows/cutover-certificate.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/cutover-certificate.js'
+      - 'tools/release/certificate.cjs'
+      - 'tools/release/certificate.test.cjs'
+      - '.github/workflows/cutover-certificate.yml'
+
+jobs:
+  cutover-certificate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/cutover-certificate.js
+          node --check tools/release/certificate.cjs
+          node --check tools/release/certificate.test.cjs
+      - name: Certificate tests
+        run: node --test tools/release/certificate.test.cjs
