@@ -6,13 +6,6 @@ on:
         description: 'Goal for the sixteen explicit local role brains'
         required: false
         type: string
-  push:
-    branches: [fix/hive-orchestrator-ready]
-    paths:
-      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
-      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
-      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
-      - '.github/workflows/zdh-local-inference.yml'
 permissions:
   contents: read
 concurrency:
@@ -23,7 +16,7 @@ jobs:
     # Public repository: dispatch from the trusted branch only.
     # Private repository: trusted branch pushes are also permitted.
     # No pull_request trigger exists, so no fork or PR code reaches ZDH.
-    if: ${{ github.ref == 'refs/heads/fix/hive-orchestrator-ready' && (github.event_name == 'workflow_dispatch' || (github.event.repository.private == true && github.event_name == 'push')) }}
+    if: ${{ github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 30
     steps:
