@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 # Preserve the original group key so this policy also supersedes the old pending run.
-# Re-run HEAD-bound readiness on the latest hardbake commit after inference queue update.
+# Keep the HEAD-bound readiness proof aligned with the hosted inference proof commit.
 concurrency:
   group: head-proof-${{ github.ref }}
   cancel-in-progress: true
