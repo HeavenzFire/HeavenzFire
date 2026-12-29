@@ -11,7 +11,7 @@ const providers = [
 ];
 const task = { sensitivity: 'public', externalDataAllowed: true };
 
-test('dispatch adapter selects offline capacity before a faster online route', async () => {
+test('dispatch adapter preserves negotiated offline-first route order', async () => {
   const calls = [];
   const adapter = createSwarmDispatchAdapter({
     providers,
@@ -73,4 +73,52 @@ test('non-retryable failure abstains without invoking another route', async () =
   const result = await adapter.dispatch({ task });
   assert.equal(result.ok, false);
   assert.deepEqual(calls, ['local-b']);
+});
+
+test('retryable failures open a provider circuit and route around it', async () => {
+  const calls = [];
+  const adapter = createSwarmDispatchAdapter({
+    providers: providers.slice(1),
+    breakerOptions: { failureThreshold: 2, cooldownMs: 1000, now: () => 100 },
+    invoke: async provider => {
+      calls.push(provider.id);
+      if (provider.id === 'local-b') throw Object.assign(new Error('temporary'), { retryable: true });
+      return { ok: true };
+    }
+  });
+  await adapter.dispatch({ task });
+  await adapter.dispatch({ task });
+  assert.equal(adapter.health()['local-b'].state, 'OPEN');
+  calls.length = 0;
+  const result = await adapter.dispatch({ task });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, ['local-a']);
+});
+
+test('half-open circuit permits one recovery probe and closes after success', async () => {
+  let now = 100;
+  const calls = [];
+  const adapter = createSwarmDispatchAdapter({
+    providers: [providers[2]],
+    breakerOptions: { failureThreshold: 1, cooldownMs: 10, now: () => now },
+    invoke: async (provider, context) => {
+      calls.push([provider.id, context.circuitProbe]);
+      if (calls.length === 1) throw Object.assign(new Error('temporary'), { retryable: true });
+      return { ok: true };
+    }
+  });
+  await adapter.dispatch({ task });
+  assert.equal(adapter.health()['local-b'].state, 'OPEN');
+  now += 11;
+  const result = await adapter.dispatch({ task });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, [['local-b', false], ['local-b', true]]);
+  assert.equal(adapter.health()['local-b'].state, 'CLOSED');
+});
+
+test('duplicate provider identifiers are rejected before dispatch', () => {
+  assert.throws(() => createSwarmDispatchAdapter({
+    providers: [{ id: 'same' }, { id: 'same' }],
+    invoke: async () => ({ ok: true })
+  }), /provider_ids_must_be_unique/);
 });
