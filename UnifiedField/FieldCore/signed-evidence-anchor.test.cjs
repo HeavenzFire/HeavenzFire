@@ -148,3 +148,12 @@ test('accepts an explicit genesis predecessor and rejects an omitted predecessor
     expectedCommitSha: base.commitSha, minimumSequence: 42
   }), /trust_context_required/);
 });
+
+test('rejects invalid verifier clock and negative clock-skew configuration', () => {
+  const anchor = signed();
+  assert.throws(() => verify(anchor, { now: NaN }), /clock_skew/);
+  assert.throws(() => verify(anchor, { now: Infinity }), /clock_skew/);
+  assert.throws(() => verify(anchor, { maxClockSkewMs: -1 }), /clock_skew/);
+  assert.throws(() => verify(anchor, { maxClockSkewMs: NaN }), /clock_skew/);
+  assert.equal(verify(anchor, { maxClockSkewMs: 0 }).ok, true);
+});
