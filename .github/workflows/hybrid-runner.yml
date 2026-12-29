@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hybrid-runner-\${{ github.ref }}
+  group: hybrid-runner-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   hybrid-runner:
