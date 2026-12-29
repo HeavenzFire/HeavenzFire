@@ -1,0 +1,36 @@
+name: Incident dispatch
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/incident-dispatch.js'
+      - 'tools/swarm/dispatch.cjs'
+      - 'tools/swarm/incident-dispatch.test.cjs'
+      - '.github/workflows/incident-dispatch.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/incident-dispatch.js'
+      - 'tools/swarm/dispatch.cjs'
+      - 'tools/swarm/incident-dispatch.test.cjs'
+      - '.github/workflows/incident-dispatch.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  incident-dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/incident-dispatch.js
+          node --check tools/swarm/dispatch.cjs
+          node --check tools/swarm/incident-dispatch.test.cjs
+      - name: Incident dispatch tests
+        run: node --test tools/swarm/incident-dispatch.test.cjs
