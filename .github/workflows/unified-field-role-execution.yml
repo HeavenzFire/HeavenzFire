@@ -87,6 +87,12 @@ jobs:
         if: always()
         shell: pwsh
         run: |
+          $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          New-Item -ItemType Directory -Force -Path 'zdh-evidence' | Out-Null
+          $checkpoint = "UnifiedField/QuantumLab/reports/runs/sixteen-role-$runId.checkpoints.jsonl"
+          if (Test-Path $checkpoint) {
+            Copy-Item -LiteralPath $checkpoint -Destination 'zdh-evidence/inference-checkpoints.jsonl' -Force
+          }
           $source = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
           if (Test-Path $source) {
             $r = Get-Content -Raw $source | ConvertFrom-Json
