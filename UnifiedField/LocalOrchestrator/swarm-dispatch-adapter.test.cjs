@@ -154,3 +154,32 @@ test('a skipped concurrent half-open dispatch cannot release the active recovery
   assert.equal(adapter.health()['local-b'].state, 'OPEN');
   assert.equal(adapter.health()['local-b'].probeInFlight, false);
 });
+
+test('late success from a pre-open dispatch cannot close a newer open circuit', async () => {
+  let resolveSlow;
+  let slowEntered;
+  const entered = new Promise(resolve => { slowEntered = resolve; });
+  const slow = new Promise(resolve => { resolveSlow = resolve; });
+  let calls = 0;
+  const adapter = createSwarmDispatchAdapter({
+    providers: [providers[2]],
+    breakerOptions: { failureThreshold: 1, cooldownMs: 1000, now: () => 100 },
+    invoke: async () => {
+      calls++;
+      if (calls === 1) { slowEntered(); return slow; }
+      if (calls === 2) throw Object.assign(new Error('concurrent failure'), { retryable: true });
+      throw new Error('unexpected_dispatch');
+    }
+  });
+  const earlier = adapter.dispatch({ task });
+  await entered;
+  const failing = adapter.dispatch({ task });
+  await failing;
+  assert.equal(adapter.health()['local-b'].state, 'OPEN');
+  resolveSlow({ ok: true, value: 'late-success' });
+  await earlier;
+  assert.equal(adapter.health()['local-b'].state, 'OPEN');
+  const blocked = await adapter.dispatch({ task });
+  assert.equal(blocked.code, 'NO_ELIGIBLE_ROUTE');
+  assert.equal(calls, 2);
+});
