@@ -45,6 +45,7 @@ test('sync writes then verifies receipt count and hash readback', async () => {
   assert.equal(result.readBack, 1);
   assert.equal(result.actualReceipts, 1);
   assert.equal(calls.length, 4);
+  assert.match(calls[0].init.headers.prefer, /resolution=ignore-duplicates/);
 });
 
 test('sync refuses a mismatched readback hash', async () => {
@@ -54,4 +55,9 @@ test('sync refuses a mismatched readback hash', async () => {
       ? new Response(JSON.stringify([{ inference_sequence: 1, receipt_sha256: 'd'.repeat(64) }]), { status: 200 })
       : new Response(null, { status: 201 });
   await assert.rejects(() => syncEvidence(input, { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'test-only', SUPABASE_OWNER_ID: owner }, fetchMock), /ledger_readback_hash_mismatch/);
+});
+
+test('sync rejects insecure Supabase URLs and malformed owner identifiers', async () => {
+  await assert.rejects(() => syncEvidence(input, { SUPABASE_URL: 'http://db.example', SUPABASE_SERVICE_ROLE_KEY: 'test-only', SUPABASE_OWNER_ID: owner }), /supabase_url_must_be_https/);
+  await assert.rejects(() => syncEvidence(input, { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'test-only', SUPABASE_OWNER_ID: 'not-a-uuid' }), /owner_id_invalid/);
 });
