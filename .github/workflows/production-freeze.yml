@@ -31,10 +31,11 @@ jobs:
           echo "FREEZE_BASE=$BASE" >> "$GITHUB_ENV"
           git diff --name-only "$BASE"...HEAD > "$RUNNER_TEMP/freeze-changed-paths.txt"
           node production-freeze/freeze-guard.cjs --check-file "$RUNNER_TEMP/freeze-changed-paths.txt"
-      - name: Syntax and freeze guard tests
+      - name: Syntax and freeze/signoff regression tests
         run: |
           node --check production-freeze/freeze-guard.cjs
           node --test production-freeze/freeze-guard.test.cjs
+          node --test production-freeze/signoff.test.cjs
       - name: Full Local Orchestrator regression suite
         run: |
           node --test UnifiedField/LocalOrchestrator/wal-compaction.test.cjs
@@ -77,3 +78,7 @@ jobs:
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/amendments/cutover-burnin.v1.json
+      - name: Sign cutover signoff pack with GitHub artifact attestation
+        uses: actions/attest@v2
+        with:
+          subject-path: production-freeze/signoff/cutover-signoff.v1.json
