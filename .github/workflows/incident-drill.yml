@@ -12,6 +12,10 @@ on:
     branches: [work/gpt-incident-drill]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   incident-drill:
     runs-on: ubuntu-latest
