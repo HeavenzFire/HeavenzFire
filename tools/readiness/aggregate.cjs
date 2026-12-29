@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const BASE='337ff7170d734e3a5efe65bc253ea62022d145a2';
+const BASE='3ba7f9816195ba017d40893f5acf4cdea37fd8de';
 const PINS=[
 ['tools/swarm/distributed-agent-proof.attestation.json','4b8f01e2d54a8a8ab64f653a533b35fee0a37250'],
 ['tools/swarm/distributed-scale-proof.json','5e066703931995b80b95c2d9bc484ecae175582e'],
