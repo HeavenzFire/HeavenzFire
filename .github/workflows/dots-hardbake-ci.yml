@@ -1,4 +1,4 @@
-name: Dots hardbake validation # exact-head CI gate; missing arm artifacts remain ABSTAIN; ledger contract expanded
+name: Dots hardbake validation # exact-head CI gate; measured 10k logical proof and ledger audit
 on:
   push:
     branches:
@@ -21,7 +21,7 @@ permissions:
 jobs:
   dots-hardbake:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,15 +30,25 @@ jobs:
       - name: Syntax checks
         run: |
           node --check UnifiedField/Dots/dots-core.cjs
+          node --check UnifiedField/Dots/dots-inference-ledger.cjs
+          node --check UnifiedField/Dots/dots-10k-proof.cjs
+          node --check UnifiedField/Dots/dots-10k-proof.test.cjs
+          node --check UnifiedField/Dots/dots-core.test.cjs
+          node --check UnifiedField/Dots/dots-inference-ledger.test.cjs
           node --check UnifiedField/Dots/dots-server.cjs
           node --check UnifiedField/Dots/dots.cjs
           node --check UnifiedField/Dots/dots-owner.cjs
           node --check UnifiedField/Dots/dots-peerlink-worker.cjs
-          node --check UnifiedField/Dots/dots-core.test.cjs
-          node --check UnifiedField/Dots/dots-server.test.cjs
-          node --check UnifiedField/Dots/dots-peerlink-worker.test.cjs
           node --check scripts/dots-service-arms.mjs
-      - name: Dots core and API tests
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+      - name: Dots core, inference ledger, and 10k proof tests
+        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-inference-ledger.test.cjs UnifiedField/Dots/dots-10k-proof.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+      - name: Run measured 10k proof and ledger audit
+        run: node UnifiedField/Dots/dots-10k-proof.cjs --out dots-10k-proof.json
+      - name: Upload measured proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: dots-10k-proof
+          path: dots-10k-proof.json
+          if-no-files-found: error
       - name: Dots service-arm evidence contract tests
         run: node --test scripts/dots-service-arms.test.mjs
