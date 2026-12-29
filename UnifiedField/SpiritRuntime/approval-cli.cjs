@@ -1,0 +1,6 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const {PrincipalRegistry,ApprovalService,unlockFromEnvironment}=require('./slices-a-d.cjs');
+function main(argv=process.argv.slice(2)){const [cmd,id]=argv,storePath=process.env.HF_APPROVAL_STORE;if(!storePath)throw Error('HF_APPROVAL_STORE_REQUIRED');const principals=new PrincipalRegistry({storePath:process.env.HF_PRINCIPAL_STORE||storePath+'.principals'}),service=new ApprovalService({storePath,principals}),input=JSON.parse(fs.readFileSync(0,'utf8')||'{}');let out;if(cmd==='request')out=service.request({requestId:id,action:input.action,expiresAt:input.expiresAt});else if(cmd==='approve')out=service.approve(id,{principalId:input.principalId,privateKeyPem:unlockFromEnvironment()});else if(cmd==='deny')out=service.deny(id,{principalId:input.principalId,reason:input.reason,privateKeyPem:unlockFromEnvironment()});else if(cmd==='expire')out=service.expire(id);else if(cmd==='status')out=service.store.get('approval:'+id)||null;else if(cmd==='audit')out=service.auditTrail();else throw Error('COMMAND_EXPECTED_REQUEST_APPROVE_DENY_EXPIRE_STATUS_AUDIT');process.stdout.write(JSON.stringify(out)+'\n');}
+if(require.main===module){try{main();}catch(e){process.stderr.write(e.message+'\n');process.exitCode=1;}}
+module.exports={main};
