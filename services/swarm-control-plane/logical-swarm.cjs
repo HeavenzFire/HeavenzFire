@@ -114,10 +114,16 @@ function createLogicalSwarm(options={}) {
   }
   function expireStale() {
     let staleWorkers=0,expiredTasks=0;
+    const requeue=(t)=>{t.status='queued';t.assignedWorkerId=null;delete t.leaseTokenHash;delete t.leaseUntil;t.inferenceEventId=null;for(const [slotId,slot] of inferenceSlots){if(slot.taskId===t.taskId){inferenceSlots.delete(slotId);activeInference--;}}expiredTasks++;};
+    for(const t of tasks.values()){
+      if(t.status==='leased'&&t.leaseUntil&&now()>Date.parse(t.leaseUntil)){
+        const owner=workers.get(t.assignedWorkerId);requeue(t);
+        if(owner&&owner.currentTaskId===t.taskId){owner.currentTaskId=null;const fresh=owner.heartbeatAt&&now()-Date.parse(owner.heartbeatAt)<=heartbeatTtlMs;owner.status=fresh?'idle':'stale';}
+      }
+    }
     for(const w of workers.values()){
       const fresh=w.heartbeatAt&&now()-Date.parse(w.heartbeatAt)<=heartbeatTtlMs;
-      if(!fresh&&!['disabled','blocked'].includes(w.status)){w.status='stale';staleWorkers++;
-        if(w.currentTaskId){const t=tasks.get(w.currentTaskId);if(t&&t.status==='leased'){t.status='queued';t.assignedWorkerId=null;delete t.leaseTokenHash;delete t.leaseUntil;t.inferenceEventId=null;for(const [slotId,slot] of inferenceSlots){if(slot.taskId===t.taskId){inferenceSlots.delete(slotId);activeInference--;}}expiredTasks++;}w.currentTaskId=null;}}
+      if(!fresh&&!['disabled','blocked'].includes(w.status)){if(w.status!=='stale')staleWorkers++;w.status='stale';if(w.currentTaskId){const t=tasks.get(w.currentTaskId);if(t&&t.status==='leased')requeue(t);w.currentTaskId=null;}}
     }
     return {staleWorkers,expiredTasks};
   }
