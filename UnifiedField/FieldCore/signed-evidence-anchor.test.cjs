@@ -132,7 +132,7 @@ test('requires an independent trusted rollback floor and exact branch/commit con
 test('rejects each missing trust-context field independently', () => {
   const anchor = signed();
   const trusted = {
-    publicKey: keys.publicKey, manifest, ledgerPath, now,
+    publicKey: keys.publicKey, manifest, ledgerPath,
     expectedRepository: base.repository, expectedBranch: base.branch,
     expectedCommitSha: base.commitSha, minimumSequence: 1,
     expectedPreviousAnchorHash: null
