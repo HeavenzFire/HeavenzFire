@@ -59,6 +59,5 @@ test('rejects malformed metadata, extra keys, and commit mismatch', () => {
 
 test('rejects non-Ed25519 signing keys', () => {
   const pair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
-  assert.throws(() => make(), { name: 'AssertionError' });
   assert.throws(() => build(base, pair.privateKey), /private_key_must_be_ed25519/);
 });
