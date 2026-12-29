@@ -23,8 +23,9 @@ jobs:
   deterministic-node-tests:
     # Fail closed: never execute repository code on ZDH while this repository is public,
     # or for a pull request whose head repository is not this repository.
-    if: ${{ github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    runs-on: [self-hosted, Windows, X64, zdh, heavenzfire]
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    # ZDH is selected only after Zach changes this repository to private. Until then, use GitHub-hosted CI.
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","Windows","X64","zdh","heavenzfire"]') || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
