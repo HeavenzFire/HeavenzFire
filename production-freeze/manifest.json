@@ -373,7 +373,7 @@
     },
     {
       "id": "swarm-dispatch-adapter",
-      "priorManifestSha256": "22263f4583e065519e014f33be439b5b8b2ad1a8126fac0ad08a8a43169253c9",
+      "priorManifestSha256": "b468c3e51a1edec01452e5b09bd6967f1edc1c42a382fe24aa860b8fb3b53265",
       "baseCommit": "1a7a994a77d05e7cca6fbf25b7de2a1772aeb0e9",
       "paths": [
         "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
@@ -382,5 +382,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "e5179f87000bb29da7fdc0e2112c3a48715614a7a94e6ec42e30ff918f76820c"
+  "manifestSha256": "3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2"
 }
