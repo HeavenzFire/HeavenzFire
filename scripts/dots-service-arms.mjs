@@ -44,6 +44,8 @@ function validateArmResult(result){
  const p=result.provenance;
  if(!p||!['repository','ref','branch','commit','runId','runAttempt','workflow','job'].every(k=>p[k]!==undefined&&p[k]!==null&&String(p[k]).length>0))throw new Error('arm_result_provenance_missing');
  if(!Number.isSafeInteger(p.runAttempt)||p.runAttempt<1)throw new Error('arm_result_provenance_attempt_invalid');
+ if(typeof result.model_inference!=='boolean'||!Number.isSafeInteger(result.real_inference_count)||result.real_inference_count<0)throw new Error('arm_result_inference_evidence_invalid');
+ if(result.model_inference?(result.real_inference_count!==2||result.model!=='qwen2.5:0.5b'):(result.real_inference_count!==0||result.model!==null))throw new Error('arm_result_inference_evidence_mismatch');
  return result;
 }
 
