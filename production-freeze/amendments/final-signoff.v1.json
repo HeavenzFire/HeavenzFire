@@ -1,0 +1,18 @@
+{
+  "schema": "heavenzfire.production-freeze.amendment.v1",
+  "id": "final-signoff-pack",
+  "repository": "HeavenzFire/HeavenzFire",
+  "targetBranch": "hardbake/local-orchestrator-dots",
+  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+  "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+  "allowlistedPaths": [
+    "production-freeze/amendments/final-signoff.v1.json",
+    "production-freeze/FINAL-PRODUCTION-SIGNOFF.md"
+  ],
+  "intent": "Authorize only the final production signoff pack and its hash-bound amendment; documentation and evidence accounting only, not production approval.",
+  "accounting": {
+    "inference": "+1 GPT",
+    "capital": "zero"
+  },
+  "amendmentSha256": "b2a4c3614aee36d5b2449d4d8e6ad6c34f2570da054a549ee8688b166a51787b"
+}
