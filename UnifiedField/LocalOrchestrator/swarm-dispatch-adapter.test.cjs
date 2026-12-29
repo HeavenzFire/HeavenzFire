@@ -183,3 +183,43 @@ test('late success from a pre-open dispatch cannot close a newer open circuit', 
   assert.equal(blocked.code, 'NO_ELIGIBLE_ROUTE');
   assert.equal(calls, 2);
 });
+
+
+test('late pre-open failure cannot re-open a circuit after a successful half-open recovery', async () => {
+  let now = 100;
+  let rejectSlow;
+  let slowEntered;
+  const entered = new Promise(resolve => { slowEntered = resolve; });
+  const slow = new Promise((resolve, reject) => { rejectSlow = reject; });
+  let calls = 0;
+  const adapter = createSwarmDispatchAdapter({
+    providers: [providers[2]],
+    breakerOptions: { failureThreshold: 1, cooldownMs: 10, now: () => now },
+    invoke: async () => {
+      calls++;
+      if (calls === 1) { slowEntered(); return slow; }
+      if (calls === 2) throw Object.assign(new Error('concurrent failure'), { retryable: true });
+      return { ok: true, value: 'recovered' };
+    }
+  });
+
+  const earlier = adapter.dispatch({ task });
+  await entered;
+  await adapter.dispatch({ task });
+  assert.equal(adapter.health()['local-b'].state, 'OPEN');
+
+  now += 11;
+  const recovered = await adapter.dispatch({ task });
+  assert.equal(recovered.ok, true);
+  assert.equal(adapter.health()['local-b'].state, 'CLOSED');
+
+  rejectSlow(Object.assign(new Error('late stale failure'), { retryable: true }));
+  const earlierResult = await earlier;
+  assert.equal(earlierResult.ok, false);
+  assert.equal(adapter.health()['local-b'].state, 'CLOSED');
+  assert.equal(adapter.health()['local-b'].failures, 0);
+
+  const next = await adapter.dispatch({ task });
+  assert.equal(next.ok, true);
+  assert.equal(calls, 4);
+});
