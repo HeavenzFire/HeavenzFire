@@ -1,7 +1,7 @@
 {
   "schema": "heavenzfire.hosted-readiness-snapshot.v2",
-  "collectedAt": "2026-12-29T19:54:00Z",
-  "currentHead": "337ff7170d734e3a5efe65bc253ea62022d145a2",
+  "collectedAt": "2026-12-29T19:59:12.764Z",
+  "currentHead": "7d0db2b860dd41d6ae4ff534c893cdbeff4da51e",
   "inferenceMeshPullRequest": {
     "number": 703,
     "state": "closed",
@@ -44,7 +44,23 @@
         "consensusRejected": 0,
         "errors": 0,
         "inferenceEvents": 0,
-        "modelInferenceCount": 0
+        "modelInferenceCount": 0,
+        "archiveSha256VerifiedAgainstGitHubDigest": true,
+        "receiptSha256Verified": true,
+        "signatureAlgorithm": "Ed25519",
+        "hashChainVerifiedEntries": 10000,
+        "registryUniqueEntries": 10000,
+        "uniqueDotIds": 10000,
+        "inferenceStatus": "unavailable",
+        "inferenceReason": "OLLAMA_HOST is not configured",
+        "files": {
+          "dots-chain.jsonl": 7035000,
+          "dots-instance-registry.jsonl": 100000,
+          "receipt-public-key.pem": 113,
+          "receipt-verification.json": 232,
+          "receipt.json": 3474,
+          "receipt.sig": 89
+        }
       }
     },
     {
