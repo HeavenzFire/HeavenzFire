@@ -33,9 +33,11 @@ async function runForkedDotBatch(options = {}) {
   if (!Number.isInteger(startupTimeoutMs) || startupTimeoutMs < 1000) throw new Error('scale_startup_timeout_invalid');
   if (!Number.isSafeInteger(rssGuardBytes) || rssGuardBytes < 256 * 1024 * 1024) throw new Error('scale_rss_guard_invalid');
   let cgroupMemoryChecked = false;
+  let cgroupMemoryBaselineBytes = 0;
   if (process.platform === 'linux') {
     try {
       const current = Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim());
+      cgroupMemoryBaselineBytes = Number.isFinite(current) ? current : 0;
       const limitText = fs.readFileSync('/sys/fs/cgroup/memory.max', 'utf8').trim();
       const limit = limitText === 'max' ? Infinity : Number(limitText);
       if (Number.isFinite(limit)) {
@@ -140,7 +142,10 @@ async function runForkedDotBatch(options = {}) {
     peakWorkerRssBytes = Math.max(peakWorkerRssBytes, total);
     if (samplePss) peakWorkerPssBytes = Math.max(peakWorkerPssBytes, pss);
     peakTotalRssBytes = Math.max(peakTotalRssBytes, total + process.memoryUsage().rss);
-    try { peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0); } catch {}
+    try {
+      const currentCgroupBytes = Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0;
+      peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Math.max(0, currentCgroupBytes - cgroupMemoryBaselineBytes));
+    } catch {}
     peakLiveWorkers = Math.max(peakLiveWorkers, workersById.size);
     const observed = cgroupMemoryChecked ? peakCgroupMemoryBytes : Math.max(peakWorkerPssBytes + process.memoryUsage().rss, peakTotalRssBytes);
     if (observed > rssGuardBytes && !stopped) {
