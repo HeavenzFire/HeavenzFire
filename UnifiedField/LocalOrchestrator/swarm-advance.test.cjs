@@ -584,3 +584,28 @@ test('pinned HTTPS dispatch rejects response bytes on 205 Reset Content', async 
   assert.equal(responseDestroyed,true);
   assert.equal(requestDestroyed,true);
 });
+
+
+test('pinned HTTPS dispatch enforces empty Content-Length framing on 205 Reset Content', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const scenario of [
+    {headers:{'content-length':'0'},expected:{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:205,headers:{'content-length':'0'},body:''}},
+    {headers:{'content-length':'5'},expected:{ok:false,code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID',statusCode:205}},
+    {headers:{'content-length':'00'},expected:{ok:false,code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID',statusCode:205}}
+  ]) {
+    const fakeHttps={request(options,callback) {
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+      request.destroy=()=>{};
+      request.end=()=>{
+        const response=new EventEmitter(); response.statusCode=205; response.complete=true;
+        response.headers=scenario.headers; callback(response);
+        queueMicrotask(()=>response.emit('end'));
+      };
+      return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+    assert.deepEqual(result,scenario.expected);
+  }
+});
