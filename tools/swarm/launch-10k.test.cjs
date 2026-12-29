@@ -12,8 +12,7 @@ test('tools/swarm launch-10k entrypoint runs 256 forked workers and persists sig
   const entrypoint = path.join(__dirname, 'launch-10k.cjs');
   const out = path.join(root, 'artifacts', 'launch-10k-ci-proof');
   fs.rmSync(out, { recursive: true, force: true });
-  try {
-    const run = spawnSync(process.execPath, [entrypoint, '--workers', '256', '--dots', '10000',
+  const run = spawnSync(process.execPath, [entrypoint, '--workers', '256', '--dots', '10000',
       '--inject-kills', '64', '--delay-ms', '60', '--heartbeat-ms', '25', '--lease-ms', '10000', '--out', out], {
       cwd: root, encoding: 'utf8', timeout: 210000, maxBuffer: 16 * 1024 * 1024,
       env: { ...process.env }
@@ -44,5 +43,4 @@ test('tools/swarm launch-10k entrypoint runs 256 forked workers and persists sig
     assert.equal(verification.workerReceiptCount, 10000);
     assert.equal(crypto.verify(null, payload, publicKey, signature), true);
     assert.equal(fs.readFileSync(path.join(out, 'worker-receipts.jsonl'), 'utf8').trim().split(/\r?\n/).length, 10000);
-  }
 });
