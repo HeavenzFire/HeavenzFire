@@ -1,164 +1,37 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
-const { fork } = require('node:child_process');
-const { performance } = require('node:perf_hooks');
-
-const ROOT = __dirname;
-const WORKERS = Number(process.env.HF_WORKERS || 32);
-const DOTS = Number(process.env.HF_DOTS || 10000);
-const MODE = process.argv[2] || 'run';
-const WAL = path.join(ROOT, 'chaos.wal');
-const PROOF = path.join(ROOT, 'chaos-proof.json');
-const canonical = v => Buffer.from(JSON.stringify(v, Object.keys(v).sort()));
-const stable = v => JSON.stringify(v, (_, x) => x && !Array.isArray(x) && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a],[b]) => a.localeCompare(b))) : x);
-const hash = b => crypto.createHash('sha256').update(b).digest('hex');
-
-function recoverWal(file) {
-  if (!fs.existsSync(file)) return { records: [], truncated_bytes: 0 };
-  const b = fs.readFileSync(file); let end = b.lastIndexOf(0x0a) + 1;
-  const tail = b.length - end;
-  if (tail) fs.truncateSync(file, end);
-  const records = [];
-  for (const line of b.subarray(0, end).toString('utf8').split('\n')) {
-    if (!line) continue;
-    const row = JSON.parse(line);
-    if (row.kind === 'commit') records.push(row);
-  }
-  return { records, truncated_bytes: tail };
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {fork}=require('node:child_process'),{performance}=require('node:perf_hooks');
+const W=+(process.env.HF_WORKERS||32),N=+(process.env.HF_DOTS||10000),wal=path.join(__dirname,'chaos.wal'),proofFile=path.join(__dirname,'chaos-proof.json');
+const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
+const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+function append(row,full=false){if(full){const e=Error('simulated ENOSPC');e.code='ENOSPC';throw e;}const fd=fs.openSync(wal,'a');try{fs.writeSync(fd,stable(row)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}
+function recover(){const b=fs.readFileSync(wal),end=b.lastIndexOf(10)+1,tail=b.length-end;if(tail)fs.truncateSync(wal,end);return{rows:b.subarray(0,end).toString().trim().split('\n').filter(Boolean).map(JSON.parse),tail};}
+if(process.env.HF_WORKER==='1'){
+ process.on('message',m=>{if(m?.type!=='task')return;process.send({type:'result',dot:m.dot,epoch:m.epoch,pid:process.pid,wall:Date.now()+(+process.env.HF_SKEW),digest:sha(m.job+':'+m.dot)});});process.send({type:'ready'});
+}else{
+(async()=>{
+ const start=performance.now();fs.rmSync(wal,{force:true});fs.rmSync(proofFile,{force:true});const job=crypto.randomBytes(12).toString('hex');
+ const done=new Map(),epoch=new Map(),lease=new Map(),pending=new Set(Array.from({length:N},(_,i)=>i)),slots=new Map(),delayed=[];
+ let kills=0,dups=0,stales=0,skews=0,failClosed=false,diskFull=false,enospc=false,killed=false,finished=false;
+ function commit(m){if(failClosed)return false;if(done.has(m.dot)){dups++;return false;}const l=lease.get(m.dot);if(!l||l.epoch!==m.epoch){stales++;return false;}try{append({kind:'commit',dot:m.dot,epoch:m.epoch,digest:m.digest,pid:m.pid},diskFull);}catch(e){if(e.code!=='ENOSPC')throw e;failClosed=true;lease.delete(m.dot);pending.add(m.dot);enospc=true;return false;}done.set(m.dot,m.digest);pending.delete(m.dot);lease.delete(m.dot);return true;}
+ function dispatch(s){if(!s.ready||s.dead||failClosed)return;while(s.busy.size<4&&pending.size){const dot=pending.values().next().value;pending.delete(dot);const ep=(epoch.get(dot)||0)+1;epoch.set(dot,ep);lease.set(dot,{epoch:ep,pid:s.child.pid});s.busy.add(dot);try{s.child.send({type:'task',job,dot,epoch:ep});}catch{pending.add(dot);lease.delete(dot);s.busy.delete(dot);break;}}}
+ function spawn(id){const child=fork(__filename,[],{env:{...process.env,HF_WORKER:'1',HF_SKEW:String(id%2?86400000:-86400000)},stdio:['ignore','ignore','ignore','ipc']});const s={id,child,busy:new Set(),ready:false,dead:false};slots.set(id,s);child.on('error',()=>{});child.on('message',m=>{if(m.type==='ready'){s.ready=true;dispatch(s);return;}if(m.type!=='result')return;skews++;s.busy.delete(m.dot);if(!killed&&m.dot%997===13&&!delayed.length){delayed.push(m);return;}const ok=commit(m);if(ok&&m.dot%211===7)commit(m);dispatch(s);});child.on('exit',()=>{s.dead=true;for(const dot of s.busy){if(lease.get(dot)?.pid===child.pid){lease.delete(dot);pending.add(dot);}}s.busy.clear();if(!finished&&!failClosed&&!s.replaced){s.replaced=true;setTimeout(()=>spawn(id+W),5);}});return s;}
+ for(let i=0;i<W;i++)spawn(i);
+ await new Promise((resolve,reject)=>{const timer=setInterval(()=>{try{
+  if(!killed&&done.size>1000){killed=true;for(const s of [...slots.values()].filter(x=>!x.dead&&x.busy.size).slice(0,4)){kills++;s.child.kill('SIGKILL');}}
+  if(delayed.length&&done.size>1500){const m=delayed.shift();lease.delete(m.dot);pending.add(m.dot);commit(m);}
+  if(!enospc&&done.size>3000){const pair=[...lease.entries()][0];if(!pair)throw Error('missing active lease for ENOSPC');const dot=pair[0],l=pair[1],before=fs.statSync(wal).size;diskFull=true;commit({dot,epoch:l.epoch,pid:l.pid,digest:sha(job+':'+dot)});if(!failClosed||fs.statSync(wal).size!==before)throw Error('ENOSPC did not fail closed');diskFull=false;failClosed=false;for(const s of slots.values())dispatch(s);}
+  for(const s of slots.values())dispatch(s);
+  if(done.size===N){clearInterval(timer);finished=true;resolve();}
+  if(performance.now()-start>120000)throw Error('chaos run timed out');
+ }catch(e){clearInterval(timer);finished=true;reject(e);}},2);});
+ for(const s of slots.values())if(!s.dead)s.child.kill('SIGTERM');
+ commit({dot:0,epoch:0,pid:-1,digest:sha('stale-replay')});
+ fs.appendFileSync(wal,'{"kind":"commit","dot":999999');const rec=recover(),counts=new Map();for(const r of rec.rows)counts.set(r.dot,(counts.get(r.dot)||0)+1);
+ const dup=[...counts.values()].filter(x=>x>1).length,complete=rec.rows.length===N&&counts.size===N&&Array.from({length:N},(_,i)=>counts.has(i)).every(Boolean);
+ if(!complete||dup)throw Error('exactly-once failed '+rec.rows.length+'/'+N+' duplicate='+dup);
+ const p={schema:'heavenzfire.chaos-proof.v1',scope:'sandbox-direct-node-fork-chaos',result:'PASS',workers:W,dots_requested:N,dots_committed:rec.rows.length,unique_receipts:counts.size,duplicate_receipts:dup,complete_id_coverage:complete,worker_kills:kills,duplicate_ipc_replays:dups,stale_lease_rejections:stales,torn_wal_truncated_bytes:rec.tail,enospc_fail_closed:enospc,clock_skew_samples:skews,elapsed_ms:+(performance.now()-start).toFixed(3),throughput_dots_per_second:+(N/((performance.now()-start)/1000)).toFixed(3),ledger_sha256:sha(fs.readFileSync(wal)),inference:0,model_pulls:0,network_calls:0,secrets_persisted:0,spend_usd:0};
+ const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519'),bytes=Buffer.from(stable(p)),sig=crypto.sign(null,bytes,privateKey).toString('hex');if(!crypto.verify(null,bytes,publicKey,Buffer.from(sig,'hex')))throw Error('signature verify failed');
+ const out={...p,signature_algorithm:'Ed25519',verification_key_pem:publicKey.export({type:'spki',format:'pem'}).toString(),signature:sig,signature_verified:true};fs.writeFileSync(proofFile,JSON.stringify(out,null,2)+'\n');console.log(JSON.stringify(out,null,2));
+})().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
 }
-
-function appendWal(file, row, opts = {}) {
-  if (opts.enospc) { const e = new Error('simulated ENOSPC'); e.code = 'ENOSPC'; throw e; }
-  const fd = fs.openSync(file, 'a');
-  try { fs.writeSync(fd, stable(row) + '\n'); fs.fsyncSync(fd); }
-  finally { fs.closeSync(fd); }
-}
-
-if (process.env.HF_WORKER === '1') {
-  process.on('message', msg => {
-    if (!msg || msg.type !== 'task') return;
-    const started = process.hrtime.bigint();
-    const digest = hash(Buffer.from(`${msg.job}:${msg.dot}`));
-    const skew = Number(process.env.HF_CLOCK_SKEW_MS || 0);
-    process.send({ type: 'result', dot: msg.dot, epoch: msg.epoch, worker: process.pid,
-      worker_wall_ms: Date.now() + skew, elapsed_ns: Number(process.hrtime.bigint() - started), digest });
-  });
-  process.send({ type: 'ready', pid: process.pid });
-} else {
-  async function run() {
-    const started = performance.now();
-    fs.rmSync(WAL, { force: true }); fs.rmSync(PROOF, { force: true });
-    const job = crypto.randomBytes(12).toString('hex');
-    const records = new Map();
-    const epochs = new Map();
-    const leases = new Map();
-    const pending = new Set(Array.from({length: DOTS}, (_, i) => i));
-    const workers = new Map();
-    const delayed = [];
-    let workerKills = 0, duplicateIpc = 0, staleRejected = 0, skewSamples = 0;
-    let injectedEnospc = false, failClosed = false, diskFull = false, killed = false;
-    const audit = { worker_kills: 0, duplicate_ipc: 0, stale_lease_rejections: 0, torn_wal_truncated_bytes: 0,
-      enospc_fail_closed: false, clock_skew_samples: 0 };
-
-    function commit(result) {
-      if (failClosed) return false;
-      if (records.has(result.dot)) { duplicateIpc++; audit.duplicate_ipc++; return false; }
-      const current = leases.get(result.dot);
-      if (!current || current.epoch !== result.epoch) { staleRejected++; audit.stale_lease_rejections++; return false; }
-      try {
-        appendWal(WAL, { kind: 'commit', dot: result.dot, epoch: result.epoch, digest: result.digest, worker_pid: result.worker }, { enospc: diskFull });
-      } catch (e) {
-        if (e.code === 'ENOSPC') { failClosed = true; audit.enospc_fail_closed = true; leases.delete(result.dot); pending.add(result.dot); return false; }
-        throw e;
-      }
-      records.set(result.dot, result.digest); pending.delete(result.dot); leases.delete(result.dot);
-      return true;
-    }
-
-    function spawn(id) {
-      const child = fork(__filename, [], { env: { ...process.env, HF_WORKER: '1', HF_CLOCK_SKEW_MS: String(id % 2 ? 86400000 : -86400000) }, stdio: ['ignore','ignore','ignore','ipc'] });
-      const slot = { id, child, busy: new Set(), ready: false, dead: false };
-      workers.set(id, slot);
-      child.on('error', () => {});
-      child.on('message', msg => {
-        if (msg.type === 'ready') { slot.ready = true; dispatch(slot); return; }
-        if (msg.type !== 'result') return;
-        skewSamples++; audit.clock_skew_samples++;
-        slot.busy.delete(msg.dot);
-        if (!killed && !injectedEnospc && msg.dot % 997 === 13 && delayed.length === 0) { delayed.push(msg); return; }
-        const accepted = commit(msg);
-        if (accepted && msg.dot % 211 === 7) { commit(msg); }
-        dispatch(slot);
-      });
-      child.on('exit', () => {
-        slot.dead = true;
-        for (const dot of slot.busy) {
-          const lease = leases.get(dot);
-          if (lease && lease.pid === child.pid) { leases.delete(dot); pending.add(dot); }
-        }
-        slot.busy.clear();
-        if (!finished && !failClosed) setTimeout(() => { if (!slot.replaced) { slot.replaced = true; spawn(id + WORKERS); } }, 5);
-      });
-      return slot;
-    }
-
-    function dispatch(slot) {
-      if (!slot.ready || slot.dead || failClosed) return;
-      while (slot.busy.size < 4 && pending.size) {
-        const dot = pending.values().next().value;
-        pending.delete(dot);
-        const epoch = (epochs.get(dot) || 0) + 1; epochs.set(dot, epoch);
-        leases.set(dot, { epoch, pid: slot.child.pid }); slot.busy.add(dot);
-        try { slot.child.send({ type: 'task', job, dot, epoch }); }
-        catch (_) { slot.busy.delete(dot); leases.delete(dot); pending.add(dot); break; }
-      }
-    }
-
-    let finished = false;
-    for (let i = 0; i < WORKERS; i++) spawn(i);
-    await new Promise(resolve => {
-      const timer = setInterval(() => {
-        if (!killed && records.size > 1200) {
-          killed = true;
-          const victims = [...workers.values()].filter(w => !w.dead && w.busy.size).slice(0, 4);
-          for (const w of victims) { workerKills++; audit.worker_kills++; w.child.kill('SIGKILL'); }
-        }
-        if (delayed.length && records.size > 1800) {
-          const old = delayed.shift();
-          const lease = leases.get(old.dot);
-          if (lease) { leases.delete(old.dot); pending.add(old.dot); }
-          commit(old); // delayed IPC must be fenced by the epoch check
-        }
-        if (!injectedEnospc && records.size > 3000) {
-          injectedEnospc = true;
-          const target = [...leases.entries()][0];
-          if (!target) throw new Error('ENOSPC injection requires an active lease');
-          const [dot, lease] = target;
-          const before = fs.statSync(WAL).size;
-          diskFull = true;
-          commit({ dot, epoch: lease.epoch, digest: hash(Buffer.from(`${job}:${dot}`)), worker: lease.pid });
-          if (!failClosed || fs.statSync(WAL).size !== before) throw new Error('coordinator did not fail closed on ENOSPC');
-          // Resume only after the fault is removed; the failed task is requeued under a new lease epoch.
-          diskFull = false;
-          failClosed = false;
-          for (const w of workers.values()) if (!w.dead) dispatch(w);
-        }
-        for (const w of workers.values()) dispatch(w);
-        if (records.size === DOTS) { clearInterval(timer); finished = true; resolve(); }
-        if (performance.now() - started > 120000) { clearInterval(timer); finished = true; resolve(); }
-      }, 2);
-    });
-    for (const w of workers.values()) if (!w.dead) w.child.kill('SIGTERM');
-
-    // Explicit stale-lease replay after all commits.
-    const sample = { dot: 0, epoch: 0, digest: hash(Buffer.from('stale')), worker: -1 };
-    commit(sample);
-    // Tear the WAL with a partial record, then recover only newline-terminated records.
-    fs.appendFileSync(WAL, '{"kind":"commit","dot":999999');
-    const recovered = recoverWal(WAL); audit.torn_wal_truncated_bytes = recovered.truncated_bytes;
-    const counts = new Map(); for (const r of recovered.records) counts.set(r.dot, (counts.get(r.dot) || 0) + 1);
-    const duplicates = [...counts.values()].filter(n => n > 1).length;
-    const complete = recovered.records.length === DOTS && counts.size === DOTS && [...Array(DOTS).keys()].every(i => counts.has(i);
-    if (!complete || duplicates) throw new Error(`exactly-once coverage failed: ${recovered.records.length}/${DOTS}, duplicates=${]ºb«
