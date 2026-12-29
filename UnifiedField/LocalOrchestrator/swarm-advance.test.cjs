@@ -367,3 +367,40 @@ test('actual HTTPS dispatch fails closed on oversized response bodies', async ()
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps,maxResponseBytes:4});
   assert.equal(result.code,'PINNED_HTTPS_RESPONSE_TOO_LARGE');
 });
+
+test('pinned HTTPS dispatch settles fail-closed when the response is aborted', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  let request;
+  const fakeHttps={request(options,callback) {
+    request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.complete=false;
+      response.destroy=()=>{}; callback(response);
+      queueMicrotask(()=>response.emit('aborted'));
+    };
+    request.destroy=()=>{};
+    return request;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_ABORTED'});
+});
+
+test('pinned HTTPS dispatch settles fail-closed when the response closes before completion', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const fakeHttps={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.complete=false;
+      response.destroy=()=>{}; callback(response);
+      queueMicrotask(()=>response.emit('close'));
+    };
+    request.destroy=()=>{};
+    return request;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_EARLY'});
+});
