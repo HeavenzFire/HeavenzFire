@@ -636,3 +636,55 @@ test('pinned HTTPS dispatch rejects forbidden 204 response framing', async () =>
     assert.deepEqual(result,scenario.expected);
   }
 });
+
+
+test('pinned HTTPS dispatch rejects ambiguous response framing before consuming bytes', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const scenario of [
+    {statusCode:200,headers:{'content-length':'4','transfer-encoding':'chunked'},code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID'},
+    {statusCode:205,headers:{'content-length':'0','transfer-encoding':'chunked'},code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID'},
+    {statusCode:204,headers:{'content-length':'0'},code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID'},
+    {statusCode:204,headers:{'transfer-encoding':'chunked'},code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID'},
+    {statusCode:205,headers:{'content-length':'01'},code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID'}
+  ]) {
+    let requestDestroyed=false, responseDestroyed=false, dataListeners=0;
+    const httpsClient={request(options,callback) {
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+      request.destroy=()=>{requestDestroyed=true;};
+      request.end=()=>{
+        const response=new EventEmitter(); response.statusCode=scenario.statusCode;
+        response.complete=false; response.headers=scenario.headers;
+        response.destroy=()=>{responseDestroyed=true;};
+        callback(response);
+        dataListeners=response.listenerCount('data');
+        queueMicrotask(()=>response.emit('data',Buffer.from('must-not-be-consumed')));
+      };
+      return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+    assert.deepEqual(result,{ok:false,code:scenario.code,statusCode:scenario.statusCode});
+    assert.equal(responseDestroyed,true);
+    assert.equal(requestDestroyed,true);
+    assert.equal(dataListeners,0);
+  }
+});
+
+test('pinned HTTPS dispatch accepts an empty chunked 205 response', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const httpsClient={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=205; response.complete=true;
+      response.headers={'transfer-encoding':'chunked'};
+      callback(response); queueMicrotask(()=>response.emit('end'));
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+  assert.deepEqual(result,{ok:true,code:'PINNED_HTTPS_RESPONSE_RECEIVED',statusCode:205,headers:{'transfer-encoding':'chunked'},body:''});
+});
