@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+const { createOrchestrator: createOrchestratorImpl, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+// Provider tests use injected unsigned fixtures; production PeerLink defaults remain signed-only.
+const createOrchestrator = options => createOrchestratorImpl({ peerLinkRequireSignedPackets: false, ...options });
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
