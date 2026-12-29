@@ -17,6 +17,8 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+      - '.github/workflows/production-proof-envelope.yml'
+
 jobs:
   production-proof-envelope:
     runs-on: ubuntu-latest
