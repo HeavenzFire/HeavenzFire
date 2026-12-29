@@ -17,6 +17,7 @@ const { invokePeerLinkRuntime, validatePeerLinkUrl } = require('../PeerLink/peer
 const { runBounded } = require('../../shared/runtime/bounded-runner.cjs');
 const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 const { createAdmissionController } = require('../../shared/runtime/admission-controller.cjs');
+const { validateProductionConfig, sanitizeInput, safeError } = require('./production-hardening.cjs');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 18797;
@@ -191,6 +192,7 @@ async function invokeLlamaCppRuntime({ agent, goal, model, llamaCppUrl, timeoutM
 }
 
 function createOrchestrator(options = {}) {
+  validateProductionConfig({ host: options.host || DEFAULT_HOST, port: options.port ?? DEFAULT_PORT, timeoutMs: options.timeoutMs ?? 90000, maxQueue: options.maxQueue ?? 64, maxMemoryMb: options.maxMemoryMb ?? 2048 });
   const manifest = options.manifest || readManifest(options.manifestPath);
   const host = options.host || DEFAULT_HOST;
   if (host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
@@ -398,7 +400,7 @@ function createOrchestrator(options = {}) {
 
   function json(res, status, data) {
     const body = JSON.stringify(data);
-    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store' });
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", 'permissions-policy': 'camera=(), microphone=(), geolocation=()' });
     res.end(body);
   }
   async function readBody(req) {
@@ -407,7 +409,7 @@ function createOrchestrator(options = {}) {
       body += chunk;
       if (Buffer.byteLength(body) > 16384) throw Object.assign(new Error('body_too_large'), { statusCode: 413 });
     }
-    try { return JSON.parse(body || '{}'); }
+    try { return sanitizeInput(JSON.parse(body || '{}')); }
     catch { throw Object.assign(new Error('invalid_json'), { statusCode: 400 }); }
   }
   function syncWorkerLeaseTask(registryTask) {
@@ -955,7 +957,7 @@ function createOrchestrator(options = {}) {
       }
       return json(res, 404, { error: 'not_found' });
     } catch (error) {
-      if (!res.headersSent) json(res, error.statusCode || 500, { error: error.message || 'internal_error' });
+      if (!res.headersSent) json(res, error.statusCode || 500, { error: safeError(error) });
       else res.destroy();
     }
   });
