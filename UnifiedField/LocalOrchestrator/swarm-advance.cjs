@@ -275,6 +275,8 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           if (bodyExpected && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
+            if (typeof response.destroy === 'function') response.destroy();
+            if (request && typeof request.destroy === 'function') request.destroy();
             return;
           }
           finish({

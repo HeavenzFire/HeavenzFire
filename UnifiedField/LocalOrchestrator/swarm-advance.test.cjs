@@ -541,17 +541,23 @@ test('pinned HTTPS dispatch enforces exact response Content-Length bytes', async
     {headers:{'content-length':'5'},body:'test',expected:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID'},
     {headers:{'content-length':'04'},body:'test',expected:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID'}
   ]) {
+    let requestDestroyed=false, responseDestroyed=false;
     const fakeHttps={request(options,callback) {
       const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+      request.destroy=()=>{requestDestroyed=true;};
       request.end=()=>{
         const response=new EventEmitter(); response.statusCode=200; response.complete=true;
-        response.headers=scenario.headers; callback(response);
+        response.headers=scenario.headers;
+        response.destroy=()=>{responseDestroyed=true;};
+        callback(response);
         queueMicrotask(()=>{response.emit('data',Buffer.from(scenario.body));response.emit('end');});
       };
-      request.destroy=()=>{}; return request;
+      return request;
     }};
     const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
     assert.equal(result.code,scenario.expected);
+    assert.equal(responseDestroyed,scenario.expected !== 'PINNED_HTTPS_RESPONSE_RECEIVED');
+    assert.equal(requestDestroyed,scenario.expected !== 'PINNED_HTTPS_RESPONSE_RECEIVED');
   }
 });
 
