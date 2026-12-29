@@ -12,7 +12,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from sqlite_nonce_store import SQLiteCheckpointAuthority
+from sqlite_nonce_store import NonceClaim, SQLiteCheckpointAuthority, SQLiteNonceStore
 
 
 def serialize(checkpoint):
@@ -61,6 +61,20 @@ def main() -> int:
                 key_id=request["keyId"],
                 recorded_at=datetime.fromisoformat(request["recordedAt"]),
             ))
+        elif operation == "consumeNonce":
+            request = json.load(sys.stdin)
+            if not isinstance(request, dict):
+                raise ValueError("request_must_be_object")
+            nonce_store = SQLiteNonceStore(resolved_database)
+            nonce_store.consume_many(
+                [NonceClaim(
+                    nonce=request["nonce"],
+                    scope_digest=request["scopeDigest"],
+                    expires_at=datetime.fromisoformat(request["expiresAt"]),
+                )],
+                now=datetime.fromisoformat(request["now"]),
+            )
+            result = {"consumed": True}
         else:
             print("unsupported_operation", file=sys.stderr)
             return 2
