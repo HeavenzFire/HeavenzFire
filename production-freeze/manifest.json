@@ -214,7 +214,8 @@
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
       "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
       "PR #479 manifest digest correction merged; freeze/guard CI remains queued.",
-      "PR #480 dispatch adapter merged; exact-head Local Orchestrator and freeze workflows remain queued; no tests or secret scan pass verified."
+      "PR #480 dispatch adapter merged; exact-head Local Orchestrator and freeze workflows remain queued; no tests or secret scan pass verified.",
+      "PR #482 manifest/amendment hash-chain correction merged; exact-head freeze/guard and post-merge workflows remain queued/pending."
     ],
     "cutover": {
       "pr": 470,
@@ -235,12 +236,12 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "76421b713783c20af6ae75a37b0afd41821cb7c00afdf00a867dfd891e06060e",
+      "sha256": "db627e49982295551e9890b56a7a9fd211925720c21d80fdbde77820193df195",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
     },
-    "currentFreezeHead": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
+    "currentFreezeHead": "1188e03298e1fa76720930c95461870fe9d3c284",
     "additionalMergedWork": [
       {
         "pr": 469,
@@ -277,6 +278,12 @@
         "title": "idempotency-gated offline-first dispatch adapter",
         "mergeSha": "a479f518b0dbaea7dd36a35fedac0aa1e6a96e31",
         "scope": "guarded dispatch adapter; not wired into production dispatch"
+      },
+      {
+        "pr": 482,
+        "title": "canonical manifest SHA-256 and amendment-chain correction",
+        "mergeSha": "1188e03298e1fa76720930c95461870fe9d3c284",
+        "scope": "correct manifest digest and prior-amendment binding"
       }
     ],
     "manifestHashCorrection": {
@@ -312,6 +319,22 @@
         52475217714
       ],
       "ci": "QUEUED"
+    },
+    "manifestHashChainCorrection": {
+      "pr": 482,
+      "state": "MERGED",
+      "head": "0e5c449e9a0ea86d41139b0d23cd75f4b5c43aea",
+      "merge": "1188e03298e1fa76720930c95461870fe9d3c284",
+      "runs": [
+        52475342534,
+        52475342710,
+        52475342569,
+        52475342522,
+        52475354779,
+        52475354819,
+        52475354768
+      ],
+      "ci": "QUEUED_OR_PENDING"
     }
   },
   "signoff": {
@@ -469,7 +492,21 @@
         "production-freeze/manifest.json"
       ],
       "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "final-production-signoff-latest-merged-head",
+      "priorManifestSha256": "dbbe0c5c821b91f3e777ef228b9503a183a2f7f79c6bd5d1411be37ce8ad30eb",
+      "amendmentSha256": "54a189a58d5c941b181f72679107d02ced1609d941586fe684a7e9638358b27f",
+      "baseCommit": "1188e03298e1fa76720930c95461870fe9d3c284",
+      "paths": [
+        "production-freeze/amendments/signoff-pack.v1.json",
+        "production-freeze/signoff/cutover-signoff.v1.json",
+        "production-freeze/signoff.test.cjs",
+        "production-freeze/README.md",
+        "production-freeze/manifest.json"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "dbbe0c5c821b91f3e777ef228b9503a183a2f7f79c6bd5d1411be37ce8ad30eb"
+  "manifestSha256": "8033e88ad351ab527e3b90d179d32b2f8870b638e30be3c2b599187e5bc2484d"
 }
