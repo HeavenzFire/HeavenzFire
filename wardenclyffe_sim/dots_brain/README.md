@@ -1,6 +1,0 @@
-# Dots Brain Loop
-The GPT-authored task packet is hash-attested and validated before use. CI installs Ollama and pulls public qwen2.5:0.5b as a clearly labeled CI surrogate, not a HeavenzFire local model.
-Each iteration calls real Ollama /api/chat. The model returns a JSON code-change plan; Dots validates the exact schema and compiles only allowlisted transformations into Python inside a temporary jailed workspace. Model output cannot choose paths or commands. Real unittest failures are fed into the next inference.
-Local command: python wardenclyffe_sim/dots_brain/brain_loop.py --mode local
-Local mode discovers /api/tags and selects the smallest installed heavenzfire* or qwen* model by reported size. Missing model or unreachable Ollama is BLOCKED, never mocked.
-The inference ledger records timestamp, brain, exact tag, prompt/response hashes, Ollama token/duration metrics, iteration, task, and test results before/after. It separates local Ollama, CI surrogate, and GPT-thread packet counts. Packet SHA-256 is an integrity fingerprint, not a cryptographic identity signature.

@@ -1,6 +1,0 @@
-{
-  "id": "meter-calibration-interpolation-boundary-policy",
-  "status": "synthetic_contract_added",
-  "policy": "linear interpolation within strictly increasing calibration inputs only; no extrapolation",
-  "physical_measurements": null
-}

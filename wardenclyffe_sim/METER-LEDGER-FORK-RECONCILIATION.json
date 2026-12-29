@@ -1,6 +1,0 @@
-{
-  "id": "meter-ledger-fork-reconciliation-policy",
-  "status": "synthetic_contract_added",
-  "policy": "identify common ancestor and divergent tails; no automatic merge; no external trust anchor",
-  "physical_measurements": null
-}

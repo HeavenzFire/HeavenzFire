@@ -1,6 +1,0 @@
-{
-  "id": "meter-unit-dimensional-conversion-guard",
-  "status": "synthetic_contract_added",
-  "policy": "explicit unit registry and exact rational factors; incompatible dimensions rejected",
-  "physical_measurements": null
-}

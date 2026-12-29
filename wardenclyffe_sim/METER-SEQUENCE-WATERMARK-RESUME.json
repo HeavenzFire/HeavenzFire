@@ -1,6 +1,0 @@
-{
-  "id": "meter-sequence-watermark-resume-integrity",
-  "status": "synthetic_contract_added",
-  "policy": "strictly monotonic fresh replay cursor; committed records suppressed; gaps reported, never synthesized",
-  "physical_measurements": null
-}

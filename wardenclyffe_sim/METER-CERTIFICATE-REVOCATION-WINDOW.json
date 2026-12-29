@@ -1,6 +1,0 @@
-{
-  "id": "meter-certificate-expiry-and-revocation-window",
-  "status": "synthetic_contract_added",
-  "boundaries": "valid_from and valid_to inclusive; revoked_at effective at and after timestamp",
-  "physical_measurements": null
-}
