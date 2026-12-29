@@ -66,6 +66,8 @@ test('every workflow has an explicit top-level token permission declaration', ()
     const workflow = fs.readFileSync(path.join(workflowDir, filename), 'utf8');
     assert.match(workflow, /^permissions:/m, filename + ' must declare top-level permissions');
     const lines = workflow.split(/\r?\n/);
+    const topLevelPermissionDeclarations = lines.filter(line => /^permissions:/.test(line));
+    assert.equal(topLevelPermissionDeclarations.length, 1, filename + ' must declare exactly one top-level permissions key');
     const start = lines.findIndex(line => /^permissions:/.test(line));
     assert.ok(start >= 0, filename + ' must declare top-level permissions');
     const entries = [];
