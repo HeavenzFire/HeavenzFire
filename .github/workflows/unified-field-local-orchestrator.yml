@@ -29,6 +29,9 @@ on:
       - '.github/workflows/unified-field-local-orchestrator.yml'
 permissions:
   contents: read
+concurrency:
+  group: heavenzfire-local-orchestrator-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   node-tests:
     runs-on: ubuntu-latest
