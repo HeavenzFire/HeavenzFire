@@ -22,6 +22,6 @@
     "inference": "+1 GPT",
     "capital": "zero"
   },
-  "signoffPackSha256": "79f03aa0425781e42de20084d52fd3c880027bea81ead5ad6ccc9b9b742da360",
-  "amendmentSha256": "faccd1585af9695914791cd2a17b201d0642df7a165c26f48a29f3a97d921a7d"
+  "signoffPackSha256": "ee924eadc9d1718b4e1c4076cd43964adbbea39c2e3b95d3eae55ef1459b6530",
+  "amendmentSha256": "effc16bb41fc0a94359e573db0c207e62176b95f0f93d14e5b5942814b2accf8"
 }
