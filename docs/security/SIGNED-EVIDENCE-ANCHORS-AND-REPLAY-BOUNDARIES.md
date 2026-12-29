@@ -119,3 +119,12 @@ cross-process and Windows/NTFS crash tests, authority restore drills, and distri
 multi-host replay remain outstanding. The Node/Python bridge uses synchronous child
 process execution and should be benchmarked and supervised before high-throughput
 production use. No production readiness claim is made from unit tests alone.
+
+
+The Python storage layer also resolves the configured authority database path and
+rejects paths inside the repository (including symlink-resolved paths). On POSIX,
+the database file is chmod-restricted to owner read/write (0600), and newly created
+parent directories request owner-only permissions (0700). Windows requires an
+explicit restrictive NTFS ACL and an ACL audit; POSIX mode bits are not treated as
+a Windows security control. The Node adapter additionally rejects repository-local
+paths before starting the bridge.
