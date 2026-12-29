@@ -43,25 +43,44 @@ function validateRepositoryInventory(snapshot, registry) {
         errors.push('repository ' + item.repository + ' has no explicit provenance/license/test review state');
         continue;
       }
+      const validTimestamp = typeof review.reviewedAt === 'string' &&
+        Number.isFinite(Date.parse(review.reviewedAt));
+      const validImmutableEvidence = entries => Array.isArray(entries) && entries.length > 0 &&
+        entries.every(entry => entry && typeof entry === 'object' && !Array.isArray(entry) &&
+          typeof entry.ref === 'string' && entry.ref.trim() &&
+          typeof entry.commitSha === 'string' && /^[a-f0-9]{40}$/i.test(entry.commitSha) &&
+          typeof entry.note === 'string' && entry.note.trim());
       if (!allowedProvenance.has(review.provenanceStatus) ||
           !Array.isArray(review.provenanceEvidence)) {
         errors.push('repository ' + item.repository + ' has invalid provenance review state');
-      } else if (review.provenanceStatus === 'reviewed' &&
-          (review.provenanceEvidence.length === 0 || typeof review.reviewedAt !== 'string' || !review.reviewedAt)) {
-        errors.push('reviewed provenance for ' + item.repository + ' requires evidence and reviewedAt');
+      } else if (review.provenanceStatus === 'not_reviewed') {
+        if (review.provenanceEvidence.length !== 0 || review.reviewedAt !== null) {
+          errors.push('unreviewed provenance for ' + item.repository + ' must not claim evidence or reviewedAt');
+        }
+      } else if (!validImmutableEvidence(review.provenanceEvidence) || !validTimestamp) {
+        errors.push('reviewed or blocked provenance for ' + item.repository + ' requires immutable evidence and reviewedAt');
       }
       if (!allowedLicense.has(review.licenseStatus) ||
           !Array.isArray(review.licenseEvidence)) {
         errors.push('repository ' + item.repository + ' has invalid license review state');
-      } else if (review.licenseStatus === 'reviewed' &&
-          (review.licenseEvidence.length === 0 || typeof review.reviewedAt !== 'string' || !review.reviewedAt)) {
-        errors.push('reviewed license for ' + item.repository + ' requires evidence and reviewedAt');
+      } else if (review.licenseStatus === 'not_reviewed') {
+        if (review.licenseEvidence.length !== 0 || review.reviewedAt !== null) {
+          errors.push('unreviewed license for ' + item.repository + ' must not claim evidence or reviewedAt');
+        }
+      } else if (!validImmutableEvidence(review.licenseEvidence) || !validTimestamp) {
+        errors.push('reviewed or blocked license for ' + item.repository + ' requires immutable evidence and reviewedAt');
       }
       if (!allowedTests.has(review.testStatus) || !Array.isArray(review.testEvidence)) {
         errors.push('repository ' + item.repository + ' has invalid test review state');
-      } else if (['passed', 'failed'].includes(review.testStatus) &&
-          (review.testEvidence.length === 0 || typeof review.reviewedAt !== 'string' || !review.reviewedAt)) {
-        errors.push('executed tests for ' + item.repository + ' require evidence and reviewedAt');
+      } else if (review.testStatus === 'not_run') {
+        if (review.testEvidence.length !== 0 || review.reviewedAt !== null) {
+          errors.push('not-run tests for ' + item.repository + ' must not claim evidence or reviewedAt');
+        }
+      } else if (!validImmutableEvidence(review.testEvidence) || !validTimestamp ||
+          !review.testEvidence.every(entry =>
+            typeof entry.command === 'string' && entry.command.trim() &&
+            typeof entry.result === 'string' && entry.result.trim())) {
+        errors.push('executed tests for ' + item.repository + ' require immutable commit-bound evidence, command, result, and reviewedAt');
       }
     }
     if (snapshot.pagination.uniqueRepositoryCount !== repositories.length) {
