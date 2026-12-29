@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "repository": "HeavenzFire/runner-control",
+  "runner": {
+    "labels": ["self-hosted", "zdh", "windows"],
+    "max_registered_runners": 1,
+    "workspace_root": "C:\\HeavenzFireRunner",
+    "service_account": "dedicated_non_admin"
+  },
+  "admission": {
+    "hardware_memory_mb": 8192,
+    "minimum_free_memory_mb": 2048,
+    "max_concurrent_inferences": 1,
+    "queue_enabled": false,
+    "loaded_models_max": 1,
+    "require_ollama_health": true
+  },
+  "execution": {
+    "allowed_branch": "feat/owned-floor-contracts",
+    "workflow_dispatch_only": true,
+    "require_owner_approval_for_deploy": true,
+    "execute_checked_in_scripts_only": true,
+    "arbitrary_shell_dispatch": false
+  },
+  "evidence": {
+    "receipt_schema": "contracts/inference-receipt.schema.json",
+    "require_external_supabase_readback": true,
+    "sync_each_receipt_to_github": true,
+    "retain_raw_prompts": false,
+    "retain_raw_outputs": false
+  },
+  "revocation": {
+    "runner_registration_token_revocable": true,
+    "cloudflare_dispatch_credential_revocable": true,
+    "zdh_tunnel_credential_revocable": true,
+    "supabase_service_role_credential_revocable": true,
+    "record_revocation_in_private_repo": true
+  },
+  "prohibitions": {
+    "spend": false,
+    "copilot": false,
+    "external_contact": false,
+    "public_posting": false,
+    "delete": false,
+    "force_push": false,
+    "main_merge_without_explicit_owner_word_per_pr": false,
+    "quota_meter_evasion": false
+  }
+}
