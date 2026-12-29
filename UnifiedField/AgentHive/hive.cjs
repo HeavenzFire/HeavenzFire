@@ -277,4 +277,4 @@ function createAgentHive(options = {}) {
   return Object.freeze({ run });
 }
 
-module.exports = { canonicalGoal, stableRunId, makeRolePrompt, createAgentHive };
+module.exports = { ROLES, canonicalGoal, stableRunId, makeRolePrompt, createAgentHive };
