@@ -27,7 +27,7 @@ From PowerShell at the repository root:
 .\services\canopy-supervisor\install-canopy-task.ps1
 ```
 
-The existing task template runs at user logon and performs periodic recovery checks with a limited interactive principal. Remove it with `remove-canopy-task.ps1`. The default namespace preserves the existing LocalAppData state paths. Set `$env:HF_CANOPY_NAMESPACE='staging'` before launching or installing to isolate another state namespace.
+The existing task template runs at user logon and performs periodic recovery checks with a limited interactive principal. Remove it with `remove-canopy-task.ps1`. The default namespace preserves the existing LocalAppData state paths. Pass `-Namespace staging` to both scripts to isolate another state namespace; the installer persists that choice in the scheduled task action.
 
 ## Health and verification
 
