@@ -8,7 +8,7 @@ const path = require('node:path');
 const { createDurableDotState } = require('./durable-dot-state.cjs');
 
 const WORKER_PATH = path.join(__dirname, 'forked-worker.cjs');
-const WORKER_EXEC_ARGV = Object.freeze(['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']);
+const WORKER_EXEC_ARGV = Object.freeze(['--max-old-space-size=8', '--max-semi-space-size=1', '--no-opt', '--jitless', '--v8-pool-size=1']);
 
 function percentile(values, fraction) {
   if (!values.length) return null;
