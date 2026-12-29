@@ -1,218 +1,154 @@
+'use strict';
+
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const crypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
-const { appendMany, verifyLedger } = require('./execution-ledger.cjs');
+const { createOrchestrator } = require('../../UnifiedField/LocalOrchestrator/orchestrator.cjs');
 
-const out = process.argv[2] || './artifacts/launch-10k';
-fs.mkdirSync(out, { recursive: true });
-const started = performance.now();
-const registry = new Set();
-const chain = [];
-const waveSizes = [500, 500, 1000, 2000, 4000, 2000];
-const shardSizes = [25, 25, 50, 100, 200, 100];
-const voters = [
-  { id: 'voter-alpha', weight: 0.34 },
-  { id: 'voter-beta', weight: 0.34 },
-  { id: 'voter-gamma', weight: 0.32 }
-];
-const threshold = 0.67;
-let processed = 0, tasks = 0, votes = 0, consensusPass = 0, errors = 0;
-let previous = '0'.repeat(64);
-const waveStats = [];
-const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
-
-async function requestJson(url, options = {}, timeoutMs = 2500) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
+function readOption(flag, envName, fallback) {
+  const index = process.argv.indexOf(flag);
+  const raw = index >= 0 ? process.argv[index + 1] : process.env[envName];
+  if (index >= 0 && (raw === undefined || raw.startsWith('--'))) throw new Error('missing_value:' + flag);
+  const value = raw === undefined ? fallback : Number(raw);
+  if (!Number.isFinite(value)) throw new Error('invalid_number:' + flag);
+  return value;
 }
 
-async function runNamedBrainInference() {
-  let host = (process.env.OLLAMA_HOST || '').trim().replace(/\/$/, '');
-  if (host && !/^https?:\/\//i.test(host)) host = `http://${host}`;
-  const model = (process.env.OLLAMA_MODEL || '').trim();
-  const configuredSample = Number.parseInt(process.env.OLLAMA_SAMPLE_COUNT || '10', 10);
-  const sampleCount = Number.isFinite(configuredSample) ? Math.max(1, Math.min(1000, configuredSample)) : 10;
-  const stats = {
-    provider: 'ollama', hostConfigured: Boolean(host), model: model || null,
-    status: 'unavailable', sampleRequested: sampleCount, sampleAttempted: 0,
-    inferenceSuccesses: 0, inferenceFailures: 0, latencyMsTotal: 0,
-    latencyMsAverage: 0, probe: 'not-run', error: null, ledgerEvents: []
-  };
-  if (!host || !model) {
-    stats.error = !host ? 'OLLAMA_HOST is not configured' : 'OLLAMA_MODEL is not configured';
-    return stats;
+function outputPath() {
+  const index = process.argv.indexOf('--out');
+  if (index >= 0) {
+    if (!process.argv[index + 1] || process.argv[index + 1].startsWith('--')) throw new Error('missing_value:--out');
+    return path.resolve(process.argv[index + 1]);
   }
-  try {
-    const tags = await requestJson(`${host}/api/tags`, {}, 2500);
-    const models = Array.isArray(tags.models) ? tags.models : [];
-    const found = models.some(item => item && (item.name === model || item.model === model));
-    if (!found) {
-      stats.probe = 'passed-model-not-listed';
-      stats.error = `Configured model ${model} is not present in /api/tags`;
-      return stats;
-    }
-    stats.probe = 'available';
-  } catch (error) {
-    stats.probe = 'failed';
-    stats.error = String(error && error.message || error);
-    return stats;
-  }
+  return path.resolve(process.env.HF_DOT_OUTPUT_DIR ||
+    path.join('artifacts', 'launch-10k', new Date().toISOString().replace(/[:.]/g, '-') + '-' + process.pid));
+}
 
-  const sampled = [];
-  for (let i = 0; i < sampleCount && i < processed; i++) {
-    const index = Math.floor(i * processed / Math.min(sampleCount, processed));
-    sampled.push(`dot-${String(index + 1).padStart(5, '0')}`);
+function sha256(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function verifyWorkerReceipt(receipt) {
+  const { signature, publicKey, ...body } = receipt;
+  if (typeof signature !== 'string' || typeof publicKey !== 'string') return false;
+  try {
+    return crypto.verify(null, Buffer.from(JSON.stringify(body)),
+      crypto.createPublicKey({ key: Buffer.from(publicKey, 'base64'), type: 'spki', format: 'der' }),
+      Buffer.from(signature, 'base64'));
+  } catch {
+    return false;
   }
-  stats.sampleRequested = sampled.length;
-  for (const dotId of sampled) {
-    stats.sampleAttempted++;
-    const t0 = performance.now();
-    try {
-      const result = await requestJson(`${host}/api/generate`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          model, stream: false,
-          prompt: `You are the named-brain inference worker for HeavenzFire. Process ${dotId}. Return a concise JSON object with dot_id and decision. Do not claim external actions.`
-        })
-      }, 30000);
-      if (typeof result.response !== 'string' || !result.response.trim()) throw new Error('Ollama returned an empty response');
-      stats.inferenceSuccesses++;
-      const inferenceId = `ollama-${dotId}`;
-      stats.ledgerEvents.push({ type: 'inference', inferenceId, outcome: 'success', provider: 'ollama', model });
-      stats.ledgerEvents.push({ type: 'assignment', inferenceId, dotId });
-    } catch (error) {
-      stats.inferenceFailures++;
-      const inferenceId = `ollama-${dotId}`;
-      stats.ledgerEvents.push({ type: 'inference', inferenceId, outcome: 'failure', provider: 'ollama', model });
-      stats.error = String(error && error.message || error);
-    } finally {
-      stats.latencyMsTotal += performance.now() - t0;
-    }
-  }
-  stats.latencyMsTotal = Number(stats.latencyMsTotal.toFixed(3));
-  stats.latencyMsAverage = stats.sampleAttempted ? Number((stats.latencyMsTotal / stats.sampleAttempted).toFixed(3)) : 0;
-  stats.status = stats.inferenceSuccesses === stats.sampleRequested ? 'available' :
-    stats.inferenceSuccesses > 0 ? 'partial' : 'unavailable';
-  return stats;
 }
 
 async function main() {
-  for (let w = 0; w < waveSizes.length; w++) {
-    const waveStart = performance.now();
-    let waveProcessed = 0, wavePass = 0;
-    for (let shard = 0; shard < 20; shard++) {
-      for (let slot = 0; slot < shardSizes[w]; slot++) {
-        const id = `dot-${String(processed + 1).padStart(5, '0')}`;
-        if (registry.has(id)) { errors++; continue; }
-        registry.add(id);
-        const ballot = voters.map(v => ({
-          voter: v.id, weight: v.weight,
-          tieHash: sha256(`${id}|${w + 1}|${shard}|${v.id}`)
-        })).sort((a, b) => (b.weight - a.weight) || a.tieHash.localeCompare(b.tieHash));
-        const yesVoters = new Set(ballot.slice(0, 2).map(v => v.voter));
-        const recordedVotes = ballot.map(v => ({
-          voter: v.voter, weight: v.weight, tieHash: v.tieHash,
-          vote: yesVoters.has(v.voter) ? 'yes' : 'no'
-        }));
-        const yesWeight = recordedVotes.filter(v => v.vote === 'yes').reduce((s, v) => s + v.weight, 0);
-        const passed = yesWeight >= threshold;
-        if (!passed) errors++;
-        const body = {
-          id, wave: w + 1, shard, votes: recordedVotes,
-          quorumRule: 'top-two-by-weight-then-smallest-sha256-tie-break',
-          yesWeight: Number(yesWeight.toFixed(2)), threshold,
-          consensus: passed ? 'pass' : 'reject', previousHash: previous
-        };
-        const digest = sha256(JSON.stringify(body));
-        chain.push({ ...body, hash: digest });
-        previous = digest;
-        processed++; waveProcessed++; tasks++; votes += recordedVotes.length;
-        if (passed) { consensusPass++; wavePass++; }
-      }
-    }
-    waveStats.push({
-      wave: w + 1, shards: 20, dots: waveProcessed, consensusPass: wavePass,
-      consensusReject: waveProcessed - wavePass,
-      consensusPassRatePercent: Number((wavePass / waveProcessed * 100).toFixed(2)),
-      durationMs: Number((performance.now() - waveStart).toFixed(3))
-    });
-  }
+  const workers = readOption('--workers', 'HF_ORCHESTRATOR_SCALE_WORKERS', 256);
+  const dotCount = readOption('--dots', 'HF_ORCHESTRATOR_SCALE_DOTS', 10000);
+  const injectKills = readOption('--inject-kills', 'HF_ORCHESTRATOR_SCALE_KILLS', 64);
+  const delayMs = readOption('--delay-ms', 'HF_ORCHESTRATOR_SCALE_DELAY_MS', 30);
+  const heartbeatMs = readOption('--heartbeat-ms', 'HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS', 100);
+  const leaseMs = readOption('--lease-ms', 'HF_ORCHESTRATOR_SCALE_LEASE_MS', 3000);
+  if (!Number.isInteger(workers) || workers < 1 || workers > 256) throw new Error('scale_workers_must_be_integer_1_to_256');
+  if (!Number.isInteger(dotCount) || dotCount < 1 || dotCount > 100000) throw new Error('scale_dots_must_be_integer_1_to_100000');
+  if (!Number.isInteger(injectKills) || injectKills < 0 || injectKills > dotCount) throw new Error('scale_kills_out_of_range');
+  if (!Number.isFinite(delayMs) || delayMs < 0 || delayMs > 2000) throw new Error('scale_delay_out_of_range');
+  if (!Number.isInteger(heartbeatMs) || heartbeatMs < 25 || heartbeatMs > 20000) throw new Error('scale_heartbeat_out_of_range');
+  if (!Number.isInteger(leaseMs) || leaseMs < 250 || leaseMs > 60000) throw new Error('scale_lease_out_of_range');
 
-  // Logical execution always completes independently of the optional model provider.
-  const inference = await runNamedBrainInference();
-  const ledgerEvents = [...registry].map(dotId => ({ type: 'dot', dotId })).concat(inference.ledgerEvents);
-  const ledgerAppend = appendMany(`${out}/execution-ledger.jsonl`, ledgerEvents);
-  const executionLedger = verifyLedger(`${out}/execution-ledger.jsonl`);
-  const { ledgerEvents: omittedLedgerEvents, ...inferenceReceipt } = inference;
-  const durationMs = Number((performance.now() - started).toFixed(3));
-  fs.writeFileSync(`${out}/dots-chain.jsonl`, chain.map(x => JSON.stringify(x)).join('\n') + '\n');
-  fs.writeFileSync(`${out}/dots-instance-registry.jsonl`, [...registry].join('\n') + '\n');
-  const chainVerified = chain.length === 10000 && chain.every((x, i) =>
-    x.previousHash === (i ? chain[i - 1].hash : '0'.repeat(64)) &&
-    x.hash === sha256(JSON.stringify((({ hash, ...rest }) => rest)(x)))
-  );
-  const registryVerified = registry.size === 10000;
-  const receipt = {
-    schema: 'heavenzfire.dots.logical-execution-receipt.v3',
-    execution: 'actual-local-logical-dot-run-with-optional-ollama-named-brain',
-    generatedAt: new Date().toISOString(),
-    runtime: { node: process.version, platform: process.platform, arch: process.arch },
-    plan: {
-      waves: 6, shardsPerWave: 20, waveDots: waveSizes, shardDots: shardSizes,
-      totalDots: 10000, consensusThreshold: threshold,
-      quorumRule: 'select two highest-weight voters; equal weights break by ascending SHA-256 hash; selected votes yes',
-      voters,
-      inference: { provider: 'ollama', sampleCount: inference.sampleRequested, sampleCountEnv: 'OLLAMA_SAMPLE_COUNT (default 10, max 1000)' }
-    },
-    results: {
-      dotsProcessed: processed, uniqueRegistryInstances: registry.size,
-      tasksExecuted: tasks, votesCast: votes, consensusPassed: consensusPass,
-      consensusRejected: processed - consensusPass,
-      consensusPassRatePercent: Number((consensusPass / processed * 100).toFixed(2)),
-      consensusYesWeightPerDot: 0.68, errors, durationMs,
-      throughputDotsPerSecond: Number((processed / (durationMs / 1000)).toFixed(2)),
-      modelInferenceCount: inference.inferenceSuccesses,
-      modelInferenceFailures: inference.inferenceFailures,
-      modelInferenceAttempts: inference.sampleAttempted,
-      gptInferenceTurns: 1,
-      deterministicOperationsAreModelInference: false
-    },
-    inference: inferenceReceipt,
-    executionLedger: { ...executionLedger, appendedThisRun: ledgerAppend.appended, verified: executionLedger.valid },
-    waves: waveStats,
-    hashChain: { entries: chain.length, genesis: '0'.repeat(64), head: previous, algorithm: 'SHA-256', verified: chainVerified },
-    registry: { kind: 'unique-instance registry persisted as JSONL', entries: registry.size, verified: registryVerified }
-  };
-  fs.writeFileSync(`${out}/receipt.json`, JSON.stringify(receipt, null, 2) + '\n');
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
-  const payload = fs.readFileSync(`${out}/receipt.json`);
-  const signature = crypto.sign(null, payload, privateKey);
-  fs.writeFileSync(`${out}/receipt.sig`, signature.toString('base64') + '\n');
-  fs.writeFileSync(`${out}/receipt-public-key.pem`, publicKey.export({ type: 'spki', format: 'pem' }));
-  const artifactHash = sha256(payload);
-  const signatureVerified = crypto.verify(null, payload, publicKey, signature);
-  const shaVerified = sha256(fs.readFileSync(`${out}/receipt.json`)) === artifactHash;
-  const verification = {
-    artifact: 'receipt.json', sha256: artifactHash,
-    ed25519SignatureVerified: signatureVerified, sha256Verified: shaVerified,
-    hashChainVerified: chainVerified, registryVerified
-  };
-  fs.writeFileSync(`${out}/receipt-verification.json`, JSON.stringify(verification, null, 2) + '\n');
-  console.log(JSON.stringify({ receipt, verification }, null, 2));
-  if (processed !== 10000 || tasks !== 10000 || votes !== 30000 || consensusPass !== 10000 || errors !== 0 ||
-      !chainVerified || !registryVerified || !signatureVerified || !shaVerified ||
-      executionLedger.dotsProcessed !== 10000 || executionLedger.inferenceAttempts !== inference.sampleAttempted ||
-      executionLedger.inferenceSuccesses !== inference.inferenceSuccesses ||
-      executionLedger.inferenceFailures !== inference.inferenceFailures ||
-      inference.inferenceSuccesses + inference.inferenceFailures !== inference.sampleAttempted) process.exitCode = 1;
+  const out = outputPath();
+  fs.mkdirSync(out, { recursive: true });
+  const dataDir = path.join(out, 'orchestrator-state');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const app = createOrchestrator({
+    provider: 'llama-cpp',
+    host: '127.0.0.1',
+    port: 18797,
+    maxMemoryMb: 4096,
+    scaleMaxWorkers: workers,
+    ledgerPath: path.join(dataDir, 'tasks.jsonl'),
+    workerLeaseLogPath: path.join(dataDir, 'worker-leases.jsonl'),
+    admissionJournalPath: path.join(dataDir, 'admission.jsonl')
+  });
+
+  const started = performance.now();
+  try {
+    const dots = Array.from({ length: dotCount }, (_, index) => ({
+      id: 'dot-' + String(index + 1).padStart(5, '0'),
+      value: index,
+      delayMs
+    }));
+    const result = await app.runScaleDots({
+      dots, workers, injectKills, heartbeatMs, leaseMs, maxAttempts: 4
+    });
+    const durationMs = Number((performance.now() - started).toFixed(3));
+    const { receipts, ...poolMetrics } = result;
+    const receipt = {
+      schema: 'heavenzfire.forked-dot-entrypoint-receipt.v1',
+      entrypoint: 'tools/swarm/launch-10k.cjs',
+      integratedPool: 'UnifiedField/LocalOrchestrator/forked-dot-pool.cjs',
+      executionKind: 'forked-os-process-dots-no-model-inference',
+      generatedAt: new Date().toISOString(),
+      runtime: { node: process.version, platform: process.platform, arch: process.arch, cpuCount: os.cpus().length },
+      invocation: {
+        argv: process.argv,
+        workers, dots: dotCount, injectKills, delayMs, heartbeatMs, leaseMs,
+        environment: {
+          HF_ORCHESTRATOR_SCALE_WORKERS: process.env.HF_ORCHESTRATOR_SCALE_WORKERS || null,
+          HF_ORCHESTRATOR_SCALE_DOTS: process.env.HF_ORCHESTRATOR_SCALE_DOTS || null,
+          HF_ORCHESTRATOR_SCALE_KILLS: process.env.HF_ORCHESTRATOR_SCALE_KILLS || null,
+          HF_ORCHESTRATOR_SCALE_DELAY_MS: process.env.HF_ORCHESTRATOR_SCALE_DELAY_MS || null,
+          HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS: process.env.HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS || null,
+          HF_ORCHESTRATOR_SCALE_LEASE_MS: process.env.HF_ORCHESTRATOR_SCALE_LEASE_MS || null
+        }
+      },
+      metrics: {
+        ...poolMetrics,
+        entrypointElapsedMs: durationMs,
+        receiptCount: receipts.length,
+        exactlyOnce: result.completed === dotCount && result.uniqueReceipts === dotCount && result.verifiedReceipts === dotCount,
+        processCountObserved: result.distinctPids,
+        workerPeakObserved: result.peakLiveWorkers
+      },
+      inference: { modelInference: false, reason: 'Synthetic deterministic Dot jobs; no model provider or external dispatch is invoked.' }
+    };
+
+    const payload = Buffer.from(JSON.stringify(receipt, null, 2) + '\n');
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+    const signature = crypto.sign(null, payload, privateKey);
+    const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const summarySignatureVerified = crypto.verify(null, payload, publicKey, signature);
+    const workerReceiptsVerified = receipts.length === dotCount && receipts.every(verifyWorkerReceipt);
+    const verification = {
+      schema: 'heavenzfire.forked-dot-proof-verification.v1',
+      receiptSha256: sha256(payload),
+      summarySignatureAlgorithm: 'Ed25519',
+      summarySignatureVerified,
+      workerReceiptsVerified,
+      workerReceiptCount: receipts.length,
+      verifiedWorkerReceiptCount: receipts.filter(verifyWorkerReceipt).length,
+      publicKeySha256: sha256(Buffer.from(publicKeyPem)),
+      verifiedAt: new Date().toISOString()
+    };
+
+    fs.writeFileSync(path.join(out, 'receipt.json'), payload);
+    fs.writeFileSync(path.join(out, 'receipt.sig'), signature.toString('base64') + '\n');
+    fs.writeFileSync(path.join(out, 'receipt-public-key.pem'), publicKeyPem);
+    fs.writeFileSync(path.join(out, 'worker-receipts.jsonl'), receipts.map(item => JSON.stringify(item)).join('\n') + '\n');
+    fs.writeFileSync(path.join(out, 'metrics.json'), JSON.stringify(receipt.metrics, null, 2) + '\n');
+    fs.writeFileSync(path.join(out, 'receipt-verification.json'), JSON.stringify(verification, null, 2) + '\n');
+
+    process.stdout.write(JSON.stringify({ out, receipt, verification }, null, 2) + '\n');
+    if (!summarySignatureVerified || !workerReceiptsVerified ||
+        result.completed !== dotCount || result.uniqueReceipts !== dotCount ||
+        result.verifiedReceipts !== dotCount || result.errors !== 0 ||
+        result.distinctPids < workers || result.peakLiveWorkers < workers) process.exitCode = 2;
+  } finally {
+    if (app.server && app.server.listening) await new Promise(resolve => app.server.close(resolve));
+  }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().catch(error => {
+  process.stderr.write(String(error.stack || error) + '\n');
+  process.exitCode = 1;
+});
