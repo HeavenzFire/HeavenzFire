@@ -1,0 +1,32 @@
+name: Owned floor contracts
+
+on:
+  push:
+    branches:
+      - feat/owned-floor-runtime-sync-20261228
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020
+        with:
+          node-version: '20'
+      - name: Validate syntax
+        run: |
+          node --check UnifiedField/CloudflareEdge/owned-dispatch-worker.mjs
+          node --check tools/owned-floor/supabase-ledger-sync.mjs
+          node --check tools/owned-floor/prepare-ledger-evidence.mjs
+      - name: Run isolated edge and ledger contract tests
+        run: |
+          node --test UnifiedField/CloudflareEdge/owned-dispatch-worker.test.mjs UnifiedField/CloudflareEdge/edge-contract.test.cjs tools/owned-floor/supabase-ledger-sync.test.mjs tools/owned-floor/prepare-ledger-evidence.test.mjs supabase/schema-contract.test.cjs
