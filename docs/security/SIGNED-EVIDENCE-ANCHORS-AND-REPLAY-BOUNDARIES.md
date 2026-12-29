@@ -165,3 +165,15 @@ anchor tests, 7 authority integration tests, 11 Ed25519 approval broker tests, a
 inventory count only; it is not a passing-test count. Acceptance requires a completed
 workflow against the exact branch commit, all required jobs green, and independent
 review of the authority and recovery design.
+
+
+## Ledger rollback-floor correction
+
+The checkpoint authority's sequence field is the ledger sequence of the latest accepted
+signed anchor, not an independent count of anchors. It advances strictly monotonically;
+gaps are valid because many ledger events may occur between signed anchors. The Node
+verification wrapper derives its minimum accepted ledger sequence as the trusted
+sequence plus one, while also requiring the current trusted anchor hash as predecessor.
+This blocks both replay of an old anchor and acceptance of a newly signed anchor that
+points to an older ledger position. The earlier description of this value as a separate
+anchor counter is superseded by this correction.
