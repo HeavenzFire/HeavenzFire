@@ -752,6 +752,63 @@ test('pinned HTTPS dispatch settles when a complete response closes without end'
 });
 
 
+test('pinned HTTPS dispatch rejects invalid Content-Length at headers before consuming bytes', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const contentLength of ['5, 5', '+5', '05', '5 ', '-1', '9007199254740992']) {
+    let requestDestroyed=false, responseDestroyed=false;
+    let response;
+    const httpsClient={request(options,callback) {
+      const request=new EventEmitter();
+      request.setTimeout=()=>{};
+      request.write=()=>{};
+      request.destroy=()=>{requestDestroyed=true;};
+      request.end=()=>queueMicrotask(()=>{
+        response=new EventEmitter();
+        response.statusCode=200;
+        response.headers={'content-length':contentLength};
+        response.complete=false;
+        response.destroy=()=>{responseDestroyed=true;};
+        callback(response);
+      });
+      return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+    assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID',statusCode:200},contentLength);
+    assert.equal(response.listenerCount('data'),0,contentLength);
+    assert.equal(responseDestroyed,true,contentLength);
+    assert.equal(requestDestroyed,true,contentLength);
+  }
+});
+
+test('pinned HTTPS dispatch rejects an oversized declared body at headers', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false, responseDestroyed=false, response;
+  const httpsClient={request(options,callback) {
+    const request=new EventEmitter();
+    request.setTimeout=()=>{};
+    request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>queueMicrotask(()=>{
+      response=new EventEmitter();
+      response.statusCode=200;
+      response.headers={'content-length':'5'};
+      response.complete=false;
+      response.destroy=()=>{responseDestroyed=true;};
+      callback(response);
+    });
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient,maxResponseBytes:4});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_TOO_LARGE',statusCode:200});
+  assert.equal(response.listenerCount('data'),0);
+  assert.equal(responseDestroyed,true);
+  assert.equal(requestDestroyed,true);
+});
+
 test('pinned HTTPS dispatch rejects protocol upgrades and destroys the detached socket', async () => {
   const { EventEmitter } = require('node:events');
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
