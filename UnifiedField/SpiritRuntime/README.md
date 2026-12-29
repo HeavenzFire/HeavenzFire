@@ -44,3 +44,17 @@ The durable-storage suite runs SIGKILL crash recovery at four fault points, conc
 - `approval-cli.cjs` supports `request`, `approve`, `deny`, `expire`, `status`, and `audit`. Configure `HF_APPROVAL_STORE`, `HF_PRINCIPAL_STORE`, `HF_KEY_FILE`, and `HF_KEY_PASSPHRASE`. The passphrase is read from the environment, never a command-line argument.
 - Run the A-D gates with `node --test UnifiedField/SpiritRuntime/slices-a-d.test.cjs`. The worker benchmark uses actual local child processes and the shared WAL; it is explicitly a single-host proxy, not proof of distributed 10k-agent production capacity.
 - Software key encryption does not equal HSM custody. Validate Windows ACLs separately; POSIX file mode 0600 is tested on Unix-like runners.
+
+
+## Signed key lifecycle and emergency revocation
+
+`key-lifecycle.cjs` adds a WAL-backed Ed25519 key lifecycle with explicit ACTIVE, ROTATING, RETIRED and REVOKED states. A pinned authority public key verifies every lifecycle event; each event includes a monotonic sequence, previous-event hash, canonical event hash and Ed25519 signature. Replay fails closed on signature, sequence, hash-chain or state-transition tampering.
+
+- Enroll an ACTIVE key, then schedule a future rotation. The staged replacement remains non-verifying until activation.
+- At activation, the old and new keys both verify during the configured overlap window. `retireDue` records retirement; the old key is rejected as soon as its overlap expires, even if the retirement sweep has not yet run.
+- `emergencyRevoke` commits a signed revocation event synchronously. Verifiers refresh from the shared local WAL before accepting a signature, so another local registry instance observes the revocation without waiting for a background poll.
+- Rotation and revocation event hashes are also appended to the existing immutable signed audit ledger when an `auditLedger` adapter is supplied. The audit stream stores only the event digest and lifecycle metadata, not public-key payloads or private material.
+- Private-key custody delegates to the existing scrypt + AES-256-GCM envelope helpers. The manager never persists private keys; keep encrypted custody files outside the repository and supply passphrases through a protected runtime channel.
+- The manager is a single-host shared-WAL integration. It does not claim cross-host revocation propagation or HSM-grade custody.
+
+Run the dedicated gate with `node --test UnifiedField/SpiritRuntime/key-lifecycle.test.cjs`. The hosted key-rotation workflow also runs Native Core, Consensus and Spirit Runtime regression suites plus a slice-scoped secret-pattern scan.
