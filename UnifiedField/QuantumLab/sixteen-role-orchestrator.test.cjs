@@ -786,6 +786,7 @@ test('actual local provider adapter preserves the provider-issued response ID fo
 
 test('actual provider receipts count only real local responses and retain provider request IDs', async () => {
   const originalFetch = global.fetch;
+  fs.mkdirSync(path.join(__dirname, 'reports'), { recursive: true });
   const root = fs.mkdtempSync(path.join(__dirname, 'reports', 'actual-provider-receipt-'));
   let sequence = 0;
   global.fetch = async () => new Response(JSON.stringify({
