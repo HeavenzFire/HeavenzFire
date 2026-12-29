@@ -4,7 +4,7 @@ on:
     branches:
       - hardbake/local-orchestrator-dots
     paths:
-      - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/LocalOrchestrator/**'\n      - 'tools/swarm/**'
       - '.github/workflows/orchestrator-forked-scale.yml'
 permissions:
   contents: read
@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run LocalOrchestrator regression and forked-scale entrypoint tests
-        run: node --test UnifiedField/LocalOrchestrator/*.test.cjs
+        run: node --test UnifiedField/LocalOrchestrator/*.test.cjs tools/swarm/*.test.cjs
