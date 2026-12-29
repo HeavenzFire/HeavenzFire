@@ -20,6 +20,8 @@ test('forked pool recovers killed OS workers and signs one terminal receipt per 
   assert.equal(result.spawnWaveIntervalMs, 50);
   assert.equal(result.startupTimeoutMs, 120000);
   assert.equal(result.rssGuardBytes, Math.floor(3.5 * 1024 * 1024 * 1024));
+  assert.deepEqual(result.workerExecArgv, ['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']);
+  assert.ok(result.peakWorkerPssBytes > 0);
   assert.ok(result.startupDurationMs > 0);
   assert.ok(result.startupReadyWorkers >= 32);
   assert.ok(result.spawnWaveCount >= 2);
