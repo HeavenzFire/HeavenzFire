@@ -13,8 +13,8 @@ permissions:
 
 jobs:
   execute-sixteen-role-dag:
-    if: ${{ github.event.repository.private == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
-    runs-on: [self-hosted, Windows, X64, zdh, heavenzfire]
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 90
     steps:
       - name: Check out exact triggering commit without persisted credentials
@@ -31,7 +31,7 @@ jobs:
       - name: Wait for safe RAM headroom (manual Chrome relief only)
         shell: pwsh
         run: |
-          $minimumFreeMb = 1536
+          $minimumFreeMb = 2048
           $deadline = (Get-Date).AddMinutes(20)
           do {
             $os = Get-CimInstance Win32_OperatingSystem
@@ -73,7 +73,7 @@ jobs:
         env:
           HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
           HF_UNIFIED_FIELD_MAX_PARALLEL: '1'
-          HF_UNIFIED_FIELD_MAX_TOKENS: '512'
+          HF_UNIFIED_FIELD_MAX_TOKENS: '256'
           HF_UNIFIED_FIELD_TIMEOUT_MS: '120000'
         run: |
           $ErrorActionPreference = 'Stop'
