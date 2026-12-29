@@ -19,7 +19,7 @@ jobs:
   infer:
     # Private repository only. Pushes on the exact trusted branch and manual dispatches by the authorized actor are accepted.
     # No pull_request trigger exists; public repositories and fork PRs cannot execute on ZDH.
-    if: ${{ github.event.repository.private == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.actor == 'HeavenzFire')) }}
+    if: ${{ github.event.repository.private == true && github.actor == 'HeavenzFire' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 30
     steps:
