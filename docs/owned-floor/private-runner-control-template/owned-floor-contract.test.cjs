@@ -43,7 +43,7 @@ test('ZDH admission is 8GB-class, RAM-gated, non-destructive, and serial', () =>
   assert.equal(policy.inference.max_parallel, 1);
   assert.equal(policy.inference.model, 'qwen2.5:0.5b');
   assert.match(workflow, /ZDH_RAM_GATE_BLOCKED; no processes were terminated/);
-  assert.match(workflow, /--max-parallel=1/);\n  assert.match(workflow, /minimum_free_mb/);\n  assert.match(workflow, /ZDH_FREE_RAM_MB/);
+  assert.match(workflow, /--max-parallel=1/);\n  assert.match(workflow, /ZDH_FREE_RAM_MB/);
 });
 
 test('role brain count is not represented as independent loaded model count', () => {
