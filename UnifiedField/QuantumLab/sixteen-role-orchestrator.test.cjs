@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
 
 
@@ -749,4 +749,36 @@ test('all-role execution emits per-worker simulated receipts without inflating a
   assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'injected-simulation'));
   assert.ok(result.inferenceReceipts.every(receipt => /^[a-f0-9]{64}$/.test(receipt.responseSha256)));
   assert.equal(Object.values(result.inferenceCounts.byWorker).reduce((sum, count) => sum + count, 0), 0);
+});
+
+
+test('actual local provider adapter preserves the provider-issued response ID for receipts', async () => {
+  const originalFetch = global.fetch;
+  let requestedUrl = '';
+  let requestBody = null;
+  global.fetch = async (url, options) => {
+    requestedUrl = String(url);
+    requestBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({
+      id: 'chatcmpl-provider-fixture-001',
+      model: 'qwen2.5:0.5b',
+      choices: [{ message: { content: 'provider-backed test response' }, finish_reason: 'stop' }]
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await callLocalModel({
+      endpoint: 'http://127.0.0.1:11434',
+      routePath: '/v1/chat/completions',
+      model: 'qwen2.5:0.5b',
+      prompt: 'receipt identifier propagation test',
+      maxTokens: 32,
+      timeoutMs: 5000
+    });
+    assert.equal(requestedUrl, 'http://127.0.0.1:11434/v1/chat/completions');
+    assert.equal(requestBody.model, 'qwen2.5:0.5b');
+    assert.equal(result.providerRequestId, 'chatcmpl-provider-fixture-001');
+    assert.equal(result.model, 'qwen2.5:0.5b');
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
