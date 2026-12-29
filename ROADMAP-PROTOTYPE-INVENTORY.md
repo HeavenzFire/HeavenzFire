@@ -260,3 +260,55 @@ The branch contains the ownership/grouping validator and negative tests. Source 
 The GitHub connector did not expose a fresh, complete account-wide repository listing or a recursive branch-tree enumeration in this checkpoint. The last checked-in repository snapshot remains historical; do not manufacture a refreshed count. Human ownership cannot be assigned without owner-approved evidence. Enterprise production readiness remains **ABSTAIN** until source inventory freshness, accountable ownership, independent source/provenance review, exact-SHA CI, multi-host lease fencing, remote signed admission/isolation, crash/race/recovery, supported-OS parity, load qualification, and operational release evidence are closed.
 
 No main/default-branch write, merge, secret access, spend, external contact, or publication was performed.
+
+
+## Inventory refresh — current paginated source and ownership reconciliation (2026-12-28)
+
+**Repository:** `HeavenzFire/HeavenzFire`  
+**Branch:** `fix/hive-orchestrator-ready`  
+**Observed source HEAD before this checkpoint:** `cbbd64fef9d687efe06f1707db04f19a9cc09a05`
+
+### Current repository discovery snapshot
+
+A fresh installed-repository search for the literal query `HeavenzFire` was paginated to completion:
+
+| Page | Returned |
+|---|---:|
+| 1 | 100 |
+| 2 | 99 |
+| 3 | 90 |
+| terminal page | 0 |
+| **Total** | **289** |
+
+The 289 result rows contain 289 unique repository identities (zero duplicates). The checked-in snapshot now records this exact query, page counts, observation date, and query-scoped completeness. This is **not** a claim that every repository owned by the account is indexed or accessible.
+
+Reconciliation against the prior 276-row snapshot (which used the different query `user:HeavenzFire`):
+- 15 rows appear in the current query result but not the prior snapshot.
+- Two prior rows were not returned by the current query: `HeavenzFire/HeavenzFire-Dashboard` and `HeavenzFire/The-Peace-Codex`.
+- The two prior-only rows are retained under `previouslyObservedNotReturned`; they are not treated as deleted.
+- The difference is query-result reconciliation, not evidence of 13 net repository creations.
+
+### Component identity and accountability
+
+The current component registry remains at 25 component records across 21 canonical repository identities. Four repositories intentionally have two distinct component records because they represent separate component roles. The validator enforces stable repository grouping and the expected relationship classification.
+
+Ownership is not falsely inferred:
+- 25/25 records remain `unassigned`.
+- A future `assigned` state requires both a named accountable owner and non-empty ownership evidence.
+- `Instance 29/48` remains the inventory steward, not the accountable owner of every component.
+- The newly refreshed 289-row discovery set does not automatically promote components to reviewed, implemented, or verified.
+
+### Validator and exact-SHA CI boundary
+
+The current branch retains the inventory validator and 11 Node test cases. The tests cover pagination/identity reconciliation, explicit ownership, grouping collisions, malformed records, and negative cases. Source inspection is not test execution.
+
+Before this roadmap checkpoint, the exact source SHA `cbbd64fef9d687efe06f1707db04f19a9cc09a05` had zero combined status contexts and no push workflow run returned from the exact-SHA workflow query. That SHA is therefore **CI-unverified**. This roadmap update is itself included in the dedicated inventory workflow path filter. Verify the workflow run and every job against the resulting commit SHA before recording any pass.
+
+### Remaining blockers
+
+- Complete code, license, and provenance review for the 289 discovery rows.
+- Obtain explicit owner-approved accountability evidence for each component.
+- Independently execute and review inventory tests on the exact resulting SHA.
+- Close orchestration architecture gates already documented above: multi-host lease fencing, remote signed admission and isolation, crash/race/recovery, supported-OS parity, load/capacity qualification, and operational release evidence.
+
+**Disposition:** inventory query freshness improved and reconciliation recorded; accountable ownership remains unresolved; enterprise production readiness remains **ABSTAIN**. No merge, default-branch write, secret access, spend, external contact, or publication was performed.
