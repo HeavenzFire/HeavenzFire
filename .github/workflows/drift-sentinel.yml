@@ -1,0 +1,35 @@
+name: Post-deploy drift sentinel
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/drift-sentinel.js'
+      - 'tools/swarm/sentinel.cjs'
+      - 'tools/swarm/sentinel.test.cjs'
+      - '.github/workflows/drift-sentinel.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/drift-sentinel.js'
+      - 'tools/swarm/sentinel.cjs'
+      - 'tools/swarm/sentinel.test.cjs'
+      - '.github/workflows/drift-sentinel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  drift-sentinel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/drift-sentinel.js
+          node --check tools/swarm/sentinel.cjs
+      - name: Post-deploy drift sentinel tests
+        run: node --test tools/swarm/sentinel.test.cjs
