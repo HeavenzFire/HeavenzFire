@@ -1,0 +1,37 @@
+name: schema-migration-compatibility
+on:
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/schema-migration.cjs'
+      - 'UnifiedField/LocalOrchestrator/schema-migration.test.cjs'
+      - '.github/workflows/schema-migration-compatibility.yml'
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/schema-migration.cjs'
+      - 'UnifiedField/LocalOrchestrator/schema-migration.test.cjs'
+      - '.github/workflows/schema-migration-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  schema-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/LocalOrchestrator/schema-migration.cjs
+          node --check UnifiedField/LocalOrchestrator/schema-migration.test.cjs
+      - name: Compatibility and migration gates
+        run: node --test UnifiedField/LocalOrchestrator/schema-migration.test.cjs
+      - name: Scoped secret scan
+        run: |
+          if git grep -nE '(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})' -- UnifiedField/LocalOrchestrator/schema-migration.cjs UnifiedField/LocalOrchestrator/schema-migration.test.cjs; then
+            echo 'secret_pattern_match'
+            exit 1
+          fi
