@@ -1,8 +1,8 @@
 name: Latest-wins sweep all workflows
 
 on:
-  pull_request:
-    types: [opened, reopened]
+  push:
+    branches: [hardbake/local-orchestrator-dots]
     paths:
       - '.github/workflows/**'
       - 'scripts/apply-latest-wins-all.cjs'
@@ -12,12 +12,11 @@ permissions:
 
 jobs:
   sweep:
-    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'hardbake/local-orchestrator-dots' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: hardbake/local-orchestrator-dots
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -26,7 +25,7 @@ jobs:
         run: node scripts/apply-latest-wins-all.cjs
       - name: Commit sweep to this PR branch
         env:
-          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD: hardbake/local-orchestrator-dots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
