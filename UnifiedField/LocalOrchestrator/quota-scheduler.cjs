@@ -77,7 +77,13 @@ function createQuotaScheduler(options = {}) {
     if (!decision || !decision.brain || !Object.hasOwn(reserved, decision.brain)) throw new TypeError('reservation_required');
     const actual = integer(actualUnits, 'actualUnits', 0);
     const id = decision.brain, held = decision.reservedUnits;
-    if (actual > held) throw new RangeError('actual_usage_exceeds_reservation');
+    if (actual > held) {
+      reserved[id] -= held;
+      usage[id] += held;
+      counters.reservationOverruns = (counters.reservationOverruns || 0) + 1;
+      pump();
+      throw new RangeError('actual_usage_exceeds_reservation');
+    }
     reserved[id] -= held;
     usage[id] += actual;
     pump();
@@ -94,6 +100,7 @@ function createQuotaScheduler(options = {}) {
     const deadlineAt = Number.isFinite(request.deadlineAt) ? request.deadlineAt : Date.now() + 30000;
     return new Promise((resolve, reject) => {
       const item = { ...request, invoke, resolve, reject, deadlineAt, sequence: ++sequence };
+      item.deadlineTimer = setTimeout(() => pump(), Math.max(1, deadlineAt - Date.now()));
       queue.push(item);
       queue.sort((a, b) => a.deadlineAt - b.deadlineAt || a.sequence - b.sequence);
       pump();
@@ -104,13 +111,13 @@ function createQuotaScheduler(options = {}) {
     for (let i = 0; i < queue.length;) {
       const item = queue[i];
       if (item.deadlineAt <= now) {
-        queue.splice(i, 1); counters.expired++;
+        queue.splice(i, 1); clearTimeout(item.deadlineTimer); counters.expired++;
         item.reject(Object.assign(new Error('quota_deferral_deadline_expired'), { code: 'QUOTA_DEADLINE_EXPIRED' }));
         continue;
       }
       const decision = choose(item);
       if (!decision.brain) { i++; continue; }
-      queue.splice(i, 1);
+      queue.splice(i, 1); clearTimeout(item.deadlineTimer);
       Promise.resolve().then(() => item.invoke({ ...decision, brain: brains[decision.brain] }))
         .then(result => {
           const actual = result && Number.isSafeInteger(result.usageUnits) ? result.usageUnits : decision.reservedUnits;
