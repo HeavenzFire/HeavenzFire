@@ -4,7 +4,7 @@ const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailove
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
 const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
 const providers=[
-{id:'remote-fast',mode:'online',endpoint:'https://inference.example/v1',healthy:true,latencyMs:8,active:0,capacity:8},
+{id:'remote-fast',mode:'online',endpoint:'https://inference.example.com/v1',healthy:true,latencyMs:8,active:0,capacity:8},
 {id:'local-a',mode:'offline',endpoint:'http://127.0.0.1:11434',healthy:true,latencyMs:40,active:1,capacity:4},
 {id:'local-b',mode:'offline',endpoint:'http://127.0.0.1:11435',healthy:true,latencyMs:20,active:0,capacity:2}
 ];
@@ -77,6 +77,11 @@ test('online endpoints reject loopback, private, link-local, and metadata destin
     'https://localhost/v1',
     'https://worker.local/v1',
     'https://service.internal/v1',
+    'https://inference.test/v1',
+    'https://inference.example/v1',
+    'https://inference.invalid/v1',
+    'https://inference.onion/v1',
+    'https://printer/v1',
     'https://127.0.0.1/v1',
     'https://10.1.2.3/v1',
     'https://172.20.1.4/v1',
@@ -101,7 +106,11 @@ test('online endpoints reject additional IANA special-use IPv4 ranges', () => {
   }
 });
 test('online endpoint host classifier accepts public DNS and public IPv4 literals', () => {
-  assert.equal(isPublicOnlineHost('inference.example'), true);
+  assert.equal(isPublicOnlineHost('inference.example.com'), true);
+  assert.equal(isPublicOnlineHost('inference.example'), false);
+  assert.equal(isPublicOnlineHost('printer'), false);
+  assert.equal(isPublicOnlineHost('inference.test'), false);
+  assert.equal(isPublicOnlineHost('inference.home.arpa'), false);
   assert.equal(isPublicOnlineHost('8.8.8.8'), true);
   assert.equal(isPublicOnlineHost('localhost'), false);
   assert.equal(isPublicOnlineHost('metadata.google.internal'), false);
