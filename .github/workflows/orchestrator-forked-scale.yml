@@ -1,5 +1,13 @@
 name: orchestrator-forked-scale
 on:
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+      - fix/launch-10k-integrated-proof
+    paths:
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'tools/swarm/**'
+      - '.github/workflows/orchestrator-forked-scale.yml'
   pull_request:
     branches:
       - hardbake/local-orchestrator-dots
