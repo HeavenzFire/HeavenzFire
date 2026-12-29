@@ -4,17 +4,28 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$manifestPath = Join-Path $PSScriptRoot '..\..\UnifiedField\InferenceMesh\private-repo-provisioning.json'
-if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-    throw "Canonical InferenceMesh provisioning manifest not found: $manifestPath"
+$root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+$manifestPath = Join-Path $root 'UnifiedField\InferenceMesh\private-repo-provisioning.json'
+$catalogPath = Join-Path $root 'UnifiedField\InferenceMesh\catalog.json'
+foreach ($path in @($manifestPath, $catalogPath)) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Required InferenceMesh file not found: $path"
+    }
 }
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
 if ($manifest.owner -ne $Owner) {
     throw "Canonical manifest owner must match requested owner $Owner."
 }
+
 $targets = @($manifest.repositories | Where-Object { $_.status -eq 'not-created' })
-if ($targets.Count -ne 8) {
-    throw "Expected exactly eight not-created canonical private targets; found $($targets.Count). Refusing provisioning."
+$expected = @(
+    @($catalog.engines | Where-Object { $_.repoStatus -eq 'provisioning-required' } | ForEach-Object { $_.privateRepo })
+    @($catalog.suppliedBrains | Where-Object { $_.repoStatus -eq 'provisioning-required' } | ForEach-Object { $_.privateRepo })
+) | ForEach-Object { ($_ -split '/')[-1] } | Sort-Object
+$actual = @($targets | ForEach-Object { $_.name } | Sort-Object)
+if ($targets.Count -ne 8 -or (Compare-Object -ReferenceObject $expected -DifferenceObject $actual)) {
+    throw 'Canonical provisioning manifest does not exactly match the eight catalog provisioning-required privateRepo targets.'
 }
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue
@@ -31,7 +42,6 @@ foreach ($target in $targets) {
     }
     $fullName = "$Owner/$repoName"
     $description = $target.purpose
-
     $existingPrivate = (& gh api "repos/$fullName" --jq '.private' 2>$null)
     $lookupExit = $LASTEXITCODE
     if ($lookupExit -eq 0) {
@@ -41,7 +51,6 @@ foreach ($target in $targets) {
         Write-Output "PRIVATE_EXISTS $fullName"
         continue
     }
-
     if ($PSCmdlet.ShouldProcess($fullName, 'Create private GitHub repository')) {
         & gh repo create $fullName --private --description $description --confirm | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Repository creation failed for $fullName." }
@@ -52,5 +61,4 @@ foreach ($target in $targets) {
         Write-Output "PRIVATE_CREATED $fullName"
     }
 }
-
 Write-Output 'PRIVATE_INFERENCE_REPOSITORIES_VERIFIED'
