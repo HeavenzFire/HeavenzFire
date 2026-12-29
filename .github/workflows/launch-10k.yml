@@ -3,8 +3,16 @@ name: Launch 10k Logical Dots
 'on':
   workflow_dispatch:
     inputs:
+      runner_target:
+        description: Where to execute the 10k workload
+        required: true
+        default: hosted
+        type: choice
+        options:
+          - hosted
+          - ephemeral
       ollama_sample_count:
-        description: Number of Dots to sample for Ollama inference (1-1000)
+        description: Number of Ollama inference samples (1-1000)
         required: false
         default: '10'
         type: string
@@ -24,27 +32,20 @@ concurrency:
 
 jobs:
   launch-10k:
-    runs-on: ubuntu-latest
+    # A push to the project branch waits for the one-shot runner; manual runs can choose hosted or ephemeral.
+    runs-on: ${{ inputs.runner_target == 'hosted' && 'ubuntu-latest' || fromJSON('["self-hosted","heavenzfire-ephemeral"]') }}
     timeout-minutes: 30
     env:
       OLLAMA_HOST: ${{ vars.OLLAMA_HOST }}
       OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
       OLLAMA_SAMPLE_COUNT: ${{ inputs.ollama_sample_count || '10' }}
     steps:
-      # Avoid checkout's recursive submodule handling; this repository has an unrelated
-      # gitlink without a .gitmodules URL. Fetch only the launch controller directory.
-      - name: Fetch launch controller
-        env:
-          TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          git init -q .
-          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
-          git sparse-checkout init --cone
-          git sparse-checkout set tools/swarm
-          git fetch -q --depth=1 origin "${SHA}"
-          git checkout -q FETCH_HEAD
+      - name: Checkout launch controller only
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          sparse-checkout: tools/swarm
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
