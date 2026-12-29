@@ -259,11 +259,14 @@ class SQLiteCheckpointAuthority:
             if not rows:
                 raise RuntimeError("checkpoint authority history missing")
             expected_previous = self.ZERO_HASH
-            for expected_sequence, row in enumerate(rows):
+            previous_sequence = -1
+            for row in rows:
                 sequence, previous, anchor_hash = row[0], row[1], row[2]
-                if sequence != expected_sequence or previous != expected_previous:
+                if (not isinstance(sequence, int) or sequence <= previous_sequence or
+                        previous != expected_previous):
                     raise RuntimeError("checkpoint authority history chain invalid")
                 self._hash(anchor_hash, "stored_anchor_hash")
+                previous_sequence = sequence
                 expected_previous = anchor_hash
             sequence, previous, anchor_hash, repository, branch, commit_sha, key_id, recorded_at = rows[-1]
             head = connection.execute("""
@@ -281,7 +284,7 @@ class SQLiteCheckpointAuthority:
     def advance(self, *, expected_sequence: int, expected_anchor_hash: str,
                 sequence: int, anchor_hash: str, repository: str, branch: str,
                 commit_sha: str, key_id: str, recorded_at: datetime) -> TrustedCheckpoint:
-        """Atomically advance exactly one signed anchor using compare-and-swap.
+        """Atomically advance the ledger-sequence checkpoint using compare-and-swap.
 
         expected_anchor_hash is the caller's previously read trusted head.
         This method stores the new anchor hash only after the expected head matches.
@@ -290,8 +293,8 @@ class SQLiteCheckpointAuthority:
         """
         if not isinstance(expected_sequence, int) or isinstance(expected_sequence, bool) or expected_sequence < 0:
             raise ValueError("expected_sequence must be a non-negative integer")
-        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence != expected_sequence + 1:
-            raise ValueError("checkpoint sequence must advance by exactly one")
+        if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence <= expected_sequence:
+            raise ValueError("checkpoint sequence must advance monotonically")
         expected_hash = self._hash(expected_anchor_hash, "expected_anchor_hash")
         new_hash = self._hash(anchor_hash, "anchor_hash")
         if not isinstance(repository, str) or not repository.strip() or len(repository) > 200:
@@ -473,11 +476,31 @@ if __name__ == "__main__":
             self.assertEqual(reopened.sequence, 1)
             self.assertEqual(reopened.anchor_hash, saved.anchor_hash)
 
-        def test_checkpoint_requires_exact_monotonic_successor(self):
+        def test_checkpoint_rejects_non_increasing_sequence(self):
             with self.assertRaises(ValueError):
                 self.authority.advance(
                     expected_sequence=0, expected_anchor_hash="0" * 64,
-                    sequence=2, anchor_hash="a" * 64,
+                    sequence=0, anchor_hash="a" * 64,
+                    repository="HeavenzFire/HeavenzFire",
+                    branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
+                    key_id="c" * 64, recorded_at=self.now,
+                )
+
+        def test_checkpoint_allows_ledger_sequence_gaps_but_never_rollback(self):
+            current = self.authority.current()
+            saved = self.authority.advance(
+                expected_sequence=current.sequence,
+                expected_anchor_hash=current.anchor_hash,
+                sequence=4, anchor_hash="a" * 64,
+                repository="HeavenzFire/HeavenzFire",
+                branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
+                key_id="c" * 64, recorded_at=self.now,
+            )
+            self.assertEqual(saved.sequence, 4)
+            with self.assertRaises(ValueError):
+                self.authority.advance(
+                    expected_sequence=4, expected_anchor_hash=saved.anchor_hash,
+                    sequence=3, anchor_hash="d" * 64,
                     repository="HeavenzFire/HeavenzFire",
                     branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
                     key_id="c" * 64, recorded_at=self.now,
