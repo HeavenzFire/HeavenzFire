@@ -183,6 +183,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         const chunks = [];
         let received = 0;
         response.on('data', chunk => {
+          if (settled) return;
           const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
           received += data.length;
           if (received > maxResponseBytes) {
@@ -193,12 +194,18 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           }
           chunks.push(data);
         });
-        response.on('end', () => finish({
-          ok:true, code:'PINNED_HTTPS_RESPONSE_RECEIVED',
-          statusCode:response.statusCode || null,
-          headers:response.headers || {},
-          body:Buffer.concat(chunks).toString('utf8')
-        }));
+        response.on('end', () => {
+          finish({
+            ok:true, code:'PINNED_HTTPS_RESPONSE_RECEIVED',
+            statusCode:response.statusCode || null,
+            headers:response.headers || {},
+            body:Buffer.concat(chunks).toString('utf8')
+          });
+        });
+        response.on('aborted', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_ABORTED' }));
+        response.on('close', () => {
+          if (response.complete !== true) finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_CLOSED_EARLY' });
+        });
         response.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED' }));
       });
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
