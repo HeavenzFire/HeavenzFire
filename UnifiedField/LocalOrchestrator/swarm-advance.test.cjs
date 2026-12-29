@@ -4,7 +4,7 @@ const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailove
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
 const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
 const providers=[
-{id:'remote-fast',mode:'online',endpoint:'https://inference.example/v1',healthy:true,latencyMs:8,active:0,capacity:8},
+{id:'remote-fast',mode:'online',endpoint:'https://inference.example.com/v1',healthy:true,latencyMs:8,active:0,capacity:8},
 {id:'local-a',mode:'offline',endpoint:'http://127.0.0.1:11434',healthy:true,latencyMs:40,active:1,capacity:4},
 {id:'local-b',mode:'offline',endpoint:'http://127.0.0.1:11435',healthy:true,latencyMs:20,active:0,capacity:2}
 ];
