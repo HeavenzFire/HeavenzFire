@@ -22,7 +22,40 @@ test('signoff remains fail-closed until every required evidence gate and operato
  assert.equal(manifest.signoff.approved, false);
 });
 test('signoff amendment is bound to the immediately prior freeze manifest', () => {
- assert.equal(amendment.priorManifestSha256, 'bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071');
- assert.equal(amendment.baseCommit, '36d16e9386e5fc56950b66de3c22db6dba7f57e8');
- assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs']);
+ assert.equal(amendment.priorManifestSha256, '5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4');
+ assert.equal(amendment.baseCommit, '26e37265093fbf64cde284b78b9853e130ce241a');
+ assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs','production-freeze/README.md','production-freeze/manifest.json']);
+});
+
+test('final signoff enumerates the merged slice inventory and records the unmerged 10K proof honestly', () => {
+ assert.equal(pack.mergedSlices.length, 26);
+ assert.deepEqual(pack.mergedSlices, manifest.mergedSlices);
+ assert.equal(pack.tenKProof.pr472.state, 'CLOSED_UNMERGED');
+ assert.equal(pack.tenKProof.measuredResult, 'NOT_VERIFIED; no numeric P95, throughput, memory, or 10K fleet-capacity claim');
+ assert.equal(pack.goNoGo, 'NO_GO');
+ assert.equal(pack.operatorSteps.every(x => x.owner === 'Zach'), true);
+ assert.ok(pack.blockers.length >= 4);
+});
+
+test('receipt tooling is merged but no receipt is claimed until its exact-checkout workflow succeeds', () => {
+ assert.equal(pack.workflowEvidence.receiptChasePR475.state, 'MERGED');
+ assert.equal(pack.workflowEvidence.receiptChasePR475.artifact, 'NOT_VERIFIED; run completion and exact checkout receipt upload required');
+ assert.ok(pack.blockers.some(x => x.includes('PR #475')));
+});
+
+test('latest 10K Dots Core continuation is explicitly unmerged and unmeasured', () => {
+ assert.equal(pack.tenKProof.pr477.state, 'CLOSED_UNMERGED');
+ assert.equal(pack.tenKProof.pr477.measuredResult, 'NOT_VERIFIED');
+ assert.ok(pack.blockers.some(x => x.includes('PR #477')));
+ assert.equal(pack.currentSeparateOpenPRs[0].pr, 478);
+});
+
+test('final pack accounts for all post-freeze merged work and latest unmerged 10K proof', () => {
+ assert.equal(pack.mergedSlices.length, 26);
+ assert.deepEqual(pack.mergedSlices, manifest.mergedSlices);
+ assert.deepEqual(pack.additionalMergedWork.map(x => x.pr), [469,474,475,478]);
+ assert.equal(pack.tenKProof.pr477.state, 'CLOSED_UNMERGED');
+ assert.equal(pack.tenKProof.pr477.measuredResult, 'NOT_VERIFIED');
+ assert.equal(pack.goNoGo, 'NO_GO');
+ assert.ok(pack.blockers.some(x => x.includes('PR #478')));
 });
