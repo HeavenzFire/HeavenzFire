@@ -74,3 +74,11 @@ jobs:
           name: signed-green-receipt
           path: artifacts/green-receipt/
           if-no-files-found: error
+
+      - name: Measure swarm latency, routing, recovery, consensus and 10k scale gates
+        run: node UnifiedField/SpiritRuntime/swarm-gate-benchmark.cjs > swarm-gate-benchmark.json
+      - name: Upload measured swarm gate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: swarm-gate-benchmark
+          path: swarm-gate-benchmark.json
