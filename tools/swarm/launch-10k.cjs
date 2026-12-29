@@ -47,8 +47,8 @@ async function main() {
   const dotCount = readOption('--dots', 'HF_ORCHESTRATOR_SCALE_DOTS', 10000);
   const injectKills = readOption('--inject-kills', 'HF_ORCHESTRATOR_SCALE_KILLS', 64);
   const delayMs = readOption('--delay-ms', 'HF_ORCHESTRATOR_SCALE_DELAY_MS', 30);
-  const heartbeatMs = readOption('--heartbeat-ms', 'HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS', 100);
-  const leaseMs = readOption('--lease-ms', 'HF_ORCHESTRATOR_SCALE_LEASE_MS', 3000);
+  const heartbeatMs = readOption('--heartbeat-ms', 'HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS', 25);
+  const leaseMs = readOption('--lease-ms', 'HF_ORCHESTRATOR_SCALE_LEASE_MS', 10000);
   if (!Number.isInteger(workers) || workers < 1 || workers > 256) throw new Error('scale_workers_must_be_integer_1_to_256');
   if (!Number.isInteger(dotCount) || dotCount < 1 || dotCount > 100000) throw new Error('scale_dots_must_be_integer_1_to_100000');
   if (!Number.isInteger(injectKills) || injectKills < 0 || injectKills > dotCount) throw new Error('scale_kills_out_of_range');
