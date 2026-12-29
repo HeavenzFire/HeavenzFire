@@ -2,12 +2,12 @@
 
 ## Mandatory security gate
 
-The repository was verified public when this runbook was prepared. Do not register ZDH against a public repository. A self-hosted runner executes repository code on the host, and public fork pull requests must never reach this machine.
+The repository is currently public. Do not register ZDH against this public repository. A self-hosted runner executes repository code on the host, and public fork pull requests must never reach this machine. The workflow enforces a private-repository gate and contains no pull_request trigger.
 
 1. Zach must change HeavenzFire/HeavenzFire to Private in GitHub → Settings → General → Danger Zone → Change repository visibility. This is a Zach-operated setting change; this runbook does not change visibility.
 2. Confirm GitHub shows the repository as Private.
 3. Keep fork pull requests out of the self-hosted runner path. The workflow enforces private-repository status, same-repository PR origin, and exact branch fix/hive-orchestrator-ready.
-4. The ZDH workflow uses contents: read, checkout persist-credentials: false, and no Actions secrets. Never add secret values to job output or artifacts.
+4. ZDH workflows use contents: read, checkout persist-credentials: false, and no Actions secrets. Never add secret values to job output or artifacts.
 5. Inspect the runner list before registering. Do not use --replace.
 
 ## Required labels
@@ -83,7 +83,7 @@ After the repository is private and GitHub shows runner ZDH as Idle with all fiv
 3. Select Run workflow.
 4. In the job details, verify the assigned runner is ZDH.
 
-The ZDH Local Inference workflow accepts only a manual dispatch on fix/hive-orchestrator-ready by the authorized GitHub actor, and only while the repository is private. The separate 16-role diagnostic accepts target-branch pushes/manual dispatches, also only while private. Neither has a pull_request trigger, so fork PRs cannot start ZDH work. Because the repository remains public, both ZDH jobs are intentionally ineligible. No visibility change is made by this branch.
+The ZDH Local Inference workflow accepts target-branch pushes and manual dispatches by the authorized GitHub actor, and only while the repository is private. The separate 16-role diagnostic is manual-dispatch only and has the same private/branch/actor gate. Neither has a pull_request trigger, so fork PRs cannot start ZDH work. Because the repository remains public, both ZDH jobs are intentionally ineligible. No visibility change is made by this branch.
 
 ## Sequential queue, RAM gate, and hosted/offline split
 
