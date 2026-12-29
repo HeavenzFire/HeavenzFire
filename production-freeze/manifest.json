@@ -212,7 +212,8 @@
     "receipt": "PENDING: no completed signed receipt verified for exact base 927b1fcbd8cc8945715437ce9c7af4c72b46c790.",
     "blockers": [
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
-      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt."
+      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
+      "PR #472 10K logical proof closed unmerged; no exact-head benchmark artifact or numeric measurements verified."
     ],
     "cutover": {
       "pr": 470,
@@ -233,10 +234,36 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "8babf403e94a7cc579c9d8ae472e63b8bda059ddad869652b53e9c9548a09582",
+      "sha256": "5d5e2b6839c8ba7110e0b35f6743653e4bfe08c1c8e730cfcae67db48f99c7a2",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
+    },
+    "tenKProof": {
+      "pr": 472,
+      "state": "CLOSED_UNMERGED",
+      "branch": "work/gpt-10k-proof-ledger",
+      "head": "f67ed494d636043e035826e3d18ec2608578854f",
+      "artifact": "NOT_RETRIEVED",
+      "measuredResult": "NOT_VERIFIED",
+      "runs": [
+        52474220574,
+        52474220602,
+        52474220595,
+        52474220622,
+        52474220599,
+        52474220594,
+        52474220599,
+        52474220633
+      ]
+    },
+    "finalCutoverSignoff": {
+      "pr": 474,
+      "head": "a0417de946d7abb5b9dcbd378c14ca5fd5f3843f",
+      "merge": "26e37265093fbf64cde284b78b9853e130ce241a",
+      "state": "MERGED",
+      "ci": "QUEUED_OR_PENDING",
+      "receipt": "NOT_VERIFIED"
     }
   },
   "signoff": {
@@ -305,6 +332,14 @@
       [
         "Operator production approval",
         "NOT_APPROVED"
+      ],
+      [
+        "10K logical proof artifact and numeric measurements",
+        "BLOCKED_RUNNER_QUEUE; PR #472 CLOSED_UNMERGED"
+      ],
+      [
+        "Zach-only production evidence review and approval",
+        "NOT_APPROVED"
       ]
     ]
   },
@@ -344,7 +379,7 @@
     {
       "id": "cutover-signoff-pack",
       "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
-      "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2",
+      "amendmentSha256": "1c91febca62ffc07a0942354942412a5fe666deb8834019fcedbd60f6c1251f9",
       "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
       "paths": [
         "production-freeze/amendments/signoff-pack.v1.json",
@@ -354,5 +389,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4"
+  "manifestSha256": "bb5568cce9fed6dc679f2bd778379367dc33add874443f6aa70a42c17f850bdb"
 }
