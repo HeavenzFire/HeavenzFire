@@ -1,0 +1,33 @@
+{
+  "schema": "heavenzfire.ollama-sampled-inference-proof.v1",
+  "recordedAt": "2026-12-29T18:06:42.325Z",
+  "execution": {
+    "mode": "sandbox-direct-probe",
+    "node": "v22.16.0",
+    "platform": "linux",
+    "arch": "x64",
+    "host": "88dec7ad403d"
+  },
+  "invocation": {
+    "assignments": 100,
+    "sampleLimit": 100,
+    "endpoint": "http://127.0.0.1:11434",
+    "requestedModel": "qwen2.5:3b"
+  },
+  "inference": {
+    "provider": "ollama",
+    "endpoint": "http://127.0.0.1:11434",
+    "requestedModel": "qwen2.5:3b",
+    "modelPresent": false,
+    "assignments": 100,
+    "sampledAssignments": 0,
+    "inferenceRequests": 0,
+    "inferenceEvents": 0,
+    "inferenceFailures": 0,
+    "probeFailures": 1,
+    "latencyMs": { "p50": null, "p95": null, "max": null },
+    "available": false,
+    "reason": "ollama_unavailable",
+    "modelPullPerformed": false
+  }
+}

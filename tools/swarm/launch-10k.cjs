@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { runSampledOllamaInference } = require('../../UnifiedField/PeerLink/ollama-sampled-inference.cjs');
 const { performance } = require('node:perf_hooks');
 const { createOrchestrator } = require('../../UnifiedField/LocalOrchestrator/orchestrator.cjs');
 
@@ -86,6 +87,9 @@ async function main() {
       dots, workers, injectKills, heartbeatMs, leaseMs, maxAttempts: 4,
       spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes
     });
+    const completedIds = new Set(result.receipts.map(item => item.dotId));
+    const completedDots = dots.filter(dot => completedIds.has(dot.id));
+    const inference = await runSampledOllamaInference({ dots: completedDots, sampleLimit: 100, concurrency: 4 });
     const durationMs = Number((performance.now() - started).toFixed(3));
     const { receipts, ...poolMetrics } = result;
     const receipt = {
@@ -116,7 +120,7 @@ async function main() {
         processCountObserved: result.distinctPids,
         workerPeakObserved: result.peakLiveWorkers
       },
-      inference: { modelInference: false, reason: 'Synthetic deterministic Dot jobs; no model provider or external dispatch is invoked.' }
+      inference: { ...inference, assignmentCount: result.completed, sampledDotIds: completedDots.slice(0, 100).map(dot => dot.id) }
     };
 
     const payload = Buffer.from(JSON.stringify(receipt, null, 2) + '\n');
@@ -148,7 +152,8 @@ async function main() {
     if (!summarySignatureVerified || !workerReceiptsVerified ||
         result.completed !== dotCount || result.uniqueReceipts !== dotCount ||
         result.verifiedReceipts !== dotCount || result.errors !== 0 ||
-        result.distinctPids < workers || result.peakLiveWorkers < workers) process.exitCode = 2;
+        result.distinctPids < workers || result.peakLiveWorkers < workers ||
+        (inference.available && inference.inferenceFailures > 0)) process.exitCode = 2;
   } finally {
     if (app.server && app.server.listening) await new Promise(resolve => app.server.close(resolve));
   }
