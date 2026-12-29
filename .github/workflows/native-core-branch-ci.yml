@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-native-core-\${{ github.ref }}
+  group: heavenzfire-native-core-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   native-core-tests:
