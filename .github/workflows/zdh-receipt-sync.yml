@@ -1,0 +1,35 @@
+name: ZDH Receipt Sync
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: zdh-receipt-sync-${{ github.repository }}
+  cancel-in-progress: true
+jobs:
+  verify-and-sync:
+    if: github.ref == 'refs/heads/feat/owned-floor-contracts'
+    runs-on: [self-hosted, zdh, windows]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce branch-only execution
+        shell: powershell
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/feat/owned-floor-contracts') { throw 'Branch-only guard rejected this ref.' }
+      - name: Check ZDH admission
+        shell: powershell
+        run: |
+          ./scripts/Test-OwnedFloorAdmission.ps1
+      - name: Require actual receipt files
+        shell: powershell
+        run: |
+          $receipts = @(Get-ChildItem -Path './owned-floor-receipts' -Filter '*.json' -File -ErrorAction SilentlyContinue)
+          if ($receipts.Count -lt 1) { throw 'No inference receipts exist; refusing to publish an empty evidence artifact.' }
+      - name: Upload verified receipt bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: zdh-inference-receipts-${{ github.run_id }}
+          path: owned-floor-receipts/*.json
+          if-no-files-found: error
+          retention-days: 30
