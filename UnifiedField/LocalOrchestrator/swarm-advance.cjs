@@ -332,7 +332,12 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         let received = 0;
         response.on('data', chunk => {
           if (settled) return;
-          const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          let data;
+          try { data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk); }
+          catch {
+            rejectResponseFraming('PINNED_HTTPS_RESPONSE_INVALID');
+            return;
+          }
           if (!bodyExpected && data.length > 0) {
             finish({ ok:false, code:'PINNED_HTTPS_UNEXPECTED_RESPONSE_BODY', statusCode:statusCode || null });
             if (typeof response.destroy === 'function') response.destroy();

@@ -75,3 +75,37 @@ test('pinned HTTPS uses the initial status and header snapshots throughout respo
   assert.equal(headerReads, 1);
   assert.equal(requestDestroyed, false);
 });
+
+
+test('pinned HTTPS fails closed when a response chunk cannot be converted to bytes', async () => {
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = {};
+  response.complete = true;
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let responseDestroyed = false;
+  let requestDestroyed = false;
+  const httpsClient = {
+    request(options, callback) {
+      const request = new EventEmitter();
+      request.setTimeout = () => {};
+      request.write = () => {};
+      request.destroy = () => { requestDestroyed = true; };
+      request.end = () => {
+        response.destroy = () => { responseDestroyed = true; };
+        callback(response);
+        queueMicrotask(() => {
+          const hostileChunk = { [Symbol.toPrimitive]() { throw new Error('hostile chunk conversion'); } };
+          assert.doesNotThrow(() => response.emit('data', hostileChunk));
+        });
+      };
+      return request;
+    }
+  };
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, { httpsClient });
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID', statusCode:200 });
+  assert.equal(responseDestroyed, true);
+  assert.equal(requestDestroyed, true);
+});
