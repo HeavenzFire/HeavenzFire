@@ -12,6 +12,8 @@ on:
       - 'src/core/deployment-permit.js'
       - 'tools/release/deployment-permit.cjs'
       - 'tools/release/deployment-permit.test.cjs'
+      - '.github/workflows/deployment-permit.yml'
+
 permissions:
   contents: read
 concurrency:
