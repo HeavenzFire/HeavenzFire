@@ -22,8 +22,56 @@ function createWalCompactor(o={}){
  function rotate(state){const start=Date.now(),body={version:VERSION,sequence:state.sequence,records:state.records},envelope={...body,checksum:hash(body)},data=json(envelope)+'\n';atomic(snap,data);atomic(prev,data);if(fs.existsSync(file)&&fs.statSync(file).size){const first=JSON.parse(fs.readFileSync(file,'utf8').split('\n')[0]).sequence;fs.renameSync(file,file+'.segment-'+String(first).padStart(16,'0')+'-'+String(state.sequence).padStart(16,'0')+'.jsonl');const fd=fs.openSync(file,'wx',0o600);try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}syncDir(dir);m.rotations++;}else if(!fs.existsSync(file)){const fd=fs.openSync(file,'wx',0o600);fs.closeSync(fd);}const old=segments();while(old.length>maxSegments)fs.unlinkSync(old.shift());syncDir(dir);m.compactions++;m.lastSequence=state.sequence;m.lastCompactionAt=Date.now();m.lastCompactionDurationMs=m.lastCompactionAt-start;lastCompact=m.lastCompactionAt;return {sequence:state.sequence,records:state.records.length,retainedSegments:segments().length,durationMs:m.lastCompactionDurationMs};}
  function appendWith(factory){if(typeof factory!=='function')throw new TypeError('wal_append_factory_required');return locked(()=>{const s=recover0(),seq=s.sequence+1,event=factory({sequence:seq,records:s.records.slice()});if(!event||typeof event!=='object'||Array.isArray(event))throw new TypeError('wal_event_required');const body={sequence:seq,event},row={...body,checksum:hash(body)},line=json(row)+'\n';if(Buffer.byteLength(line)>MAX_LINE)throw Error('wal_record_too_large');const fd=fs.openSync(file,'a',0o600);try{fs.writeSync(fd,line);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}m.appends++;m.lastSequence=seq;const n={sequence:seq,records:[...s.records,event]};const size=fs.existsSync(file)?fs.statSync(file).size:0;if(size>=maxBytes||seq-readSnap().sequence>=maxCount||(lastCompact&&Date.now()-lastCompact>=interval))rotate(n);return {sequence:seq,event};});}function append(event){return appendWith(()=>event).sequence;}
  function recover(){return locked(recover0);}
+ function previewCompact(){
+  // Read-only projection: deliberately does not acquire the writer lock, repair a torn tail,
+  // update metrics, create files, or rotate segments.
+  function readSnapshotPreview(){
+   for(const p of [snap,prev]){
+    if(!fs.existsSync(p))continue;
+    try{const x=JSON.parse(fs.readFileSync(p,'utf8')),body={version:x.version,sequence:x.sequence,records:x.records};if(x.version!==VERSION||!Number.isSafeInteger(x.sequence)||!Array.isArray(x.records)||x.checksum!==hash(body))continue;return {sequence:x.sequence,records:x.records};}catch{}
+   }
+   return {sequence:0,records:[]};
+  }
+  function readLogPreview(p,state,isActive){
+   if(!fs.existsSync(p))return 0;
+   const bytes=fs.readFileSync(p),lastNewline=bytes.lastIndexOf(10),valid=isActive?(lastNewline<0?Buffer.alloc(0):bytes.subarray(0,lastNewline+1)):(lastNewline<0?Buffer.alloc(0):bytes.subarray(0,lastNewline+1));
+   for(const [i,line] of valid.toString('utf8').split('\\n').entries()){
+    if(!line)continue;
+    if(Buffer.byteLength(line)>MAX_LINE)throw Error('wal_record_too_large_'+(i+1));
+    let r;try{r=JSON.parse(line);}catch{throw Error('wal_corrupt_record_'+(i+1));}
+    const body={sequence:r.sequence,event:r.event};
+    if(!Number.isSafeInteger(r.sequence)||r.sequence<1||r.checksum!==hash(body)||!r.event||typeof r.event!=='object')throw Error('wal_integrity_invalid_'+(i+1));
+    if(r.sequence>state.sequence){if(r.sequence!==state.sequence+1)throw Error('wal_sequence_gap_'+r.sequence);state.records.push(r.event);state.sequence=r.sequence;}
+   }
+   return valid.length;
+  }
+  const state=readSnapshotPreview();
+  const priorSegments=segments().map(p=>({path:p,bytes:fs.statSync(p).size}));
+  for(const p of priorSegments)readLogPreview(p.path,state,false);
+  const activeValidBytes=readLogPreview(file,state,true);
+  const candidates=priorSegments.slice();
+  if(activeValidBytes>0)candidates.push({path:file,bytes:activeValidBytes});
+  const retained=candidates.slice(-maxSegments);
+  const envelope={version:VERSION,sequence:state.sequence,records:state.records};
+  const snapshotBytes=Buffer.byteLength(json({...envelope,checksum:hash(envelope)})+'\\n');
+  const activeBytes=fs.existsSync(file)?fs.statSync(file).size:0;
+  const segmentBytes=priorSegments.reduce((n,p)=>n+p.bytes,0);
+  const currentSnapshotBytes=(fs.existsSync(snap)?fs.statSync(snap).size:0)+(fs.existsSync(prev)?fs.statSync(prev).size:0);
+  const currentDiskBytes=activeBytes+segmentBytes+currentSnapshotBytes;
+  const projectedSegmentBytes=retained.reduce((n,p)=>n+p.bytes,0);
+  const projectedSnapshotBytes=snapshotBytes*2;
+  return Object.freeze({
+   dryRun:true,zeroMutation:true,filesystemMutation:false,
+   sequence:state.sequence,entries:state.records.length,
+   activeBytesBefore:activeBytes,segmentBytesBefore:segmentBytes,snapshotBytesBefore:currentSnapshotBytes,diskBytesBefore:currentDiskBytes,
+   predictedActiveBytes:0,predictedSegmentBytes:projectedSegmentBytes,predictedSnapshotBytes:projectedSnapshotBytes,
+   predictedDiskBytes:projectedSegmentBytes+projectedSnapshotBytes,
+   predictedRetainedSegments:retained.length,maxSegments,
+   predictedBytesReclaimed:currentDiskBytes-(projectedSegmentBytes+projectedSnapshotBytes)
+  });
+ }
  function compact(){return locked(()=>rotate(recover0()));}
  function metrics(){const seg=segments(),bytes=p=>{try{return fs.statSync(p).size;}catch{return 0;}},active=bytes(file),segmentBytes=seg.reduce((n,p)=>n+bytes(p),0),snapshotBytes=bytes(snap)+bytes(prev);return Object.freeze({...m,activeBytes:active,segmentBytes,snapshotBytes,diskBytes:active+segmentBytes+snapshotBytes,retainedSegments:seg.length});}
- return Object.freeze({append,appendWith,recover,compact,metrics,paths:Object.freeze({file,snapshot:snap,previous:prev})});
+ return Object.freeze({append,appendWith,recover,previewCompact,compact,metrics,paths:Object.freeze({file,snapshot:snap,previous:prev})});
 }
 module.exports={createWalCompactor,VERSION};
