@@ -1,0 +1,36 @@
+name: deterministic-replay-quarantine
+on:
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths: ['UnifiedField/LocalOrchestrator/replay-quarantine.cjs', 'UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs', '.github/workflows/replay-quarantine.yml']
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths: ['UnifiedField/LocalOrchestrator/replay-quarantine.cjs', 'UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs', '.github/workflows/replay-quarantine.yml']
+permissions:
+  contents: read
+jobs:
+  deterministic-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/LocalOrchestrator/replay-quarantine.cjs
+          node --check UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
+          node --check UnifiedField/Tasker/tasker.cjs
+          node --check UnifiedField/Tasker/tasker-server.cjs
+      - name: Deterministic replay and quarantine gates
+        run: |
+          node --test UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
+          node --test UnifiedField/Tasker/tasker.test.cjs
+          node --check UnifiedField/Tasker/tasker-server.cjs
+      - name: Secret scan
+        run: |
+          if git grep -nE '(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})' -- UnifiedField/LocalOrchestrator/replay-quarantine.cjs UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs; then
+            echo 'secret_pattern_match'
+            exit 1
+          fi

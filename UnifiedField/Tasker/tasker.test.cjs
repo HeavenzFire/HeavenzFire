@@ -223,3 +223,79 @@ test('running jobs cannot be cancelled until handler abort support exists', asyn
     assert.equal(tasker.get(job.id).state, 'scheduled');
   });
 });
+
+test('production Tasker quarantine persists across restart and blocks dispatch', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-tasker-quarantine-'));
+  const ledgerPath = path.join(dir, 'jobs.jsonl');
+  const quarantinePath = path.join(dir, 'quarantine.jsonl');
+  let now = 1_800_000_000_000;
+  let calls = 0;
+  try {
+    const first = createTasker({
+      ledgerPath, quarantinePath, now: () => now,
+      handlers: { 'test.quarantine': async () => ({ calls: ++calls }) }
+    });
+    const job = first.create({
+      name: 'Quarantine before dispatch',
+      handler: 'test.quarantine',
+      schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS }
+    });
+    const quarantined = first.quarantine(job.id, { reason: 'state_hash_divergence', expectedHash: 'a', actualHash: 'b' });
+    assert.equal(quarantined.state, 'quarantined');
+    await first.stop();
+
+    const reopened = createTasker({
+      ledgerPath, quarantinePath, now: () => now,
+      handlers: { 'test.quarantine': async () => ({ calls: ++calls }) }
+    });
+    now += MIN_INTERVAL_MS * 2;
+    await reopened.tick();
+    assert.equal(reopened.get(job.id).state, 'quarantined');
+    assert.equal(reopened.get(job.id).enabled, false);
+    assert.equal(reopened.listQuarantined().length, 1);
+    assert.equal(calls, 0);
+    assert.throws(() => reopened.resume(job.id), /job_quarantined/);
+    assert.throws(() => reopened.cancel(job.id), /job_quarantined/);
+    await reopened.stop();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('quarantining a running job signals its registered handler and prevents retry', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-tasker-abort-'));
+  let now = 1_800_000_000_000;
+  let observedAbort = false;
+  let started;
+  const startedGate = new Promise(resolve => { started = resolve; });
+  try {
+    const tasker = createTasker({
+      ledgerPath: path.join(dir, 'jobs.jsonl'),
+      quarantinePath: path.join(dir, 'quarantine.jsonl'),
+      now: () => now,
+      handlers: {
+        'test.abort': async (_payload, context) => {
+          started();
+          await new Promise(resolve => context.signal.addEventListener('abort', resolve, { once: true }));
+          observedAbort = context.signal.aborted;
+          throw new Error('aborted');
+        }
+      }
+    });
+    const job = tasker.create({
+      name: 'Abort on quarantine', handler: 'test.abort',
+      schedule: { kind: 'interval', intervalMs: MIN_INTERVAL_MS }
+    });
+    now += MIN_INTERVAL_MS;
+    const run = tasker.tick();
+    await startedGate;
+    tasker.quarantine(job.id, { reason: 'replay_divergence' });
+    await run;
+    assert.equal(observedAbort, true);
+    assert.equal(tasker.get(job.id).state, 'quarantined');
+    assert.equal(tasker.get(job.id).enabled, false);
+    await tasker.stop();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
