@@ -495,6 +495,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           chunks.push(data);
         });
         response.on('end', () => {
+          if (settled) return;
           let responseComplete;
           try { responseComplete = response.complete; }
           catch { rejectResponseFraming('PINNED_HTTPS_RESPONSE_INVALID'); return; }
