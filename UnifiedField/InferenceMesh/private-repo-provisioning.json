@@ -16,7 +16,8 @@
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "llama-cpp"
+      "sourceId": "llama-cpp",
+      "name": "heavenzfire-inference-llama-cpp"
     },
     {
       "name": "hf-inference-vllm",
@@ -62,7 +63,8 @@
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "openai-compat"
+      "sourceId": "openai-compat",
+      "name": "heavenzfire-inference-openai-compat"
     },
     {
       "name": "hf-inference-transformers",
