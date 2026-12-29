@@ -1,0 +1,30 @@
+[Unit]
+Description=HeavenzFire local process guardian
+Documentation=https://github.com/HeavenzFire/HeavenzFire/tree/main/services/canopy-supervisor
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=8
+
+[Service]
+Type=simple
+Environment=HF_CANOPY_NAMESPACE=default
+Environment=HF_CANOPY_GUARDIAN_PORT=18994
+Environment=HF_CANOPY_GUARDIAN_INTERVAL_MS=2000
+Environment=HF_CANOPY_PORT=18992
+Environment=HF_CANOPY_INTERVAL_MS=15000
+ExecStart=/bin/bash %h/HeavenzFire/services/canopy-supervisor/start-canopy-stack.sh
+ExecStartPost=/usr/bin/node %h/HeavenzFire/services/canopy-supervisor/healthcheck.cjs --wait
+Restart=on-failure
+RestartSec=2s
+TimeoutStartSec=45s
+TimeoutStopSec=10s
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/state/heavenzfire
+
+[Install]
+WantedBy=default.target
