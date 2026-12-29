@@ -2,7 +2,7 @@
 
 const { executeWithFailover } = require('./swarm-advance.cjs');
 
-function ownDataObject(value, allowedKeys) {
+function ownDataObject(value, allowedKeys, rejectUnknown = true) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   try {
     const prototype = Object.getPrototypeOf(value);
@@ -10,7 +10,8 @@ function ownDataObject(value, allowedKeys) {
     const descriptors = Object.getOwnPropertyDescriptors(value);
     const snapshot = Object.create(null);
     for (const key of Reflect.ownKeys(descriptors)) {
-      if (typeof key !== 'string' || !allowedKeys.has(key)) return null;
+      if (typeof key !== 'string') return null;
+      if (!allowedKeys.has(key)) { if (rejectUnknown) return null; else continue; }
       const descriptor = descriptors[key];
       if (!Object.prototype.hasOwnProperty.call(descriptor, 'value')) return null;
       snapshot[key] = descriptor.value;
@@ -31,7 +32,7 @@ function snapshotRoutes(value) {
     for (let index = 0; index < length; index++) {
       const item = descriptors[String(index)];
       if (!item || !Object.prototype.hasOwnProperty.call(item, 'value')) return null;
-      const route = ownDataObject(item.value, new Set(['id']));
+      const route = ownDataObject(item.value, new Set(['id']), false);
       if (!route || (typeof route.id !== 'string' && typeof route.id !== 'number') ||
           (typeof route.id === 'number' && !Number.isFinite(route.id))) return null;
       routes.push(Object.freeze({ id: route.id }));
