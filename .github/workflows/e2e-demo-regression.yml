@@ -1,0 +1,45 @@
+name: E2E Demo deterministic unit tests
+
+on:
+  pull_request:
+    branches:
+      - "feat/perf-instrumentation-lcm-20261226"
+    paths:
+      - "UnifiedField/E2EDemo/runner.py"
+      - "UnifiedField/E2EDemo/test_runner.py"
+      - ".github/workflows/e2e-demo-regression.yml"
+  push:
+    branches:
+      - "ci/e2e-demo-unit-tests-20261227"
+      - "feat/perf-instrumentation-lcm-20261226"
+    paths:
+      - "UnifiedField/E2EDemo/runner.py"
+      - "UnifiedField/E2EDemo/test_runner.py"
+      - ".github/workflows/e2e-demo-regression.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-demo-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: E2E Demo unit tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run deterministic E2E Demo unit tests
+        working-directory: UnifiedField/E2EDemo
+        run: python -m unittest -v test_runner
