@@ -20,10 +20,9 @@ class SwarmOrchestrator {
   nextBrain() { const brain = this.brains[this.cursor % this.brains.length]; this.cursor = (this.cursor + 1) % this.brains.length; return brain; }
   rotate() {
     if (this.integrations.killSwitch) return { scheduled: false, reason: 'SWARM_HALTED' };
-    const candidates = [...this.threads.values()].filter(t => t.state === 'IDLE' || t.state === 'FINISHED' || t.state === 'COMPACTED');
-    if (!candidates.length) return { scheduled: false, reason: 'NO_RUNNABLE_THREAD' };
-    const thread = candidates[0];
-    if (thread.state !== 'IDLE') this._transition(thread, 'SPINNING'); else this._transition(thread, 'SPINNING');
+    const thread = [...this.threads.values()].find(t => t.state === 'IDLE' || t.state === 'FINISHED' || t.state === 'COMPACTED');
+    if (!thread) return { scheduled: false, reason: 'NO_RUNNABLE_THREAD' };
+    this._transition(thread, 'SPINNING');
     thread.brain = this.nextBrain(); thread.sequence = ++this.sequence;
     this.memory.saveThread(thread.id, thread);
     return { scheduled: true, threadId: thread.id, brain: thread.brain, sequence: thread.sequence };
@@ -37,12 +36,21 @@ class SwarmOrchestrator {
       t.contextTokens = result && Number.isFinite(result.contextTokens) ? result.contextTokens : t.contextTokens;
       if (t.contextTokens / this.contextLimit >= this.compactAt) {
         const summary = await this.summarize({ id: t.id, payload: t.payload, priorSummary: t.summary, contextTokens: t.contextTokens });
-        t.summary = summary; this.memory.compact(summary); this._transition(t, 'COMPACTED');
-      } else this._transition(t, 'FINISHED');
-      this.memory.saveThread(t.id, { ...t, promise: null });
+        t.summary = summary; this._transition(t, 'COMPACTED');
+        // Persist the complete post-worker state before writing its checkpoint.
+        // A crash between these durable commits can lose a checkpoint, never thread state.
+        this.memory.saveThread(t.id, { ...t, promise: null });
+        this.memory.compact(summary);
+      } else {
+        this._transition(t, 'FINISHED');
+        this.memory.saveThread(t.id, { ...t, promise: null });
+      }
       return result;
-    }).catch(error => { t.lastError = String(error.message || error); this._transition(t, 'FINISHED'); this.memory.saveThread(t.id, { ...t, promise: null }); throw error; })
-      .finally(() => { t.promise = null; });
+    }).catch(error => {
+      if (t.state === 'SPINNING') this._transition(t, 'FINISHED');
+      t.lastError = String(error.message || error);
+      this.memory.saveThread(t.id, { ...t, promise: null }); throw error;
+    }).finally(() => { t.promise = null; });
     return t.promise;
   }
   restart(threadId) {

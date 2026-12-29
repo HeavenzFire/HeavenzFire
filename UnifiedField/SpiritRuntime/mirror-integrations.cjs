@@ -18,16 +18,13 @@ class IntegrationRegistry {
   }
   async checkAll(now) { const out = {}; for (const id of [...this.integrations.keys()].sort()) out[id] = await this.check(id, now); return out; }
   async executeSpecialist({ registry, request, handler }) {
-    if (this.killSwitch) throw new Error('SWARM_HALTED');
     const started = process.hrtime.bigint();
-    const auth = registry.authorize(request);
+    const auth = this.killSwitch ? { allowed: false, reason: 'SWARM_HALTED' } : registry.authorize(request);
     let outcome = auth.allowed ? 'PREPARED' : 'DENIED', result = null;
     try {
       if (!auth.allowed) throw new Error(auth.reason);
       if (typeof handler !== 'function') throw new TypeError('SPECIALIST_HANDLER_REQUIRED');
-      result = await handler();
-      outcome = 'SUCCESS';
-      return result;
+      result = await handler(); outcome = 'SUCCESS'; return result;
     } catch (error) { outcome = auth.allowed ? 'FAILED' : 'DENIED'; throw error; }
     finally {
       const receiptBody = { contractId: request.contractId, action: request.action, permission: request.permission, outcome, reason: auth.reason, elapsedMs: Number(process.hrtime.bigint() - started) / 1e6, timestampUtc: new Date().toISOString() };
