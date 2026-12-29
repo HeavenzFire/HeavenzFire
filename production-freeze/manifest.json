@@ -213,8 +213,8 @@
     "blockers": [
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
       "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
-      "Latest freeze head includes PR #478; all relevant hosted workflows are queued or pending, with no completed test/secret-scan receipt.",
-      "10K proof continuation #477 is closed unmerged; its exact-head Actions runs remain queued and no measured artifact exists."
+      "10K proof continuation #477 is closed unmerged; its exact-head Actions runs remain queued and no measured artifact exists.",
+      "PR #478 merged; all exact-head Actions runs queued/pending; no regression or secret-scan pass verified."
     ],
     "cutover": {
       "pr": 470,
@@ -235,7 +235,7 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "4d087647853950de287695134d597f20738d7587f12b6144d4a572de7a646ddc",
+      "sha256": "b194e88a3bb65558c9934f7b35cc842850b95f36a47551b23ed6ba0cdf1be0ec",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
@@ -306,16 +306,18 @@
       "head": "df93ee1c932ddd7c94e1e0437de6b7e94a215efc",
       "merge": "0ee964548a31f924f7811b98112c44de8a7d44f8",
       "runs": [
-        52474792657,
-        52474792632,
-        52474792574,
-        52474792623,
-        52474792655,
-        52474792668,
-        52474792578,
-        52474792624,
-        52474792588,
-        52474792913
+        52474917696,
+        52474917979,
+        52474917722,
+        52474917731,
+        52474917754,
+        52474917663,
+        52474917739,
+        52474917652,
+        52474917687,
+        52474917708,
+        52474917662,
+        52474917655
       ],
       "tests": "NOT_EXECUTED"
     }
@@ -465,7 +467,7 @@
     {
       "id": "final-production-signoff-latest-base",
       "priorManifestSha256": "d80b9c00a62b8960be10f391338ec62c89c61da50a9645b461ebf265145a9f61",
-      "amendmentSha256": "2454c1cadade602fa6b1fcbf4f2bb77051f2c462347ed1ba0c3ad62d698a5023",
+      "amendmentSha256": "a1821da068d44fe0f4c0d8e04f40aabe2dff3dbe5dcc0c16098364ae71aa5f87",
       "baseCommit": "0ee964548a31f924f7811b98112c44de8a7d44f8",
       "paths": [
         "production-freeze/amendments/signoff-pack.v1.json",
@@ -477,5 +479,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "bb119018e8ac1bdf55f3ad99abc76c3bae2b1e3e268eb24e9160dbc50b4dc50e"
+  "manifestSha256": "7e166ebbde328e773bf96fad53b618e0b2acb4324986816337d438054af742ce"
 }
