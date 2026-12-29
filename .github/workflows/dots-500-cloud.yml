@@ -183,9 +183,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
+      - name: Fetch exact commit without broken submodule gitlinks
+        env:
+          TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator tools tests scripts artifacts && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave6-shard-*
