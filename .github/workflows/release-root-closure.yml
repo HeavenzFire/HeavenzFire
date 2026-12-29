@@ -19,6 +19,10 @@ on:
       - 'tools/release/signed-release-set.cjs'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   release-root-closure:
     runs-on: ubuntu-latest
