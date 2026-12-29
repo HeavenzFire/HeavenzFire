@@ -71,6 +71,7 @@ test('receipt ID reuse with a different payload fails closed', () => {
 
 test('invalid outcome, digest, identifier, and regressed clock fail closed', () => {
   const result = createSlotReceiptLedger({ commands: [
+    receipt('slot-seed', 0),
     receipt('slot-A', 1, { outcome: 'RUNNING' }),
     receipt('slot-B', 2, { resultSha256: 'bad' }),
     receipt('slot-C', 3, { nowMs: 999 })
