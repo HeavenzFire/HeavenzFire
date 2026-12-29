@@ -15,9 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: supabase-ledger-contract-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   schema-contract:
