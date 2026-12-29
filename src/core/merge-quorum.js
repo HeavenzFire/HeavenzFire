@@ -108,7 +108,7 @@ function evaluate(quorum, options = {}) {
   } else if (hasReject) {
     decision = 'reject';
     reason = 'rejection_vote';
-  } else if (ratio < quorum.threshold || ratio < MIN_THRESHOLD) {
+  } else if (approvalWeight < quorum.threshold || approvalWeight < MIN_THRESHOLD) {
     decision = 'reject';
     reason = 'insufficient_weight';
   } else {
