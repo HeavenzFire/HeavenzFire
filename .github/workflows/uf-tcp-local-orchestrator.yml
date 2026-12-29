@@ -1,12 +1,14 @@
 name: UF-TCP and Local Orchestrator
 on:
   push:
+    branches: [fix/hive-orchestrator-ready]
     paths:
       - 'UnifiedField/QuantumLab/uf-tcp-*'
       - 'UnifiedField/QuantumLab/UF-TCP-*'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/uf-tcp-local-orchestrator.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'UnifiedField/QuantumLab/uf-tcp-*'
       - 'UnifiedField/QuantumLab/UF-TCP-*'
@@ -15,17 +17,27 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: zdh-uf-tcp-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   deterministic-node-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Fail closed: never execute repository code on ZDH while this repository is public,
+    # or for a pull request whose head repository is not this repository.
+    if: ${{ github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: [self-hosted, Windows, X64, zdh, heavenzfire]
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
+      - name: Verify exact checked-out commit
+        shell: pwsh
+        run: if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'checked_out_sha_mismatch' }
       - name: Syntax-check policy and orchestrator
         run: |
           node --check UnifiedField/QuantumLab/uf-tcp-policy.cjs
