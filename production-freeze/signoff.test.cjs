@@ -42,3 +42,10 @@ test('receipt tooling is merged but no receipt is claimed until its exact-checko
  assert.equal(pack.workflowEvidence.receiptChasePR475.artifact, 'NOT_VERIFIED; run completion and exact checkout receipt upload required');
  assert.ok(pack.blockers.some(x => x.includes('PR #475')));
 });
+
+test('latest 10K Dots Core continuation is explicitly unmerged and unmeasured', () => {
+ assert.equal(pack.tenKProof.pr477.state, 'CLOSED_UNMERGED');
+ assert.equal(pack.tenKProof.pr477.measuredResult, 'NOT_VERIFIED');
+ assert.ok(pack.blockers.some(x => x.includes('PR #477')));
+ assert.equal(pack.currentSeparateOpenPRs[0].pr, 478);
+});
