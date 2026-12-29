@@ -8,6 +8,10 @@ on:
     paths:
       - 'src/guests/**'
       - '.github/workflows/guest-presence.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:

@@ -15,6 +15,10 @@ on:
       - '.github/workflows/htas-v1.3-conformance.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   htas-reference:
     runs-on: ubuntu-latest

@@ -14,6 +14,10 @@ on:
       - 'docs/SOPHIA_ROOM_LOCAL_VOICE.md'
       - 'docs/LOCAL_FIRST_VOICE_PLAN.md'
       - '.github/workflows/heavenzfire-voice.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   integration-tests:
     runs-on: ubuntu-latest
