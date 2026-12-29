@@ -1,0 +1,50 @@
+name: WCAG 2.2 AA accessibility checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accessibility-wcag22-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  accessibility:
+    name: axe, keyboard and reflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out authorized branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install ephemeral accessibility test dependencies
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @playwright/test @axe-core/playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run WCAG 2.2 AA axe, keyboard and 320px reflow gates
+        env:
+          CI: "true"
+        run: npx playwright test --config=tests/accessibility/playwright.config.cjs
+
+      - name: Preserve machine-readable accessibility results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wcag22-accessibility-results
+          path: |
+            test-results/accessibility.json
+            test-results/playwright/
+          if-no-files-found: warn
+          retention-days: 14
