@@ -13,9 +13,7 @@ test("ZDH admission is single-worker and fail-fast", async () => {
 test("Dots brains have explicit model/provider identities", async () => {
   const registry = await readJson("../config/dots-brains.json");
   assert.ok(registry.brains.length >= 1);
-  for (const brain of registry.brains) {
-    assert.ok(brain.agent_id && brain.role && brain.model && brain.provider);
-  }
+  for (const brain of registry.brains) assert.ok(brain.agent_id && brain.role && brain.model && brain.provider);
   assert.equal(registry.execution.concurrency, 1);
   assert.equal(registry.accounting.require_receipt_readback, true);
 });
@@ -42,7 +40,6 @@ test("edge dispatch rejects unauthenticated calls", async () => {
   });
   assert.equal(response.status, 401);
 });
-
 test("receipt verifier requires external Supabase readback before marking verified", async () => {
   const script = await readFile(new URL("../scripts/Write-VerifyInferenceReceipt.ps1", import.meta.url), "utf8");
   assert.match(script, /record_inference_receipt/);
@@ -50,14 +47,13 @@ test("receipt verifier requires external Supabase readback before marking verifi
   assert.match(script, /RECEIPT_FINAL_READBACK_FAILED/);
   assert.match(script, /readback_verified/);
   assert.match(script, /started_at.*completed_at.*latency_ms/);
-  assert.match(script, /RECEIPT_FINAL_READBACK_FAILED[\\s\\S]*Set-Content -LiteralPath \$ReceiptPath/);
+  assert.ok(script.indexOf("RECEIPT_FINAL_READBACK_FAILED") < script.indexOf("Set-Content -LiteralPath $ReceiptPath"));
 });
 test("Dots accounting separates attempted invocations from verified completions", async () => {
   const registry = await readJson("../config/dots-brains.json");
   assert.equal(registry.accounting.count_each_actual_provider_invocation, true);
   assert.equal(registry.accounting.completed_receipt_count_requires, "completed_and_readback_verified");
 });
-
 test("private runner-control template is branch-only and single-worker", async () => {
   const policy = await readJson("../private-runner-control-template/runner-policy.example.json");
   const workflow = await readFile(new URL("../private-runner-control-template/.github/workflows/private-zdh-control.yml", import.meta.url), "utf8");
@@ -66,7 +62,7 @@ test("private runner-control template is branch-only and single-worker", async (
   assert.equal(policy.execution.workflow_dispatch_only, true);
   assert.match(workflow, /refs\/heads\/feat\/owned-floor-contracts/);
   assert.match(workflow, /concurrency:/);
-  assert.match(workflow, /runner-policy\\.example\\.json/);
+  assert.ok(workflow.includes("runner-policy.example.json"));
   const admission = await readFile(new URL("../private-runner-control-template/scripts/Test-OwnedFloorAdmission.ps1", import.meta.url), "utf8");
   assert.match(admission, /max_concurrent_inferences = 1/);
   assert.match(admission, /queue_enabled = \$false/);
