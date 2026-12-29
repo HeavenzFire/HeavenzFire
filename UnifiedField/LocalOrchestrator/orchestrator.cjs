@@ -266,7 +266,7 @@ function createOrchestrator(options = {}) {
   const peerLinkFetch = options.fetchImpl || fetch;
   const peerLinkSignTaskPacket = options.peerLinkSignTaskPacket || null;
   const peerLinkAcknowledgeTaskPacket = options.peerLinkAcknowledgeTaskPacket || null;
-  const peerLinkRequireSignedPackets = options.peerLinkRequireSignedPackets === true || process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+  const peerLinkRequireSignedPackets = options.peerLinkRequireSignedPackets !== false && process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS !== 'false';
   if (provider === 'llama-cpp') {
     let localRuntime;
     try { localRuntime = new URL(llamaCppUrl); } catch { throw new Error('llama_cpp_url_invalid'); }
@@ -1110,7 +1110,7 @@ function createOrchestrator(options = {}) {
       else res.destroy();
     }
   });
-  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry, runScaleDots, scaleMaxWorkers };
+  return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry, runScaleDots, scaleMaxWorkers, peerLinkRequireSignedPackets };
 }
 
 if (require.main === module) {
@@ -1130,7 +1130,7 @@ if (require.main === module) {
     const llamaCppUrl = process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
     const executionModel = process.env.HF_ORCHESTRATOR_EXECUTION_MODEL || undefined;
     const topologyBridge = createQuantumOrchestratorBridge({ roles: ROLES });
-    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS !== 'false';
     let keyRegistry = null, taskSigner = null;
     let peerLinkSignTaskPacket = null, peerLinkAcknowledgeTaskPacket = null;
     try {

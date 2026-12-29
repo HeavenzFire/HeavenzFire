@@ -18,7 +18,7 @@ async function main() {
       if (!keyPath || !certPath) throw new Error('both HF_PEERLINK_TLS_KEY and HF_PEERLINK_TLS_CERT are required');
       tls = { key: fs.readFileSync(path.resolve(keyPath)), cert: fs.readFileSync(path.resolve(certPath)) };
     }
-    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS !== 'false';
     let trustStore = null, replayStore = null, packetAuth = null;
     if (requireSignedPackets) {
       const dataRoot = process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share');

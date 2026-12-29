@@ -7,7 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const net = require('node:net');
-const { createPeerLinkHub } = require('./peerlink-hub.cjs');
+const { createPeerLinkHub: createPeerLinkHubImpl } = require('./peerlink-hub.cjs');
+// Existing transport fixtures intentionally exercise legacy unsigned behavior; production defaults are tested separately.
+const createPeerLinkHub = options => createPeerLinkHubImpl({ requireSignedPackets: false, ...options });
 const { generateEd25519KeyPair, createSignedPacket, InMemoryChainStore, FileChainStore } = require('../QuantumLab/signed-packet-auth.cjs');
 const { PeerLinkKeyRegistry, PeerLinkTrustStore } = require('./peerlink-key-registry.cjs');
 const { PeerLinkTaskSigner } = require('./peerlink-task-signer.cjs');
@@ -38,6 +40,10 @@ function request(base, route, token, body, method = 'POST') {
     ...(body ? { body: JSON.stringify(body) } : {})
   });
 }
+
+test('production hub defaults to signed-only admission and fails closed without trust state', () => {
+  assert.throws(() => createPeerLinkHubImpl({ token: TOKEN, host: '127.0.0.1', port: 0 }), /signed_packet_auth_configuration_required/);
+});
 
 test('remote URLs require HTTPS while loopback development may use HTTP', () => {
   assert.equal(validateBaseUrl('http://127.0.0.1:18990/').hostname, '127.0.0.1');

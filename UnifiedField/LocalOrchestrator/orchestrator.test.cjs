@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createOrchestrator, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+const { createOrchestrator: createOrchestratorImpl, readManifest, runBounded, invokeLocalRuntime, invokeGatewayRuntime, invokeLlamaCppRuntime } = require('./orchestrator.cjs');
+// Provider tests use injected unsigned fixtures; production PeerLink defaults remain signed-only.
+const createOrchestrator = options => createOrchestratorImpl({ peerLinkRequireSignedPackets: false, ...options });
 const { createTaskLedger } = require('./task-ledger.cjs');
 const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
@@ -141,6 +143,12 @@ function validConsensus(candidateCommit) {
     ]
   };
 }
+
+test('orchestrator defaults PeerLink packet admission to signed-only', () => {
+  const app = createOrchestratorImpl({});
+  assert.equal(app.peerLinkRequireSignedPackets, true);
+  assert.equal(createOrchestratorImpl({ peerLinkRequireSignedPackets: false }).peerLinkRequireSignedPackets, false);
+});
 
 test('manifest contains 16 unique named roles and permits up to 16 peer-backed slots', () => {
   const manifest = readManifest();
