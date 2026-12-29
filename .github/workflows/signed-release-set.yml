@@ -15,6 +15,10 @@ on:
       - '.github/workflows/signed-release-set.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   signed-release-set:
     runs-on: ubuntu-latest
