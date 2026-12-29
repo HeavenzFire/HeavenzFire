@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../../..');
+const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../..');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
