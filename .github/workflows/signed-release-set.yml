@@ -12,7 +12,6 @@ on:
       - 'src/core/signed-release-set.js'
       - 'tools/release/signed-release-set.cjs'
       - 'tools/release/signed-release-set.test.cjs'
-      - '.github/workflows/signed-release-set.yml'
 permissions:
   contents: read
 concurrency:
