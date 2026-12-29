@@ -11,7 +11,7 @@ function createWalCompactor(o={}){
  const maxSegments=Math.max(1,Math.min(32,o.maxSegments||4)),maxBytes=o.compactBytes||1024*1024,maxCount=o.compactRecords||1000,interval=o.compactIntervalMs||300000;
  fs.mkdirSync(dir,{recursive:true});
  const m={appends:0,recoveries:0,compactions:0,rejectedSnapshots:0,rotations:0,lastSequence:0,lastCompactionAt:null,lastCompactionDurationMs:null};
- let lastCompact=0;
+ let lastCompact=Date.now();
  function locked(fn){const start=Date.now();let fd,token;while(fd===undefined){token=crypto.randomUUID();try{fd=fs.openSync(lock,'wx',0o600);fs.writeFileSync(fd,json({pid:process.pid,token,at:Date.now()}));fs.fsyncSync(fd);}catch(e){if(fd!==undefined){try{fs.closeSync(fd);}catch{}fd=undefined;}if(e.code!=='EEXIST')throw e;try{const x=JSON.parse(fs.readFileSync(lock,'utf8'));if(Date.now()-x.at>30000&&!alive(x.pid))fs.unlinkSync(lock);}catch(x){if(x.code==='ENOENT')continue;try{if(Date.now()-fs.statSync(lock).mtimeMs>30000)fs.unlinkSync(lock);}catch{}}if(Date.now()-start>=(o.lockTimeoutMs||10000))throw Error('wal_lock_timeout');Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,5);}}
  try{return fn();}finally{try{fs.closeSync(fd);}catch{}try{if(JSON.parse(fs.readFileSync(lock,'utf8')).token===token)fs.unlinkSync(lock);}catch{}}}
  function segments(){return fs.readdirSync(dir).filter(n=>n.startsWith(base+'.segment-')&&n.endsWith('.jsonl')).sort().map(n=>path.join(dir,n));}
