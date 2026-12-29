@@ -35,17 +35,18 @@ function createSwarmDispatchAdapter({
           const breaker = breakers.get(provider.id);
           const admission = breaker.acquire();
           if (!admission.allowed) throw Object.assign(new Error('provider_circuit_open'), { retryable: true, circuitSkipped: true });
+          const fence = { probe: admission.probe, generation: admission.generation };
           try {
             const response = await invoke(provider, { task, idempotencyKey: idempotencyKey || null, circuitProbe: admission.probe });
             if (!response || response.ok !== true) {
               const error = Object.assign(new Error('route_returned_non_success'), { retryable: Boolean(response && response.retryable) });
-              if (isRetryable(error)) breaker.recordFailure({ probe: admission.probe });
+              if (isRetryable(error)) breaker.recordFailure(fence);
               throw error;
             }
-            breaker.recordSuccess();
+            breaker.recordSuccess(fence);
             return response;
           } catch (error) {
-            if ((!error || error.message !== 'route_returned_non_success') && isRetryable(error) && !error.circuitSkipped) breaker.recordFailure({ probe: admission.probe });
+            if ((!error || error.message !== 'route_returned_non_success') && isRetryable(error) && !error.circuitSkipped) breaker.recordFailure(fence);
             throw error;
           }
         }

@@ -40,12 +40,40 @@ function negotiateRoute({ task, providers, policy = {} }) {
 }
 function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.now }={}) {
   if (!Number.isInteger(failureThreshold) || failureThreshold<1 || !Number.isFinite(cooldownMs) || cooldownMs<1 || typeof now!=='function') throw new TypeError('invalid_circuit_breaker_configuration');
-  let failures=0, openedAt=0, probeInFlight=false;
+  let failures=0, openedAt=0, probeInFlight=false, generation=0;
   const snapshot=()=>({ state:openedAt===0?'CLOSED':now()-openedAt>=cooldownMs?'HALF_OPEN':'OPEN', failures, openedAt:openedAt||null, probeInFlight });
+  const currentGeneration = admitted => admitted === undefined ? generation : admitted;
   return Object.freeze({
-    recordSuccess(){ failures=0; openedAt=0; probeInFlight=false; },
-    recordFailure({probe=false}={}){ failures++; if(failures>=failureThreshold && (openedAt===0 || probe)) openedAt=Math.max(1,now()); if(probe) probeInFlight=false; return snapshot(); },
-    acquire(){ if(openedAt===0)return {allowed:true,probe:false}; if(now()-openedAt<cooldownMs || probeInFlight)return {allowed:false,probe:false}; probeInFlight=true; return {allowed:true,probe:true}; },
+    recordSuccess({probe=false,generation:admitted}={}) {
+      if (currentGeneration(admitted)!==generation) return snapshot();
+      if (probe) {
+        if (!probeInFlight || openedAt===0) return snapshot();
+        failures=0; openedAt=0; probeInFlight=false; generation++;
+        return snapshot();
+      }
+      if (openedAt!==0) return snapshot();
+      failures=0;
+      return snapshot();
+    },
+    recordFailure({probe=false,generation:admitted}={}) {
+      if (currentGeneration(admitted)!==generation) return snapshot();
+      if (probe ? (!probeInFlight || openedAt===0) : openedAt!==0) return snapshot();
+      failures++;
+      if (failures>=failureThreshold) {
+        openedAt=Math.max(1,now());
+        probeInFlight=false;
+        generation++;
+      } else if (probe) {
+        probeInFlight=false;
+      }
+      return snapshot();
+    },
+    acquire() {
+      if (openedAt===0) return {allowed:true,probe:false,generation};
+      if (now()-openedAt<cooldownMs || probeInFlight) return {allowed:false,probe:false,generation};
+      probeInFlight=true;
+      return {allowed:true,probe:true,generation};
+    },
     snapshot
   });
 }
