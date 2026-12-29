@@ -17,6 +17,7 @@ try {
 } catch { $ollamaHealthy = $false }
 $reasons = @()
 if (-not $ollamaHealthy) { $reasons += "OLLAMA_UNAVAILABLE" }
+if ($totalMb -lt 6144 -or $totalMb -gt 10240) { $reasons += "HARDWARE_MEMORY_OUT_OF_RANGE" }
 if ($freeMb -lt $MinimumFreeMb) { $reasons += "FREE_MEMORY_BELOW_FLOOR" }
 if ($loaded.Count -gt 1) { $reasons += "MORE_THAN_ONE_MODEL_LOADED" }
 [ordered]@{
