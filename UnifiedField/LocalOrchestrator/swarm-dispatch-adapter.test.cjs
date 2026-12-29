@@ -122,3 +122,35 @@ test('duplicate provider identifiers are rejected before dispatch', () => {
     invoke: async () => ({ ok: true })
   }), /provider_ids_must_be_unique/);
 });
+
+
+test('a skipped concurrent half-open dispatch cannot release the active recovery probe', async () => {
+  let now = 100;
+  let rejectProbe;
+  let entered;
+  const probeEntered = new Promise(resolve => { entered = resolve; });
+  const pendingProbe = new Promise((resolve, reject) => { rejectProbe = reject; });
+  const adapter = createSwarmDispatchAdapter({
+    providers: [providers[2]],
+    breakerOptions: { failureThreshold: 1, cooldownMs: 10, now: () => now },
+    invoke: async () => {
+      if (now === 100) throw Object.assign(new Error('initial failure'), { retryable: true });
+      entered();
+      return pendingProbe;
+    }
+  });
+  await adapter.dispatch({ task });
+  now += 11;
+  const activeProbe = adapter.dispatch({ task });
+  await probeEntered;
+  const skipped = await adapter.dispatch({ task });
+  assert.equal(skipped.ok, false);
+  assert.equal(adapter.health()['local-b'].probeInFlight, true);
+  const stillSkipped = await adapter.dispatch({ task });
+  assert.equal(stillSkipped.ok, false);
+  assert.equal(adapter.health()['local-b'].probeInFlight, true);
+  rejectProbe(Object.assign(new Error('probe failed'), { retryable: true }));
+  await activeProbe;
+  assert.equal(adapter.health()['local-b'].state, 'OPEN');
+  assert.equal(adapter.health()['local-b'].probeInFlight, false);
+});

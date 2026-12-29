@@ -39,13 +39,13 @@ function createSwarmDispatchAdapter({
             const response = await invoke(provider, { task, idempotencyKey: idempotencyKey || null, circuitProbe: admission.probe });
             if (!response || response.ok !== true) {
               const error = Object.assign(new Error('route_returned_non_success'), { retryable: Boolean(response && response.retryable) });
-              if (isRetryable(error)) breaker.recordFailure();
+              if (isRetryable(error)) breaker.recordFailure({ probe: admission.probe });
               throw error;
             }
             breaker.recordSuccess();
             return response;
           } catch (error) {
-            if (!error || error.message !== 'route_returned_non_success') if (isRetryable(error)) breaker.recordFailure();
+            if ((!error || error.message !== 'route_returned_non_success') && isRetryable(error) && !error.circuitSkipped) breaker.recordFailure({ probe: admission.probe });
             throw error;
           }
         }
