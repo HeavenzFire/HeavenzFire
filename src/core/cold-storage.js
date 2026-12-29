@@ -126,6 +126,7 @@ function verify(index, options = {}) {
   }
   if (!index.merkleRoot || root !== index.merkleRoot) return { ok: false, decision: 'invalid', reason: 'merkle_root_mismatch', exitCode: 2 };
   if (!verifySignature(index, options.publicKey)) return { ok: false, decision: 'invalid', reason: 'signature_invalid', exitCode: 2 };
+  if (index.decision !== audit.decision) return { ok: false, decision: 'invalid', reason: 'decision_mismatch', exitCode: 2 };
   if (index.decision === 'hold' || auditResult.exitCode === 1) {
     return { ok: false, decision: 'hold', reason: 'cold_storage_hold', exitCode: 1, indexId: index.indexId };
   }
