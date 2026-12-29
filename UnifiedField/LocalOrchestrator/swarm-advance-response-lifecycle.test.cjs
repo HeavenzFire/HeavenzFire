@@ -224,3 +224,40 @@ test('pinned HTTPS abort teardown contains hostile destroy hooks and attempts bo
   assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORTED' });
   assert.equal(requestDestroyCalls, 1);
 });
+
+
+test('pinned HTTPS contains hostile destroy hooks when abort fires during request construction', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let abortHandler;
+  let requestDestroyCalls = 0;
+  let writes = 0;
+  let ends = 0;
+  const signal = {
+    aborted:false,
+    addEventListener(name, handler) { if (name === 'abort') abortHandler = handler; },
+    removeEventListener() {}
+  };
+  const httpsClient = {
+    request() {
+      const request = new EventEmitter();
+      request.setTimeout = () => {};
+      request.write = () => { writes++; };
+      request.end = () => { ends++; };
+      request.destroy = () => {
+        requestDestroyCalls++;
+        throw new Error('hostile synchronous request destroy');
+      };
+      abortHandler();
+      return request;
+    }
+  };
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, {
+    httpsClient, signal, body:'must-not-be-written'
+  });
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORTED' });
+  assert.equal(requestDestroyCalls, 1);
+  assert.equal(writes, 0);
+  assert.equal(ends, 0);
+});
