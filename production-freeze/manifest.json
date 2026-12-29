@@ -230,6 +230,13 @@
       "rollback": "SYNTHETIC_TEST_ONLY_PENDING_CI",
       "secretScan": "PENDING_CI",
       "signedAttestation": "PENDING_WORKFLOW"
+    },
+    "signoffPack": {
+      "path": "production-freeze/signoff/cutover-signoff.v1.json",
+      "sha256": "8babf403e94a7cc579c9d8ae472e63b8bda059ddad869652b53e9c9548a09582",
+      "status": "NOT_APPROVED",
+      "gateState": "PENDING_CI",
+      "productionCutover": false
     }
   },
   "signoff": {
@@ -282,6 +289,22 @@
       [
         "Cutover secret-pattern scan",
         "PENDING_CI"
+      ],
+      [
+        "Cutover signoff pack canonical SHA-256",
+        "PASS_LOCAL"
+      ],
+      [
+        "Cold-boot, burn-in, rollback, and deterministic GO/NO-GO CI evidence",
+        "PENDING_CI"
+      ],
+      [
+        "Exact-head signed attestation",
+        "PENDING_CI"
+      ],
+      [
+        "Operator production approval",
+        "NOT_APPROVED"
       ]
     ]
   },
@@ -291,9 +314,12 @@
     "docs/cutover/COLD-START-BURNIN.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
+    "production-freeze/amendments/signoff-pack.v1.json",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
     "production-freeze/manifest.json",
+    "production-freeze/signoff.test.cjs",
+    "production-freeze/signoff/cutover-signoff.v1.json",
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs"
   ],
@@ -314,7 +340,19 @@
         "tests/cutover/cold-start-burnin.test.cjs"
       ],
       "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "cutover-signoff-pack",
+      "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+      "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2",
+      "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+      "paths": [
+        "production-freeze/amendments/signoff-pack.v1.json",
+        "production-freeze/signoff/cutover-signoff.v1.json",
+        "production-freeze/signoff.test.cjs"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071"
+  "manifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4"
 }
