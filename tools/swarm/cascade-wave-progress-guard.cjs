@@ -46,6 +46,7 @@ function summarizeWave(wave, jobs) {
     const members = jobs.filter(job => job.wave === wave && job.shard === shard);
     const counts = emptyCounts();
     for (const job of members) counts[job.status]++;
+    counts.planned = DOTS_PER_SHARD - members.length;
     const status = counts.completed === DOTS_PER_SHARD ? 'completed'
       : counts.running ? 'running'
       : counts.queued ? 'queued'
@@ -156,7 +157,7 @@ function createWaveProgressGuard(input = {}) {
     waves: byWave,
     jobs: Array.from({ length: TOTAL_DOTS }, (_, i) => {
       const id = identity(i + 1);
-      const found = observed.find(job => job.jobId === id.jobId);
+      const found = observedById.get(id.jobId);
       return { ...id, status: found ? found.status : 'planned', dispatched: false };
     })
   };
