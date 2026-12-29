@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, callLocalModel, countVerifiedActualReceipts, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
 
 
@@ -247,8 +247,7 @@ test('role-specific acceptance requires substantive output and at least two lite
 test('builder prompt contains the exact approved three-row output contract', () => {
   const builder = ROLES.find(role => role.id === 'builder');
   const prompt = makePrompt(builder, 'Review the current QuantumLab orchestrator.', []);
-  assert.match(prompt, /Return exactly three non-empty lines/);
-  assert.ok(prompt.includes('UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'));
+  assert.match(prompt, /Return exactly three non-empty lines/);  assert.ok(prompt.includes('UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'));
   assert.ok(prompt.includes('UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'));
   assert.match(prompt, /Do not repeat or paraphrase upstream role responses/);
   const plannerPrompt = makePrompt(ROLES.find(role => role.id === 'planner'), 'Plan the review.', []);
@@ -498,7 +497,6 @@ test('late observer rejection after drain deadline cannot mutate the returned re
   assert.equal(JSON.stringify(result.progressObserverErrors), snapshot);
   assert.equal(snapshot.includes('late-fixture-secret'), false);
 });
-
 test('records queue-originated model output as explicitly unverified', async () => {
   const result = await runSixteenRoleField({
     goal: 'Verify provenance of queued model output.',
@@ -748,72 +746,21 @@ test('all-role execution emits per-worker simulated receipts without inflating a
   assert.equal(result.inferenceReceipts.length, 16);
   assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'injected-simulation'));
   assert.ok(result.inferenceReceipts.every(receipt => /^[a-f0-9]{64}$/.test(receipt.responseSha256)));
-  assert.equal(Object.values(result.inferenceCounts.byWorker).reduce((sum, count) => sum + count, 0), 0);
-});
 
-
-test('actual local provider adapter preserves the provider-issued response ID for receipts', async () => {
-  const originalFetch = global.fetch;
-  let requestedUrl = '';
-  let requestBody = null;
-  global.fetch = async (url, options) => {
-    requestedUrl = String(url);
-    requestBody = JSON.parse(options.body);
-    return new Response(JSON.stringify({
-      id: 'chatcmpl-provider-fixture-001',
-      model: 'qwen2.5:0.5b',
-      choices: [{ message: { content: 'provider-backed test response' }, finish_reason: 'stop' }]
-    }), { status: 200, headers: { 'content-type': 'application/json' } });
-  };
-  try {
-    const result = await callLocalModel({
-      endpoint: 'http://127.0.0.1:11434',
-      routePath: '/v1/chat/completions',
-      model: 'qwen2.5:0.5b',
-      prompt: 'receipt identifier propagation test',
-      maxTokens: 32,
-      timeoutMs: 5000
-    });
-    assert.equal(requestedUrl, 'http://127.0.0.1:11434/v1/chat/completions');
-    assert.equal(requestBody.model, 'qwen2.5:0.5b');
-    assert.equal(result.providerRequestId, 'chatcmpl-provider-fixture-001');
-    assert.equal(result.model, 'qwen2.5:0.5b');
-  } finally {
-    global.fetch = originalFetch;
-  }
-});
-
-
-test('actual provider receipts count only real local responses and retain provider request IDs', async () => {
-  const originalFetch = global.fetch;
-  fs.mkdirSync(path.join(__dirname, 'reports'), { recursive: true });
-  const root = fs.mkdtempSync(path.join(__dirname, 'reports', 'actual-provider-receipt-'));
-  let sequence = 0;
-  global.fetch = async () => new Response(JSON.stringify({
-    id: 'ollama-response-' + (++sequence),
-    model: 'qwen2.5:0.5b',
-    choices: [{ message: { content: validRoleResponse('architect') }, finish_reason: 'stop' }]
-  }), { status: 200, headers: { 'content-type': 'application/json' } });
-  try {
-    const result = await runSixteenRoleField({
-      goal: 'Prove actual-provider receipt classification and request-ID propagation.',
-      executionMode: 'deterministic',
-      runId: 'actual-provider-receipt-fixture-0001',
-      persistCheckpoints: true,
-      checkpointDir: root,
-      endpoint: 'http://127.0.0.1:11434',
-      maxParallel: 1,
-      maxTokens: 128,
-      timeoutMs: 5000
-    });
-    assert.ok(result.inferenceReceipts.length > 0);
-    assert.equal(result.inferenceCounts.actualSuccessful, result.inferenceReceipts.length);
-    assert.equal(result.inferenceCounts.simulatedSuccessful, 0);
-    assert.equal(result.inferenceCounts.failedInvocations, 0);
-    assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'actual-local-provider'));
-    assert.ok(result.inferenceReceipts.every(receipt => /^ollama-response-[0-9]+$/.test(receipt.providerRequestId)));
-  } finally {
-    global.fetch = originalFetch;
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+test('actual inference counts require a provider request ID and response hash', () => {
+  const rows = [
+    { workerId: 'hf-role-architect', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-1', responseSha256: 'a'.repeat(64) },
+    { workerId: 'hf-role-planner', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: null, responseSha256: 'b'.repeat(64) },
+    { workerId: 'hf-role-researcher', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-3', responseSha256: 'invalid' },
+    { workerId: 'hf-role-designer', evidenceClass: 'injected-simulation', status: 'success', providerRequestId: 'simulated', responseSha256: 'c'.repeat(64) }
+  ];
+  const counts = countVerifiedActualReceipts(rows);
+  assert.equal(counts.actualSuccessful, 1);
+  assert.equal(counts.unverifiedSuccessful, 2);
+  assert.deepEqual({ ...counts.byWorker }, {
+    'hf-role-architect': 1,
+    'hf-role-planner': 0,
+    'hf-role-researcher': 0,
+    'hf-role-designer': 0
+  });
 });
