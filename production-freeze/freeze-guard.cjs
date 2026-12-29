@@ -45,9 +45,9 @@ if (require.main === module) {
   const manifestPath = args.includes('--manifest') ? args[args.indexOf('--manifest') + 1] : 'production-freeze/manifest.json';
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   if (fileIndex < 0 || !args[fileIndex + 1]) throw new Error('freeze_changed_paths_file_required');
-  const paths = fs.readFileSync(args[fileIndex + 1], 'utf8').split(/\\r?\\n/).filter(Boolean);
+  const paths = fs.readFileSync(args[fileIndex + 1], 'utf8').split(/\r?\n/).filter(Boolean);
   const result = evaluateFreeze(manifest, paths);
-  process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   if (!result.ok) process.exitCode = 1;
 }
 module.exports = { canonical, digestManifest, verifyInventory, evaluateFreeze };
