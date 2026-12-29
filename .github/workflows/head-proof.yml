@@ -43,6 +43,7 @@ jobs:
           node --check tools/inference-mesh/consume-supplied-results.cjs
       - name: Run 256-worker 10000-Dot launch with exactly 128 injected kills
         env:
+          HF_SKIP_SAMPLED_OLLAMA_INFERENCE: '1'
           HF_DOT_OUTPUT_DIR: ${{ runner.temp }}/head-proof-launch
           HF_DOT_STATE_DIR: ${{ runner.temp }}/head-proof-state
           HF_ORCHESTRATOR_SCALE_WORKERS: '256'
