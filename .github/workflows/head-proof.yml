@@ -20,10 +20,9 @@ on:
 permissions:
   contents: read
 
-# Keep only the newest proof for this workflow/ref. A newer HEAD cancels the
-# running stale proof and replaces any older pending proof in this group.
+# Preserve the original group key so this policy also supersedes the old pending run.
 concurrency:
-  group: head-proof-${{ github.workflow }}-${{ github.ref }}
+  group: head-proof-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
