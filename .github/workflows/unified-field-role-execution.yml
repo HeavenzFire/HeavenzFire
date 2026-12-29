@@ -1,22 +1,22 @@
-name: Unified Field 16-role inference diagnostic (ZDH local)
+name: Unified Field 16-role inference diagnostic (ZDH local, dispatch only)
 
 on:
-  push:
-    branches: [fix/hive-orchestrator-ready]
-    paths:
-      - 'UnifiedField/QuantumLab/**'
-      - '.github/workflows/unified-field-role-execution.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Unique run IDs preserve every dispatch; one registered ZDH runner serializes all jobs.
+concurrency:
+  group: zdh-8gb-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   execute-sixteen-role-dag:
-    if: ${{ github.event.repository.private == true && ((github.event_name == 'push' && github.ref == 'refs/heads/fix/hive-orchestrator-ready') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && github.actor == 'HeavenzFire' }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     # Exactly one registered runner with these labels enforces concurrency 1 across this lane.
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - name: ZDH RAM admission gate (8GB-class host; no process termination)
         shell: pwsh
@@ -35,16 +35,16 @@ jobs:
             throw "ZDH_RAM_GATE_BLOCKED: free RAM $freeMb MB is below 2048 MB. Zach must relieve Chrome/workload pressure manually. No processes were terminated; runner becomes available for the next queued job."
           }
       - name: Check out exact triggering commit without persisted credentials
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
           submodules: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version: '20'
       - name: Verify local Ollama and exact registered role models
         shell: pwsh
         run: |
@@ -75,13 +75,13 @@ jobs:
         env:
           HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
           HF_UNIFIED_FIELD_MAX_PARALLEL: '1'
-          HF_UNIFIED_FIELD_MAX_TOKENS: '256'
+          HF_UNIFIED_FIELD_MAX_TOKENS: '128'
           HF_UNIFIED_FIELD_TIMEOUT_MS: '120000'
         run: |
           $ErrorActionPreference = 'Stop'
           $goal = 'Audit this repository and this exact CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it.'
           $runId = 'zdh-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT
-          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs $goal "--execution-mode=deterministic" "--run-id=$runId" '--max-parallel=1' '--max-tokens=256' '--timeout-ms=120000'
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs $goal "--execution-mode=deterministic" "--run-id=$runId" '--max-parallel=1' '--max-tokens=128' '--timeout-ms=60000'
           if ($LASTEXITCODE -ne 0) {
             Write-Error 'The 16-role quality gate failed. The workflow remains failed; no ABSTAIN-to-green conversion is permitted.'
             exit $LASTEXITCODE
@@ -138,7 +138,7 @@ jobs:
           }
       - name: Upload redacted inference receipts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: zdh-sixteen-role-evidence-${{ github.run_id }}
           path: zdh-evidence/inference-receipts.json
