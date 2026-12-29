@@ -49,6 +49,8 @@ test("receipt verifier requires external Supabase readback before marking verifi
   assert.match(script, /owned_floor_inference_receipts\?receipt_id=/);
   assert.match(script, /RECEIPT_FINAL_READBACK_FAILED/);
   assert.match(script, /readback_verified/);
+  assert.match(script, /started_at.*completed_at.*latency_ms/);
+  assert.match(script, /RECEIPT_FINAL_READBACK_FAILED[\\s\\S]*Set-Content -LiteralPath \$ReceiptPath/);
 });
 test("Dots accounting separates attempted invocations from verified completions", async () => {
   const registry = await readJson("../config/dots-brains.json");
@@ -64,4 +66,8 @@ test("private runner-control template is branch-only and single-worker", async (
   assert.equal(policy.execution.workflow_dispatch_only, true);
   assert.match(workflow, /refs\/heads\/feat\/owned-floor-contracts/);
   assert.match(workflow, /concurrency:/);
+  assert.match(workflow, /runner-policy\\.example\\.json/);
+  const admission = await readFile(new URL("../private-runner-control-template/scripts/Test-OwnedFloorAdmission.ps1", import.meta.url), "utf8");
+  assert.match(admission, /max_concurrent_inferences = 1/);
+  assert.match(admission, /queue_enabled = \$false/);
 });
