@@ -649,7 +649,7 @@ test('pinned HTTPS dispatch enforces empty Content-Length framing on 205 Reset C
       return request;
     }};
     const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
-    assert.deepEqual(result,scenario.expected);
+    assert.deepEqual({...result,headers:result.headers===undefined?undefined:{...result.headers}},{...scenario.expected,headers:scenario.expected.headers===undefined?undefined:{...scenario.expected.headers}});
   }
 });
 
