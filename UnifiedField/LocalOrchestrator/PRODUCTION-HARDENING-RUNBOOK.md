@@ -7,7 +7,7 @@ Startup validates loopback binding, port, timeout, queue and memory policy bound
 JSON responses add no-store, nosniff, frame denial, restrictive CSP, referrer and permissions policies. Public errors use stable taxonomy values and never echo exception text, paths, credentials or provider bodies. Existing bearer auth and trusted-human approval remain authoritative.
 
 ## Resource policy and dependencies
-Existing admission control, capacity governor, leases and provider timeouts remain the runtime controls. The new memory/queue values are validated policy bounds, not kernel-enforced RSS caps. CI uses Node 22 and built-in node:test; no new runtime dependency. Workflow permissions are read-only. Third-party workflow actions should be pinned to immutable commit SHAs before accepting external action supply-chain risk.
+Existing admission control, capacity governor, leases and provider timeouts remain the runtime controls. The new memory/queue values are validated policy bounds, not kernel-enforced RSS caps. CI uses Node 22 and built-in node:test; no new runtime dependency. Checkout and setup-node actions are pinned to immutable commit SHAs; workflow permissions are read-only.
 
 ## Chaos/recovery procedure
 Run the focused workflow. The chaos tests append a torn uncommitted WAL tail, restart a child process, and verify every newline-terminated committed record survives. ENOSPC is simulated during append and the failed record must not appear committed. Clock rollback is injected without changing host time. Provider outage maps to LOCAL_ONLY, storage failure to READ_ONLY, and queue saturation to BACKPRESSURE.
