@@ -69,7 +69,7 @@ test('legacy Spirit Runtime ledger counts brains and flags unknown tokens withou
     { model: 'Muse', tokens: 'unknown', receiptHash: 'b'.repeat(64) },
     { model: 'GPT-6', tokens: 'unknown', receiptHash: 'c'.repeat(64) }
   ];
-  fs.writeFileSync(filePath, rows.map(row => JSON.stringify(row)).join('\\n') + '\\n');
+  fs.writeFileSync(filePath, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
   const audit = auditLegacyRuntimeLedger(filePath);
   assert.equal(audit.recordCount, 3);
   assert.equal(audit.hashChainStatus, 'NOT_PRESENT_IN_LEGACY_SCHEMA');
