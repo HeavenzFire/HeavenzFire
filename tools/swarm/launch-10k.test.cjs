@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
@@ -11,7 +10,8 @@ const { spawnSync } = require('node:child_process');
 test('tools/swarm launch-10k entrypoint runs 256 forked workers and persists signed 10k proof', { timeout: 240000 }, () => {
   const root = path.resolve(__dirname, '../..');
   const entrypoint = path.join(__dirname, 'launch-10k.cjs');
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'heavenzfire-tools-launch-10k-'));
+  const out = path.join(root, 'artifacts', 'launch-10k-ci-proof');
+  fs.rmSync(out, { recursive: true, force: true });
   try {
     const run = spawnSync(process.execPath, [entrypoint, '--workers', '256', '--dots', '10000',
       '--inject-kills', '64', '--delay-ms', '30', '--out', out], {
@@ -44,7 +44,5 @@ test('tools/swarm launch-10k entrypoint runs 256 forked workers and persists sig
     assert.equal(verification.workerReceiptCount, 10000);
     assert.equal(crypto.verify(null, payload, publicKey, signature), true);
     assert.equal(fs.readFileSync(path.join(out, 'worker-receipts.jsonl'), 'utf8').trim().split(/\r?\n/).length, 10000);
-  } finally {
-    fs.rmSync(out, { recursive: true, force: true });
   }
 });
