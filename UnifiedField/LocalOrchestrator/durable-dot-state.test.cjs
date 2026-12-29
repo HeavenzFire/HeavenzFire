@@ -56,3 +56,24 @@ test('stale writer lock is recovered only when the recorded PID is absent', () =
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('snapshot tampering and unsafe Dot identifiers fail closed without appending WAL data', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dot-state-security-'));
+  try {
+    let state = createDurableDotState({ dir });
+    state.append('assigned', 'safe-dot-1', { attempt: 1 });
+    state.snapshot();
+    state.close();
+    const snapshotPath = path.join(dir, 'dots.snapshot.json');
+    const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    snapshot.records[0][1].state = 'completed';
+    fs.writeFileSync(snapshotPath, JSON.stringify(snapshot));
+    assert.throws(() => createDurableDotState({ dir }), /snapshot_integrity_failure/);
+    state = createDurableDotState({ dir: path.join(dir, 'clean') });
+    assert.throws(() => state.append('assigned', '../escape', { attempt: 1 }), /event_invalid/);
+    assert.equal(fs.existsSync(path.join(dir, 'clean', 'dots.wal.jsonl')), false);
+    state.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

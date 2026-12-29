@@ -30,3 +30,10 @@ test('forked pool recovers killed OS workers and signs one terminal receipt per 
 test('forked pool rejects duplicate Dot IDs before starting child processes', async () => {
   await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'same' }, { id: 'same' }], workers: 2 }), /dot_ids_must_be_unique/);
 });
+
+test('forked pool rejects traversal identifiers, structured IPC payloads, and oversized values before spawning', async () => {
+  await assert.rejects(() => runForkedDotBatch({ dots: [{ id: '../outside', value: 1 }], workers: 1 }), /safe_strings/);
+  await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'safe-dot', value: { nested: true } }], workers: 1 }), /dot_value_invalid/);
+  await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'safe-dot', value: 'x'.repeat(12001) }], workers: 1 }), /dot_value_invalid/);
+  await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'safe-dot', value: 1, delayMs: 2001 }], workers: 1 }), /dot_delay_invalid/);
+});

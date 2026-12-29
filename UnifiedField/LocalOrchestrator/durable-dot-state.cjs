@@ -11,10 +11,19 @@ function digest(value) { return crypto.createHash('sha256').update(stable(value)
 
 function createDurableDotState(options = {}) {
   const dir = path.resolve(options.dir || '.heavenzfire-swarm-state');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const dirStat = fs.lstatSync(dir);
+  if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) throw new Error('durable_dot_state_directory_must_be_real_directory');
+  function assertRegularIfPresent(file) {
+    try { const stat = fs.lstatSync(file); if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('durable_dot_state_file_must_be_regular'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
   const walPath = path.join(dir, 'dots.wal.jsonl');
   const snapshotPath = path.join(dir, 'dots.snapshot.json');
   const lockPath = path.join(dir, 'writer.lock');
-  fs.mkdirSync(dir, { recursive: true });
+  assertRegularIfPresent(path.join(dir, 'dots.wal.jsonl'));
+  assertRegularIfPresent(path.join(dir, 'dots.snapshot.json'));
+  assertRegularIfPresent(path.join(dir, 'writer.lock'));
   let lockFd;
   function acquireWriterLock(retry = true) {
     try { return fs.openSync(lockPath, 'wx', 0o600); }
@@ -43,6 +52,7 @@ function createDurableDotState(options = {}) {
   const terminal = new Map();
   let closed = false;
 
+  function validDotId(id) { return typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(id); }
   function apply(event) {
     if (!event || !Number.isSafeInteger(event.sequence) || event.sequence !== sequence + 1 ||
         event.previousHash !== previousHash || typeof event.hash !== 'string') {
@@ -50,7 +60,7 @@ function createDurableDotState(options = {}) {
     }
     const body = { sequence: event.sequence, previousHash: event.previousHash, type: event.type, dotId: event.dotId, data: event.data };
     if (digest(body) !== event.hash) throw new Error('durable_dot_state_hash_invalid');
-    if (typeof event.dotId !== 'string' || !event.dotId) throw new Error('durable_dot_state_dot_id_invalid');
+    if (!validDotId(event.dotId) || !event.data || typeof event.data !== 'object' || Array.isArray(event.data)) throw new Error('durable_dot_state_event_invalid');
     const prior = records.get(event.dotId) || { attempts: 0, state: 'pending' };
     if (event.type === 'assigned') {
       if (terminal.has(event.dotId)) return;
@@ -77,9 +87,26 @@ function createDurableDotState(options = {}) {
   function loadSnapshot() {
     if (!fs.existsSync(snapshotPath)) return;
     const snap = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
-    if (snap.schema !== 'heavenzfire.dot-state.snapshot.v1' || !Array.isArray(snap.records) ||
-        !Array.isArray(snap.terminal) || !Number.isSafeInteger(snap.sequence) ||
-        typeof snap.previousHash !== 'string') throw new Error('durable_dot_state_snapshot_invalid');
+    if (!snap || snap.schema !== 'heavenzfire.dot-state.snapshot.v2' || !Array.isArray(snap.records) ||
+        !Array.isArray(snap.terminal) || !Number.isSafeInteger(snap.sequence) || snap.sequence < 0 ||
+        typeof snap.previousHash !== 'string' || !/^[a-f0-9]{64}$/.test(snap.previousHash) ||
+        typeof snap.checksum !== 'string') throw new Error('durable_dot_state_snapshot_invalid');
+    const { checksum, ...payload } = snap;
+    if (digest(payload) !== checksum) throw new Error('durable_dot_state_snapshot_integrity_failure');
+    const seenRecords = new Set(), seenTerminal = new Set();
+    for (const pair of snap.records) {
+      if (!Array.isArray(pair) || pair.length !== 2 || !validDotId(pair[0]) || seenRecords.has(pair[0]) ||
+          !pair[1] || typeof pair[1] !== 'object' || Array.isArray(pair[1]) ||
+          !['pending', 'running', 'completed', 'failed'].includes(pair[1].state) ||
+          !Number.isSafeInteger(pair[1].attempts) || pair[1].attempts < 0) throw new Error('durable_dot_state_snapshot_record_invalid');
+      seenRecords.add(pair[0]);
+    }
+    for (const pair of snap.terminal) {
+      if (!Array.isArray(pair) || pair.length !== 2 || !validDotId(pair[0]) || seenTerminal.has(pair[0]) ||
+          !pair[1] || typeof pair[1] !== 'object' || Array.isArray(pair[1])) throw new Error('durable_dot_state_snapshot_terminal_invalid');
+      seenTerminal.add(pair[0]);
+    }
+    if (snap.sequence === 0 && snap.previousHash !== '0'.repeat(64)) throw new Error('durable_dot_state_snapshot_chain_invalid');
     sequence = snap.sequence;
     previousHash = snap.previousHash;
     for (const [id, value] of snap.records) records.set(id, value);
@@ -110,6 +137,9 @@ function createDurableDotState(options = {}) {
 
   function append(type, dotId, data = {}) {
     if (closed) throw new Error('durable_dot_state_closed');
+    if (!['assigned', 'requeued', 'completed', 'failed'].includes(type) || !validDotId(dotId) || !data || typeof data !== 'object' || Array.isArray(data) || Buffer.byteLength(stable(data)) > 65536) throw new Error('durable_dot_state_event_invalid');
+    if (type === 'assigned' && data.attempt !== undefined && (!Number.isSafeInteger(data.attempt) || data.attempt < 1 || data.attempt > 100)) throw new Error('durable_dot_state_attempt_invalid');
+    if (type === 'completed' && (!data.receipt || typeof data.receipt !== 'object' || Array.isArray(data.receipt))) throw new Error('durable_dot_state_receipt_invalid');
     const walExisted = fs.existsSync(walPath);
     if (type === 'completed' && terminal.has(dotId)) {
       if (stable(terminal.get(dotId)) === stable(data.receipt)) return { duplicate: true, dotId };
@@ -131,12 +161,13 @@ function createDurableDotState(options = {}) {
   function snapshot() {
     if (closed) throw new Error('durable_dot_state_closed');
     const value = {
-      schema: 'heavenzfire.dot-state.snapshot.v1',
+      schema: 'heavenzfire.dot-state.snapshot.v2',
       sequence, previousHash,
       records: [...records.entries()],
       terminal: [...terminal.entries()],
       writtenAt: new Date().toISOString()
     };
+    value.checksum = digest(value);
     const temp = snapshotPath + '.tmp-' + process.pid;
     const fd = fs.openSync(temp, 'w', 0o600);
     try { fs.writeSync(fd, JSON.stringify(value)); fs.fsyncSync(fd); }
