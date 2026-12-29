@@ -12,7 +12,7 @@ test('dry-run registers, heartbeats, and inspects outbox without network or file
   assert.equal(daemon.DRY_RUN,true);
   assert.deepEqual(await daemon.register(),{dry_run:true,route:'/v1/swarm/workers/register'});
   assert.deepEqual(await daemon.heartbeat(),{dry_run:true,route:'/v1/swarm/workers/heartbeat'});
-  assert.deepEqual(await daemon.flushOutbox(),{dry_run:true,examined:1,eligible:1});
+  assert.deepEqual(await daemon.flushOutbox(),{dry_run:true,examined:1,hash_field_valid:1});
   assert.equal(calls,0);
   assert.deepEqual(await fs.readdir(outbox),['receipt.json']);
   await assert.rejects(()=>fs.access(path.join(root,'sent')));
@@ -39,7 +39,7 @@ test('one-shot dry-run CLI exits with a JSON summary and leaves receipt queued',
   const summary=JSON.parse(result.stdout.trim());
   assert.equal(summary.mode,'dry-run');
   assert.equal(summary.outbox.examined,1);
-  assert.equal(summary.outbox.eligible,1);
+  assert.equal(summary.outbox.hash_field_valid,1);
   assert.deepEqual(await fs.readdir(outbox),['cli.json']);
   await assert.rejects(()=>fs.access(path.join(root,'sent')));
  }finally{await fs.rm(root,{recursive:true,force:true});}
