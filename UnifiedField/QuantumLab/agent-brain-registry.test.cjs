@@ -31,10 +31,5 @@ test('every role has an explicit model identity; generic model aliases are not a
     assert.notEqual(model, 'latest');
     models.add(model);
   }
-  assert.deepEqual([...models].sort(), [
-    'heavenzfire-runtime:latest',
-    'heavenzfire:latest',
-    'llama3.2:1b',
-    'qwen2.5:0.5b'
-  ]);
+  assert.deepEqual([...models].sort(), ['qwen2.5:0.5b']);
 });
