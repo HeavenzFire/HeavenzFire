@@ -39,7 +39,7 @@ function signed(overrides = {}) {
 }
 function verify(anchor, overrides = {}) {
   return verifySignedEvidenceAnchor(anchor, {
-    publicKey: keys.publicKey, manifest, ledgerPath, now,
+    publicKey: keys.publicKey, manifest, ledgerPath,
     expectedRepository: base.repository, expectedBranch: base.branch,
     expectedCommitSha: base.commitSha, minimumSequence: 1,
     expectedPreviousAnchorHash: null, ...overrides
