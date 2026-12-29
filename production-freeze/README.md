@@ -46,3 +46,5 @@ The latest freeze branch head is `0ee964548a31f924f7811b98112c44de8a7d44f8` afte
 ## Latest freeze head after dispatch-adapter merge
 
 The latest hardbake head is `a479f518b0dbaea7dd36a35fedac0aa1e6a96e31`, after merged PR #479 (canonical manifest digest correction) and #480 (idempotency-gated dispatch adapter). Both PRs have queued hosted workflows; no regression, secret-scan, or exact-head receipt pass is verified. The dispatch adapter remains an explicit API seam and is not wired into production dispatch. The expanded signoff pack records both merges, their run IDs, the 10K proof blockers, and the Zach-only approval steps.
+
+PR #482 corrected the canonical manifest digest and prior amendment binding after the dispatch-adapter merge. The current signoff amendment is based on exact head `1188e03298e1fa76720930c95461870fe9d3c284`. PR #482's freeze/guard and post-merge workflows remain queued/pending; no CI pass or signed receipt is claimed.
