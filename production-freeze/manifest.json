@@ -240,7 +240,27 @@
         "pr459": "merged; 10k compaction test scope; hosted results not verified",
         "pr464": "merged; 10,000-event replay test scope; hosted results not verified",
         "pr465": "merged; 10,000-entry migration test scope; hosted results not verified",
-        "measuredResult": "NOT_VERIFIED: no completed Actions run/artifact; no P95/throughput/memory value claimed"
+        "measuredResult": "NOT_VERIFIED: #448 benchmark artifact and #472 exact-head proof artifact unavailable; all associated Actions runs queued/pending. No P95/throughput/memory value claimed.",
+        "pr472": {
+          "state": "closed_unmerged_not_in_freeze",
+          "branch": "work/gpt-10k-proof-ledger",
+          "head": "be8637b97ba57e21c646b64d9c9c667cf061690f",
+          "scope": "10,000 single-process logical items; latency percentiles, throughput, heap/RSS, deterministic digest, Dots and legacy ledger audit",
+          "runs": {
+            "queued": [
+              52474087303,
+              52474087378,
+              52474087440
+            ],
+            "pending": [
+              52474087326,
+              52474087329,
+              52474087299
+            ]
+          },
+          "artifact": "NOT_RETRIEVED",
+          "measurements": "NOT_VERIFIED"
+        }
       },
       "cutover": {
         "priorPrs": [
@@ -288,6 +308,14 @@
           52473458407,
           52473458409,
           52473458405
+        ],
+        "proof472": [
+          52474087303,
+          52474087378,
+          52474087440,
+          52474087326,
+          52474087329,
+          52474087299
         ]
       },
       "receipt": "BLOCKED: no completed exact-base signed green receipt verified."
@@ -307,7 +335,7 @@
       ],
       [
         "10K benchmark artifact and numeric results",
-        "BLOCKED_RUNNER_QUEUE"
+        "BLOCKED_RUNNER_QUEUE; #472 CLOSED_UNMERGED"
       ],
       [
         "Cutover source reconciled without duplicate implementation",
@@ -382,14 +410,15 @@
     {
       "id": "final-signoff-pack",
       "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
-      "amendmentSha256": "b2a4c3614aee36d5b2449d4d8e6ad6c34f2570da054a549ee8688b166a51787b",
+      "amendmentSha256": "0b27957d271cfcaab79db64c62e80cf743162b75158d3cdc594ebe0abe5361de",
       "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
       "paths": [
         "production-freeze/amendments/final-signoff.v1.json",
         "production-freeze/FINAL-PRODUCTION-SIGNOFF.md"
       ],
-      "attestationStatus": "PENDING_WORKFLOW"
+      "attestationStatus": "PENDING_WORKFLOW",
+      "signoffPackSha256": "f029bc915b36f5c52497b24e11b07290c4a63632f0b78f017b33036fcc76f4b5"
     }
   ],
-  "manifestSha256": "1e3219164e9d13354b3c359afe2bade7f67580a3fb6fdc5f268e4f5b9c2c3686"
+  "manifestSha256": "3c793bb396c05e92b80dc2482554206658b3bc3f91a0ab9b552521e0b950c9db"
 }
