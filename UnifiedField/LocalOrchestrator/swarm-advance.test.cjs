@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'); const assert=require('node:assert/strict');
-const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions}=require('./swarm-advance.cjs');
+const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint,createPinnedHttpsRequestOptions,dispatchPinnedHttpsRequest}=require('./swarm-advance.cjs');
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
 const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
 const providers=[
@@ -309,4 +309,61 @@ test('pinned HTTPS options reject Host and :authority header overrides', async (
   const accepted=createPinnedHttpsRequestOptions(provider,resolution,{headers:{'content-type':'application/json'}});
   assert.equal(accepted.ok,true);
   assert.deepEqual(accepted.options.headers,{'content-type':'application/json'});
+});
+
+test('actual HTTPS dispatch uses only the validated pinned lookup and preserves TLS hostname', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com:8443/v1/chat'};
+  let requestOptions, written, ended=false, timeout;
+  const fakeHttps={request(options,callback) {
+    requestOptions=options;
+    const req=new EventEmitter();
+    req.setTimeout=(ms,fn)=>{timeout={ms,fn};};
+    req.write=value=>{written=value;};
+    req.end=()=>{
+      ended=true;
+      const response=new EventEmitter();
+      response.statusCode=200;
+      response.headers={'content-type':'application/json'};
+      callback(response);
+      queueMicrotask(()=>{response.emit('data',Buffer.from('{"ok":true}'));response.emit('end');});
+    };
+    req.destroy=()=>{};
+    return req;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{method:'POST',headers:{'content-type':'application/json'},body:'{"prompt":"safe"}',timeoutMs:2500,httpsClient:fakeHttps});
+  assert.equal(result.ok,true);
+  assert.equal(result.statusCode,200);
+  assert.equal(result.body,'{"ok":true}');
+  assert.equal(requestOptions.lookup,resolution.lookup);
+  assert.equal(requestOptions.hostname,'inference.example.com');
+  assert.equal(requestOptions.servername,'inference.example.com');
+  assert.equal(requestOptions.rejectUnauthorized,true);
+  assert.equal(requestOptions.agent,false);
+  assert.equal(timeout.ms,2500);
+  assert.equal(written,'{"prompt":"safe"}');
+  assert.equal(ended,true);
+});
+test('actual HTTPS dispatch refuses forged DNS proofs before opening a socket', async () => {
+  let calls=0;
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const forged={...resolution,lookup:(host,options,callback)=>callback(null,'127.0.0.1',4)};
+  const result=await dispatchPinnedHttpsRequest(provider,forged,{httpsClient:{request(){calls++;throw new Error('must not connect');}}});
+  assert.equal(result.code,'PINNED_HTTPS_INPUT_REJECTED');
+  assert.equal(calls,0);
+});
+test('actual HTTPS dispatch fails closed on oversized response bodies', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const fakeHttps={request(options,callback) {
+    const req=new EventEmitter(); req.setTimeout=()=>{}; req.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.destroy=()=>{};
+      callback(response); queueMicrotask(()=>response.emit('data',Buffer.from('12345')));
+    }; req.destroy=()=>{}; return req;
+  }};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps,maxResponseBytes:4});
+  assert.equal(result.code,'PINNED_HTTPS_RESPONSE_TOO_LARGE');
 });
