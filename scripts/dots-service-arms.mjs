@@ -52,7 +52,7 @@ export function validateBrainEvidence(arm,root=ROOT){
  const ledgerPath=path.join(root,`dots-arm-${arm}-inference.jsonl`);
  try{
   const brain=JSON.parse(fs.readFileSync(brainPath,'utf8'));
-  const lines=fs.readFileSync(ledgerPath,'utf8').split(/\\r?\\n/).filter(Boolean);
+  const lines=fs.readFileSync(ledgerPath,'utf8').split(String.fromCharCode(10)).filter(Boolean);
   if(brain.arm!==arm||brain.worker_id!==workerId||brain.model!=='qwen2.5:0.5b'||brain.real_inferences!==2||lines.length!==2)return null;
   const records=lines.map(line=>JSON.parse(line));
   const phases=['initial','refinement'];
