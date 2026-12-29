@@ -47,7 +47,7 @@ test('second active window is held until the first window closes', () => {
     open('window-A', 1),
     open('window-B', 2),
     close('window-A', 1),
-    open('window-B', 3)
+    open('window-B', 3, { nowMs: 2002 })
   ] });
   assert.equal(result.verdict, 'HOLD');
   assert.equal(result.exitCode, EXIT.HOLD);
@@ -58,9 +58,9 @@ test('second active window is held until the first window closes', () => {
 test('close-before-open and reopening a closed window are held', () => {
   const result = createDispatchWindowLedger({ commands: [
     close('window-A', 1),
-    open('window-A', 2),
-    close('window-A', 2),
-    open('window-A', 3)
+    open('window-A', 2, { nowMs: 2002 }),
+    close('window-A', 2, { nowMs: 2003 }),
+    open('window-A', 3, { nowMs: 2004 })
   ] });
   assert.equal(result.verdict, 'HOLD');
   assert.deepEqual(result.results.map(row => row.decision), ['HOLD', 'GO', 'GO', 'HOLD']);
