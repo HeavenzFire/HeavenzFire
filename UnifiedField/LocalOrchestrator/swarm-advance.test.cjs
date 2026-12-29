@@ -90,6 +90,16 @@ test('online endpoints reject loopback, private, link-local, and metadata destin
     assert.equal(negotiateRoute({ task: { sensitivity: 'public', externalDataAllowed: true }, providers: [{ ...providers[0], endpoint }], policy: { allowOnline: true, humanApproved: true } }).code, 'NO_ELIGIBLE_ROUTE', endpoint);
   }
 });
+test('online endpoints reject additional IANA special-use IPv4 ranges', () => {
+  const blocked = [
+    'https://192.31.196.1/v1',
+    'https://192.52.193.1/v1',
+    'https://192.175.48.1/v1'
+  ];
+  for (const endpoint of blocked) {
+    assert.equal(negotiateRoute({ task: { sensitivity: 'public', externalDataAllowed: true }, providers: [{ ...providers[0], endpoint }], policy: { allowOnline: true, humanApproved: true } }).code, 'NO_ELIGIBLE_ROUTE', endpoint);
+  }
+});
 test('online endpoint host classifier accepts public DNS and public IPv4 literals', () => {
   assert.equal(isPublicOnlineHost('inference.example'), true);
   assert.equal(isPublicOnlineHost('8.8.8.8'), true);

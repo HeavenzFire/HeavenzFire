@@ -31,7 +31,7 @@ function isPublicIpv4(host) {
   if (a === 100 && b >= 64 && b <= 127) return false;
   if (a === 169 && b === 254) return false;
   if (a === 172 && b >= 16 && b <= 31) return false;
-  if (a === 192 && (b === 0 || b === 168 || (b === 0 && c === 2))) return false;
+  if (a === 192 && (b === 0 || b === 168 || (b === 31 && c === 196) || (b === 52 && c === 193) || (b === 175 && c === 48))) return false;
   if (a === 198 && (b === 18 || b === 19 || b === 51)) return false;
   if (a === 203 && b === 0 && c === 113) return false;
   if (a === 192 && b === 0 && c === 2) return false;
