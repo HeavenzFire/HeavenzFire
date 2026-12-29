@@ -8,6 +8,7 @@ const path = require('node:path');
 const {
   createEd25519ApprovalVerifier, createApprovalVerifierFromEnv, signApproval, generateEd25519KeyPair
 } = require('./ed25519-approval-broker.cjs');
+const { createSQLiteCheckpointAuthority } = require('./signed-evidence-anchor-authority.cjs');
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-approval-'));
@@ -52,6 +53,45 @@ test('concurrent duplicate verification accepts exactly one request', async t =>
   }
 });
 
+test('SQLite nonce authority persists replay protection across verifier recreation', async t => {
+  const f = fixture(t);
+  const databasePath = path.join(f.dir, 'shared-approval-authority.sqlite3');
+  const firstStore = createSQLiteCheckpointAuthority({ databasePath });
+  const firstVerifier = createEd25519ApprovalVerifier({
+    publicKey: f.keys.publicKey, nonceStore: firstStore, serviceId: 'task-inbox'
+  });
+  const evidence = signed(f.keys);
+  const accepted = await firstVerifier({ action: 'execute_task', subject, evidence });
+  assert.equal(accepted.approved, true);
+
+  const restartedStore = createSQLiteCheckpointAuthority({ databasePath });
+  const restartedVerifier = createEd25519ApprovalVerifier({
+    publicKey: f.keys.publicKey, nonceStore: restartedStore, serviceId: 'task-inbox'
+  });
+  await assert.rejects(
+    restartedVerifier({ action: 'execute_task', subject, evidence }),
+    /approval_replay_rejected/
+  );
+});
+
+test('SQLite nonce authority enforces global nonce uniqueness across service scopes', async t => {
+  const f = fixture(t);
+  const databasePath = path.join(f.dir, 'global-approval-authority.sqlite3');
+  const nonceStore = createSQLiteCheckpointAuthority({ databasePath });
+  const first = createEd25519ApprovalVerifier({
+    publicKey: f.keys.publicKey, nonceStore, serviceId: 'task-inbox'
+  });
+  const second = createEd25519ApprovalVerifier({
+    publicKey: f.keys.publicKey, nonceStore, serviceId: 'local-orchestrator'
+  });
+  const evidence = signed(f.keys);
+  await first({ action: 'execute_task', subject, evidence });
+  await assert.rejects(
+    second({ action: 'execute_task', subject, evidence }),
+    /approval_replay_rejected/
+  );
+});
+
 test('approval is bound to action and exact subject', async t => {
   const f = fixture(t);
   const evidence = signed(f.keys);
@@ -93,14 +133,18 @@ test('environment configuration creates isolated replay stores per service', asy
   fs.writeFileSync(publicPath, f.keys.publicKey);
   const previousKey = process.env.HF_APPROVAL_PUBLIC_KEY_FILE;
   const previousState = process.env.HF_APPROVAL_STATE_DIR;
+  const previousDatabase = process.env.HF_APPROVAL_SQLITE_DATABASE;
   t.after(() => {
     if (previousKey === undefined) delete process.env.HF_APPROVAL_PUBLIC_KEY_FILE;
     else process.env.HF_APPROVAL_PUBLIC_KEY_FILE = previousKey;
     if (previousState === undefined) delete process.env.HF_APPROVAL_STATE_DIR;
     else process.env.HF_APPROVAL_STATE_DIR = previousState;
+    if (previousDatabase === undefined) delete process.env.HF_APPROVAL_SQLITE_DATABASE;
+    else process.env.HF_APPROVAL_SQLITE_DATABASE = previousDatabase;
   });
   delete process.env.HF_APPROVAL_PUBLIC_KEY_FILE;
   delete process.env.HF_APPROVAL_STATE_DIR;
+  delete process.env.HF_APPROVAL_SQLITE_DATABASE;
   assert.equal(createApprovalVerifierFromEnv({ serviceId: 'task-inbox' }), null);
   process.env.HF_APPROVAL_PUBLIC_KEY_FILE = publicPath;
   process.env.HF_APPROVAL_STATE_DIR = path.join(f.dir, 'services');
