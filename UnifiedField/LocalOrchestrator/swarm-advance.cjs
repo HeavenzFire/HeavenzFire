@@ -333,17 +333,38 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         try {
         if (rawHeaders !== undefined) {
           const raw = rawHeaders;
-          if (!Array.isArray(raw) || raw.length % 2 !== 0) {
+          let rawSnapshot;
+          try {
+            if (!Array.isArray(raw)) throw new TypeError('invalid_raw_headers');
+            const descriptors = Object.getOwnPropertyDescriptors(raw);
+            const lengthDescriptor = descriptors.length;
+            const length = lengthDescriptor && lengthDescriptor.value;
+            if (!Number.isSafeInteger(length) || length < 0 || length > 16384 || length % 2 !== 0) {
+              throw new TypeError('invalid_raw_header_length');
+            }
+            rawSnapshot = [];
+            for (let index = 0; index < length; index++) {
+              const descriptor = descriptors[String(index)];
+              if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+                throw new TypeError('invalid_raw_header_slot');
+              }
+              rawSnapshot.push(descriptor.value);
+            }
+            if (Reflect.ownKeys(descriptors).some(key => key !== 'length' &&
+                (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= length))) {
+              throw new TypeError('invalid_raw_header_properties');
+            }
+          } catch {
             rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
             return;
           }
           const framingCounts = new Map();
-          for (let index = 0; index < raw.length; index += 2) {
-            if (typeof raw[index] !== 'string') {
+          for (let index = 0; index < rawSnapshot.length; index += 2) {
+            if (typeof rawSnapshot[index] !== 'string') {
               rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
               return;
             }
-            const name = raw[index].toLowerCase();
+            const name = rawSnapshot[index].toLowerCase();
             if (name === 'content-length' || name === 'transfer-encoding') {
               framingCounts.set(name, (framingCounts.get(name) || 0) + 1);
             }
