@@ -12,6 +12,10 @@ on:
       - 'UnifiedField/QuantumLab/Selene-World.test.cjs'
       - 'UnifiedField/QuantumLab/Start-SeleneWorld.ps1'
       - '.github/workflows/selene-world.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   selene-contract:
     runs-on: ubuntu-latest
