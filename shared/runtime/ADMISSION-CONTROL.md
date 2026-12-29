@@ -1,14 +1,14 @@
 # Admission controller
 
-The admission controller is a bounded, deterministic scheduler primitive for inference ingress.
+The LocalOrchestrator admission controller provides bounded inference ingress and priority dispatch.
 
-- Token buckets are independent per service and Dot; optional quota ceilings are keyed by provider/service.
-- Synchronous leases enforce global, per-service, and per-Dot concurrency limits. Every lease is idempotently released.
-- Four bounded priority queues use weighted virtual finish times (8:4:2:1) and an aging override to prevent LOW starvation.
-- Rejections return HTTP-429-compatible status and a bounded Retry-After value.
-- Optional JSONL WAL writes are append+fsync and hash chained. Replay validates sequence, predecessor hashes, and event hashes; torn final records fail closed.
-- Metrics include admitted, shed, queued, completed, active, queue depth by priority, and wait P95.
+- Per-service and per-Dot token buckets plus optional provider quota ceilings.
+- Global, per-service, and per-Dot concurrency semaphores with idempotent leases.
+- CRITICAL/HIGH/NORMAL/LOW weighted virtual-finish queues (8:4:2:1); aging prevents LOW starvation. CRITICAL may evict lower-priority queued work when the bounded queue is full.
+- Async admission waits for an eligible slot; queue overflow and rate/quota exhaustion return 429-compatible results and Retry-After.
+- JSONL WAL is append+fsync and hash chained. Startup validates and replays event sequence, counters, quota consumption, and token-bucket history. A torn or oversized WAL fails closed.
+- Metrics expose admitted, shed, queued, completed, active, queue depth by priority, and wait P95.
 
-This module is process-local. A WAL provides durable decision evidence, not distributed locking or a distributed semaphore. Callers must share one controller instance per process and retain the existing worker-lease registry for cross-process ownership. A queue dequeue is a scheduling decision; callers remain responsible for claiming a task lease and committing task state before dispatch. Never mark a task running before its durable task/lease transition succeeds.
+The controller and WAL are process-local. The WAL is durable admission-decision evidence, not a distributed semaphore. Existing worker-lease registry remains the cross-process ownership mechanism. The task ledger must still commit task state before inference starts; queued tasks remain approved until their admission lease is granted and the durable task transition succeeds.
 
-Run: `node --test UnifiedField/LocalOrchestrator/admission-controller.test.cjs`.
+Run: `node --test shared/runtime/admission-controller.test.cjs`.
