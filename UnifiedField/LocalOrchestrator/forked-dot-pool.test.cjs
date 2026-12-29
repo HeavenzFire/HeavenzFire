@@ -21,6 +21,8 @@ test('forked pool recovers killed OS workers and signs one terminal receipt per 
   assert.equal(result.startupTimeoutMs, 120000);
   assert.equal(result.rssGuardBytes, Math.floor(3.5 * 1024 * 1024 * 1024));
   assert.ok(result.startupDurationMs > 0);
+  assert.ok(result.startupReadyWorkers >= 32);
+  assert.ok(result.spawnWaveCount >= 2);
 });
 
 test('forked pool rejects duplicate Dot IDs before starting child processes', async () => {
