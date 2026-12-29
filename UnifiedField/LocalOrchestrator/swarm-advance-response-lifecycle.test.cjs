@@ -145,3 +145,39 @@ test('pinned HTTPS normalizes abort-listener registration failures', async () =>
   assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
   assert.equal(requestCalls, 0);
 });
+
+test('pinned HTTPS normalizes throwing abort-signal state accessors without dispatch', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let requestCalls = 0;
+  const signal = {
+    get aborted() { throw new Error('hostile aborted getter'); },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, {
+    signal,
+    httpsClient: { request() { requestCalls++; throw new Error('must not dispatch'); } }
+  });
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
+  assert.equal(requestCalls, 0);
+});
+
+test('pinned HTTPS snapshots abort-listener methods and normalizes throwing method getters', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let requestCalls = 0;
+  const signal = {
+    aborted:false,
+    get addEventListener() { throw new Error('hostile registration getter'); },
+    removeEventListener() {}
+  };
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, {
+    signal,
+    httpsClient: { request() { requestCalls++; throw new Error('must not dispatch'); } }
+  });
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
+  assert.equal(requestCalls, 0);
+});

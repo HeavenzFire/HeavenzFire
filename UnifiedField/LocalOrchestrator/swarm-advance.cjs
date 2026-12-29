@@ -193,10 +193,23 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
 async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', headers={}, timeoutMs=10000, body, httpsClient=https, maxRequestBytes=1048576, maxResponseBytes=1048576, signal }={}) {
   const prepared = createPinnedHttpsRequestOptions(provider, resolution, { method, headers, timeoutMs });
   if (!prepared.ok) return { ok:false, code:prepared.code };
-  if (signal !== undefined && (!signal || typeof signal.aborted !== 'boolean' || typeof signal.addEventListener !== 'function' || typeof signal.removeEventListener !== 'function')) {
-    return { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' };
+  let abortSignal = null;
+  if (signal !== undefined) {
+    try {
+      if (!signal || typeof signal.aborted !== 'boolean') {
+        return { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' };
+      }
+      const addEventListener = signal.addEventListener;
+      const removeEventListener = signal.removeEventListener;
+      if (typeof addEventListener !== 'function' || typeof removeEventListener !== 'function') {
+        return { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' };
+      }
+      if (signal.aborted) return { ok:false, code:'PINNED_HTTPS_ABORTED' };
+      abortSignal = { target:signal, addEventListener, removeEventListener };
+    } catch {
+      return { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' };
+    }
   }
-  if (signal && signal.aborted) return { ok:false, code:'PINNED_HTTPS_ABORTED' };
   if (!httpsClient || typeof httpsClient.request !== 'function' ||
       (body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body)) ||
       !Number.isInteger(maxRequestBytes) || maxRequestBytes < 1 || maxRequestBytes > 16777216 ||
@@ -220,23 +233,27 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     const finish = value => {
       if (settled) return;
       settled = true;
-      if (signal && abortHandler) {
-        try { signal.removeEventListener('abort', abortHandler); } catch {}
+      if (abortSignal && abortHandler) {
+        try { abortSignal.removeEventListener.call(abortSignal.target, 'abort', abortHandler); } catch {}
       }
       resolve(value);
     };
-    if (signal) {
+    if (abortSignal) {
       abortHandler = () => {
         finish({ ok:false, code:'PINNED_HTTPS_ABORTED' });
         if (activeResponse && typeof activeResponse.destroy === 'function') activeResponse.destroy();
         if (request && typeof request.destroy === 'function') request.destroy();
       };
-      try { signal.addEventListener('abort', abortHandler, { once:true }); }
+      try { abortSignal.addEventListener.call(abortSignal.target, 'abort', abortHandler, { once:true }); }
       catch {
         finish({ ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
         return;
       }
-      if (signal.aborted) { abortHandler(); return; }
+      try { if (abortSignal.target.aborted) { abortHandler(); return; } }
+      catch {
+        finish({ ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
+        return;
+      }
     }
     try {
       request = httpsClient.request(prepared.options, response => {
@@ -404,7 +421,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       // An abort may fire synchronously while an injected HTTPS adapter is
       // constructing the request. The abort handler cannot destroy a request
       // that has not yet been returned; destroy it now and never write/end it.
-      if (settled || (signal && signal.aborted)) {
+      if (settled || (abortSignal && (() => { try { return abortSignal.target.aborted; } catch { return true; } })())) {
         if (!settled) abortHandler();
         if (request && typeof request.destroy === 'function') request.destroy();
         return;
