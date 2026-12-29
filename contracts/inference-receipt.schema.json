@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.invalid/contracts/inference-receipt.schema.json",
+  "title": "HeavenzFire Inference Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["receipt_id","request_id","agent_id","role","provider","model","status","started_at","completed_at","latency_ms","inference_count","prompt_sha256","output_sha256","host_id","readback_verified"],
+  "properties": {
+    "receipt_id": { "type": "string", "format": "uuid" },
+    "request_id": { "type": "string", "format": "uuid" },
+    "agent_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "role": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "provider": { "type": "string", "enum": ["ollama","openai","muse","other"] },
+    "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "status": { "type": "string", "enum": ["completed","abstained","failed"] },
+    "started_at": { "type": "string", "format": "date-time" },
+    "completed_at": { "type": "string", "format": "date-time" },
+    "latency_ms": { "type": "integer", "minimum": 0 },
+    "inference_count": { "type": "integer", "const": 1 },
+    "prompt_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "output_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "host_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "readback_verified": { "type": "boolean", "const": true }
+  }
+}
