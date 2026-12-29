@@ -123,6 +123,7 @@ function createPinnedHttpsRequestOptions(provider, resolution, { method='GET', h
     return { ok:false, code:'PINNED_HTTPS_RESOLUTION_MISMATCH' };
   }
   if (typeof method !== 'string' || !/^[A-Z]+$/.test(method) || !headers || typeof headers !== 'object' || Array.isArray(headers) ||
+      Object.keys(headers).some(name => ['host', ':authority'].includes(name.toLowerCase())) ||
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) {
     return { ok:false, code:'PINNED_HTTPS_OPTIONS_INVALID' };
   }
