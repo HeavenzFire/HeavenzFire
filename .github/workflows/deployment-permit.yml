@@ -15,6 +15,10 @@ on:
       - '.github/workflows/deployment-permit.yml'
 permissions:
   contents: read
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deployment-permit:
     runs-on: ubuntu-latest
