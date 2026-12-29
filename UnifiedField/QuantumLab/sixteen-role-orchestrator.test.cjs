@@ -7,6 +7,17 @@ const path = require('node:path');
 const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
 const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
 
+
+test('pins all sixteen explicit role brains to the low-memory local model', () => {
+  assert.equal(validateRoleBrains(), true);
+  assert.equal(Object.keys(ROLE_BRAINS).length, 16);
+  assert.deepEqual([...new Set(Object.values(ROLE_BRAINS).map(brain => brain.model))], ['qwen2.5:0.5b']);
+  for (const brain of Object.values(ROLE_BRAINS)) {
+    assert.equal(brain.endpoint, 'http://127.0.0.1:11434');
+    assert.equal(brain.routePath, '/v1/chat/completions');
+  }
+});
+
 function validRoleResponse(roleId) {
   const responses = {
     architect: 'Component boundaries define interface ownership and concrete contracts across the repository architecture.',
@@ -138,7 +149,7 @@ test('routes roles across configured local models and emits live progress events
   assert.equal(researcherRecord.model, roleModels.researcher);
   assert.equal(researcherRecord.providerModel, 'provider-reported-alias');
   assert.deepEqual(result.modelsUsed.sort(), [
-    'heavenzfire-runtime:latest', 'heavenzfire:latest', 'llama3.2:1b', 'qwen2.5:0.5b'
+    'qwen2.5:0.5b'
   ]);
   assert.ok(events.some(event => event.type === 'run_started'));
   assert.equal(events.filter(event => event.type === 'role_started').length, 16);
