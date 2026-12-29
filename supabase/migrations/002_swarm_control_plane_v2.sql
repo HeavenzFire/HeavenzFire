@@ -229,7 +229,7 @@ create or replace function public.link_swarm_receipt(p_link jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare l public.swarm_leases%rowtype;
 begin
-  select * into l from public.swarm_leases where task_id=(p_link->>'task_id')::uuid and worker_id=p_link->>'worker_id' and fencing_token=(p_link->>'fencing_token')::bigint for update;
+  select * into l from public.swarm_leases where task_id=(p_link->>'task_id')::uuid and worker_id=p_link->>'worker_id' and fencing_token=(p_link->>'fencing_token')::bigint and released_at is null for update;
   if not found or l.lease_until<=now() then raise exception 'RECEIPT_FENCE_REJECTED' using errcode='42501'; end if;
   insert into public.swarm_receipt_links(receipt_hash,task_id,worker_id,fencing_token,metadata)
   values(p_link->>'receipt_hash',l.task_id,l.worker_id,l.fencing_token,coalesce(p_link->'metadata','{}'::jsonb))
