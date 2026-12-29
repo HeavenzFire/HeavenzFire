@@ -11,9 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: post-merge-canary-${{ github.ref }}
-  cancel-in-progress: false
-
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   canary-rollback-gates:
     runs-on: ubuntu-latest

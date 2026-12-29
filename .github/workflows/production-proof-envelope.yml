@@ -15,9 +15,8 @@ on:
       - 'tools/release/proof.test.cjs'
 
 concurrency:
-  group: proof-${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   production-proof-envelope:
     runs-on: ubuntu-latest

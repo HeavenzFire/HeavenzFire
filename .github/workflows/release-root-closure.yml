@@ -19,9 +19,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: proof-${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   release-root-closure:
     runs-on: ubuntu-latest
