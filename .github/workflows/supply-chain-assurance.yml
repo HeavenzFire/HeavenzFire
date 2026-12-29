@@ -1,0 +1,220 @@
+name: Supply-chain assurance
+
+on:
+  pull_request:
+    branches: [fix/hive-orchestrator-ready]
+  push:
+    branches: [fix/hive-orchestrator-ready]
+    paths:
+      - '.github/workflows/**'
+      - '.github/supply-chain/**'
+      - '**/requirements*.txt'
+      - '**/package.json'
+      - '**/package-lock.json'
+      - 'pyproject.toml'
+      - 'uv.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supply-chain-assurance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  policy:
+    name: Immutable dependency and action policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Enforce full-SHA Actions and hash-locked Python requirements
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          errors = []
+          workflow_files = sorted(Path(".github/workflows").glob("*.yml")) + sorted(Path(".github/workflows").glob("*.yaml"))
+          action_refs = []
+          for path in workflow_files:
+              for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                  match = re.match(r"^\s*uses:\s*([^\s#]+)", line)
+                  if not match:
+                      continue
+                  ref = match.group(1)
+                  action_refs.append((path, number, ref))
+                  if not re.search(r"@[0-9a-fA-F]{40}$", ref):
+                      errors.append(f"{path}:{number}: action is not pinned to a full 40-character commit SHA: {ref}")
+
+          requirement_files = sorted(
+              p for p in Path(".").rglob("requirements*.txt")
+              if not any(part in {".git", ".venv", "venv", "node_modules"} for part in p.parts)
+          )
+          for path in requirement_files:
+              lines = path.read_text(encoding="utf-8").splitlines()
+              logical = []
+              pending = ""
+              for raw in lines:
+                  stripped = raw.strip()
+                  if not stripped or stripped.startswith("#"):
+                      continue
+                  pending += stripped.rstrip("\\").strip() + " "
+                  if stripped.endswith("\\"):
+                      continue
+                  logical.append(pending.strip())
+                  pending = ""
+              if pending.strip():
+                  logical.append(pending.strip())
+              for item in logical:
+                  if item.startswith(("-r ", "--requirement ", "-c ", "--constraint ", "--", "#")):
+                      continue
+                  if "==" not in item or not re.search(r"--hash=sha256:[0-9a-fA-F]{64}", item):
+                      errors.append(f"{path}: requirement is not exact-version and SHA-256 hash locked: {item}")
+
+          lock_files = sorted(Path(".").rglob("package-lock.json"))
+          if not lock_files:
+              errors.append("No npm package-lock.json files found.")
+          for path in lock_files:
+              try:
+                  import json
+                  data = json.loads(path.read_text(encoding="utf-8"))
+                  if data.get("lockfileVersion", 0) < 2:
+                      errors.append(f"{path}: package-lock version 2 or 3 is required.")
+              except Exception as exc:
+                  errors.append(f"{path}: invalid package-lock.json: {exc}")
+
+          print(f"Workflows inspected: {len(workflow_files)}")
+          print(f"Action references inspected: {len(action_refs)}")
+          print(f"Python requirements files inspected: {len(requirement_files)}")
+          print(f"npm lockfiles inspected: {len(lock_files)}")
+          if errors:
+              print("POLICY FAILURES:")
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+          print("Supply-chain policy checks passed.")
+          PY
+
+  dependency-scans:
+    name: Vulnerability, SBOM, and license scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.24.0'
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned audit tooling
+        run: |
+          python -m pip install --disable-pip-version-check 'pip-audit==2.9.0'
+
+      - name: Audit Python requirements and emit CycloneDX SBOMs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p supply-chain-evidence/python
+          while IFS= read -r -d '' file; do
+            safe="$(printf '%s' "$file" | tr '/ ' '__')"
+            pip-audit --requirement "$file" --format cyclonedx-json --output "supply-chain-evidence/python/$safe.sbom.json"
+          done < <(find . -type f -name 'requirements*.txt' \
+            -not -path './.git/*' -not -path '*/node_modules/*' -print0)
+
+      - name: Audit npm lockfiles and emit CycloneDX SBOMs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p supply-chain-evidence/npm
+          while IFS= read -r -d '' lock; do
+            dir="$(dirname "$lock")"
+            safe="$(printf '%s' "$dir" | tr '/ ' '__')"
+            (cd "$dir" && npm audit --package-lock-only --audit-level=high)
+            (cd "$dir" && npm sbom --package-lock-only --sbom-format cyclonedx > "$GITHUB_WORKSPACE/supply-chain-evidence/npm/$safe.sbom.json")
+          done < <(find . -type f -name package-lock.json \
+            -not -path './.git/*' -not -path '*/node_modules/*' -print0)
+
+      - name: Enforce third-party license allowlist on generated SBOMs
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const allowed = new Set([
+            'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'CC0-1.0',
+            'ISC', 'MIT', 'MPL-2.0', 'Python-2.0', 'Unlicense', 'Zlib'
+          ]);
+          const root = 'supply-chain-evidence';
+          const files = [];
+          function walk(dir) {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (entry.name.endsWith('.sbom.json')) files.push(full);
+            }
+          }
+          walk(root);
+          if (!files.length) throw new Error('No SBOM files were generated.');
+          const violations = [];
+          for (const file of files) {
+            const bom = JSON.parse(fs.readFileSync(file, 'utf8'));
+            for (const component of (bom.components || [])) {
+              const licenses = (component.licenses || []).flatMap(item => {
+                if (item.license?.id) return [item.license.id];
+                if (item.expression) return [item.expression];
+                if (item.license?.name) return [item.license.name];
+                return [];
+              });
+              if (!licenses.length) {
+                violations.push(file + ': missing SPDX license for ' + (component.name || 'unnamed component'));
+              } else {
+                for (const license of licenses) {
+                  if (!allowed.has(license)) violations.push(file + ': review required for ' + component.name + ' license ' + license);
+                }
+              }
+            }
+          }
+          if (violations.length) {
+            for (const violation of violations) console.error('::error::' + violation);
+            process.exit(1);
+          }
+          console.log(JSON.stringify({result:'PASS', sbomFiles:files.length, licensePolicy:'strict SPDX allowlist'}, null, 2));
+          NODE
+
+      - name: Upload redacted supply-chain evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: supply-chain-evidence-${{ github.sha }}
+          path: supply-chain-evidence/
+          if-no-files-found: warn
+          retention-days: 30
