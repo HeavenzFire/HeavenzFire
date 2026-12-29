@@ -88,8 +88,8 @@ async function resolvePublicOnlineEndpoint(provider, { lookup = dns.lookup } = {
   const addresses = [];
   for (const record of records) {
     // DNS adapters are injectable in tests and deployments. Read only own
-    // data properties so getters/proxies cannot change an address between
-    // validation and pinning (or execute code during the security decision).
+    // data properties so accessor-backed records cannot change an address
+    // between validation and pinning.
     if (!record || typeof record !== 'object') {
       return { ok:false, code:'DNS_ADDRESS_REJECTED', addresses:[] };
     }
