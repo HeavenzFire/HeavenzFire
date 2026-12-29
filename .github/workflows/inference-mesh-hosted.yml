@@ -32,6 +32,7 @@ jobs:
       - name: Compile and run isolated sandbox tests
         run: |
           node --check UnifiedField/LocalOrchestrator/inference-mesh.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
           node --test UnifiedField/LocalOrchestrator/test-inference-mesh.cjs
       - name: Probe only cached loopback engines and write signed receipt
         run: node tools/inference-mesh/hosted-probe.cjs
