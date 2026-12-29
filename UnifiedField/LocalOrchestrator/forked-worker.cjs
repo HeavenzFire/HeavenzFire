@@ -31,7 +31,6 @@ process.on('message', message => {
     const result = { dotId: job.dotId, value: job.value, checksum: `${job.dotId}:${String(job.value)}` };
     send({ type: 'result', dotId: job.dotId, leaseToken: job.leaseToken, fencingToken: job.fencingToken, result, finishedAt: Date.now() });
     active = null;
-    send({ type: 'idle' });
     if (stopping) finish();
   }, delay);
 });
