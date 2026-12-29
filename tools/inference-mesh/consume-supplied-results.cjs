@@ -10,7 +10,7 @@ const {
 function sign(unsigned) {
   const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
   const signature=crypto.sign(null,Buffer.from(require('./supplied-result-consumer.cjs').canonical(unsigned)),privateKey).toString('base64');
-  return {...unsigned,signing:{algorithm:'Ed25519',publicKey:publicKey.export({type:'spki',format:'pem'}).toString(),signature}};
+  const publicKeyPem=publicKey.export({type:'spki',format:'pem'}).toString();\n  const verified=crypto.verify(null,Buffer.from(require('./supplied-result-consumer.cjs').canonical(unsigned)),publicKey,Buffer.from(signature,'base64'));\n  return {...unsigned,signing:{algorithm:'Ed25519',publicKey:publicKeyPem,signature,verified}};
 }
 function main() {
   const manifestPath=path.resolve(process.argv[2] || 'artifacts/supplied-inference/supplied-results.json');
