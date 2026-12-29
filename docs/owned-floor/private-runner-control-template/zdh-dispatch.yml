@@ -107,6 +107,50 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'zdh_inference_or_quality_gate_failed' }
           if (-not (Test-Path 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json')) { throw 'inference_report_missing' }
 
+      - name: Export redacted inference receipts
+        if: always()
+        shell: pwsh
+        working-directory: source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $reportPath = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
+          if (-not (Test-Path $reportPath)) { exit 0 }
+          $r = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+          $safe = [ordered]@{
+            schema = 'heavenzfire.redacted-inference-evidence.v1'
+            runId = $r.runId
+            startedAt = $r.startedAt
+            finishedAt = $r.finishedAt
+            executionMode = 'offline'
+            roleCount = $r.roleCount
+            counts = $r.counts
+            inferenceCounts = $r.inferenceCounts
+            qualityGate = $r.qualityGate
+            status = $r.status
+            inferenceReceipts = @($r.inferenceReceipts | ForEach-Object {
+              [ordered]@{
+                receiptId = $_.receiptId
+                runId = $_.runId
+                workerId = $_.workerId
+                roleId = $_.roleId
+                provider = $_.provider
+                model = $_.model
+                routePath = $_.routePath
+                startedAt = $_.startedAt
+                completedAt = $_.completedAt
+                durationMs = $_.durationMs
+                evidenceClass = $_.evidenceClass
+                status = $_.status
+                providerModel = $_.providerModel
+                providerRequestId = $_.providerRequestId
+                outputBytes = $_.outputBytes
+                responseSha256 = $_.responseSha256
+              }
+            })
+          }
+          New-Item -ItemType Directory -Force -Path 'zdh-evidence' | Out-Null
+          $safe | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 'zdh-evidence/inference-receipts.json'
+
       - name: Optional Supabase append-only write and readback
         if: always()
         shell: pwsh
@@ -122,8 +166,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: zdh-inference-receipts-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            source/UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json
-            source/UnifiedField/QuantumLab/reports/runs/sixteen-role-zdh-*.checkpoints.jsonl
+          path: source/zdh-evidence/inference-receipts.json
           if-no-files-found: warn
           retention-days: 14
