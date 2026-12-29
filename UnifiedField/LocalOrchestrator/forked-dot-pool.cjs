@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createDurableDotState } = require('./durable-dot-state.cjs');
 
 const WORKER_PATH = path.join(__dirname, 'forked-worker.cjs');
 const WORKER_EXEC_ARGV = Object.freeze(['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']);
@@ -54,10 +55,13 @@ async function runForkedDotBatch(options = {}) {
   if (!Array.isArray(dots) || dots.length < 1 || dots.length > 100000) throw new Error('dots_must_be_array_1_to_100000');
   const ids = dots.map(dot => dot && dot.id);
   if (ids.some(id => typeof id !== 'string' || !id || id.length > 160) || new Set(ids).size !== ids.length) throw new Error('dot_ids_must_be_unique_nonempty_strings');
+  const durableState = options.stateDir ? createDurableDotState({ dir: options.stateDir }) : null;
+  const restoredTerminal = durableState ? durableState.completedIds() : new Set();
+  const restoredReceipts = durableState ? [...restoredTerminal].map(id => durableState.getTerminal(id)) : [];
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const publicKeyDer = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
-  const queue = dots.map((dot, index) => ({ dotId: dot.id, value: dot.value === undefined ? index : dot.value, delayMs: dot.delayMs === undefined ? 30 : dot.delayMs, attempts: 0, index }));
-  const terminal = new Map();
+  const queue = dots.map((dot, index) => ({ dotId: dot.id, value: dot.value === undefined ? index : dot.value, delayMs: dot.delayMs === undefined ? 30 : dot.delayMs, attempts: durableState && durableState.get(dot.id) ? durableState.get(dot.id).attempts : 0, index })).filter(job => !restoredTerminal.has(job.dotId));
+  const terminal = new Map(restoredReceipts.map(receipt => [receipt.dotId, receipt]));
   const leases = new Map();
   const workersById = new Map();
   const seenPids = new Set();
@@ -71,7 +75,7 @@ async function runForkedDotBatch(options = {}) {
   let leaseTimeoutKills = 0;
   let recoveries = 0;
   let errors = 0;
-  let completed = 0;
+  let completed = restoredTerminal.size;
   let peakWorkerRssBytes = 0;
   let peakWorkerPssBytes = 0;
   let peakTotalRssBytes = 0;
@@ -176,6 +180,7 @@ async function runForkedDotBatch(options = {}) {
     const leaseToken = crypto.randomUUID();
     const fencingToken = job.attempts;
     const lease = { dotId: job.dotId, leaseToken, fencingToken, workerId: entry.workerId, pid: entry.child.pid, startedAt: Date.now(), heartbeatAt: Date.now(), job };
+    if (durableState) durableState.append('assigned', job.dotId, { leaseToken, fencingToken, workerId: entry.workerId, pid: entry.child.pid, attempt: job.attempts, assignedAt: lease.startedAt });
     leases.set(job.dotId, lease);
     entry.busy = true;
     entry.currentDot = job.dotId;
@@ -272,6 +277,7 @@ async function runForkedDotBatch(options = {}) {
         latencies.push(latencyMs);
         const receipt = signReceipt({ dotId: message.dotId, outcome: 'completed', fencingToken: lease.fencingToken, attempt: lease.job.attempts, workerId, pid: child.pid, startedAt: lease.startedAt, finishedAt, latencyMs, resultSha256: crypto.createHash('sha256').update(JSON.stringify(message.result)).digest('hex') });
         if (!verifyReceipt(receipt)) { errors++; rejectDone(new Error('receipt_signature_invalid')); return; }
+        if (durableState) durableState.append('completed', message.dotId, { receipt });
         terminal.set(message.dotId, receipt);
         leases.delete(message.dotId);
         entry.busy = false; entry.currentDot = null; active = Math.max(0, active - 1); completed++;
@@ -287,7 +293,7 @@ async function runForkedDotBatch(options = {}) {
         if (lease && lease.workerId === workerId) {
           leases.delete(entry.currentDot);
           active = Math.max(0, active - 1);
-          if (!terminal.has(entry.currentDot)) { queue.unshift(lease.job); recoveries++; }
+          if (!terminal.has(entry.currentDot)) { if (durableState) durableState.append('requeued', entry.currentDot, { reason: 'worker_exit', previousLeaseToken: lease.leaseToken }); queue.unshift(lease.job); recoveries++; }
         }
       }
       workersById.delete(workerId);
@@ -328,6 +334,7 @@ async function runForkedDotBatch(options = {}) {
       const timer = setTimeout(() => { try { entry.child.kill('SIGKILL'); } catch {} resolve(); }, 1000);
       entry.child.once('exit', () => { clearTimeout(timer); resolve(); });
     })));
+    if (durableState) { durableState.snapshot(); durableState.close(); }
     return result;
   } catch (error) {
     clearInterval(leaseTimer);
@@ -335,6 +342,7 @@ async function runForkedDotBatch(options = {}) {
     if (startupTimer) clearTimeout(startupTimer);
     if (waveDelayTimer) clearTimeout(waveDelayTimer);
     for (const entry of workersById.values()) { try { entry.child.kill('SIGKILL'); } catch {} }
+    if (durableState) { try { durableState.snapshot(); } finally { durableState.close(); } }
     throw error;
   }
 }
