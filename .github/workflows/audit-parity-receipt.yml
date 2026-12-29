@@ -1,0 +1,32 @@
+name: Audit parity receipt
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/audit-receipt.js'
+      - 'tools/release/receipt.cjs'
+      - 'test/audit-parity-receipt.test.cjs'
+      - '.github/workflows/audit-parity-receipt.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/audit-receipt.js'
+      - 'tools/release/receipt.cjs'
+      - 'test/audit-parity-receipt.test.cjs'
+      - '.github/workflows/audit-parity-receipt.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check src/core/audit-receipt.js
+      - run: node --check tools/release/receipt.cjs
+      - run: node --test test/audit-parity-receipt.test.cjs
