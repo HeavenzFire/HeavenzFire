@@ -21,6 +21,7 @@ create table if not exists public.hf_jobs (
     check (evidence_source in ('zdh-local-ledger', 'github-actions')),
   unique (owner_id, local_job_id),
   unique (owner_id, idempotency_key),
+  unique (id, owner_id),
   check (updated_at >= created_at),
   check (
     (state = 'queued' and execution_started_at is null and completed_at is null)
@@ -34,7 +35,7 @@ create index if not exists hf_jobs_owner_created_idx
 
 create table if not exists public.hf_inference_receipts (
   id uuid primary key,
-  job_id uuid not null references public.hf_jobs(id) on delete restrict,
+  job_id uuid not null,
   owner_id uuid not null references auth.users(id) on delete restrict,
   inference_sequence integer not null check (inference_sequence > 0),
   provider text not null,
@@ -51,11 +52,9 @@ create table if not exists public.hf_inference_receipts (
   receipt_sha256 text not null check (receipt_sha256 ~ '^[a-f0-9]{64}$'),
   created_at timestamptz not null default now(),
   unique (job_id, inference_sequence),
+  foreign key (job_id, owner_id) references public.hf_jobs(id, owner_id) on delete restrict,
   check (completed_at >= started_at),
-  check (
-    evidence_class <> 'actual'
-    or (status = 'succeeded' and provider_request_id is not null)
-  )
+  check (evidence_class <> 'actual' or provider_request_id is not null)
 );
 
 create index if not exists hf_receipts_owner_created_idx
@@ -80,7 +79,8 @@ revoke all on public.hf_jobs from anon, authenticated;
 revoke all on public.hf_inference_receipts from anon, authenticated;
 grant select on public.hf_jobs to authenticated;
 grant select on public.hf_inference_receipts to authenticated;
-grant all on public.hf_jobs to service_role;
-grant all on public.hf_inference_receipts to service_role;
+grant select, insert, update on public.hf_jobs to service_role;
+revoke update, delete, truncate, references, trigger on public.hf_inference_receipts from service_role;
+grant select, insert on public.hf_inference_receipts to service_role;
 
 commit;
