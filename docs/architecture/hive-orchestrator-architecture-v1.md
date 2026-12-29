@@ -182,10 +182,11 @@ The canonical registry and its first cross-component checks were added on `fix/h
 
 The LocalOrchestrator lease registry is a **single-host, shared-filesystem coordinator**. Its lock protocol uses exclusive file creation (wx), a random lock-owner token, bounded wait, and stale-lock reclamation only when the recorded PID is no longer alive and the lock age exceeds the configured threshold. Each claim is serialized under that lock and appended to the hash-linked event journal with a strictly increasing per-task `fenceGeneration`. Heartbeat, completion, and failure calls require the current worker identity, lease capability token, and exact generation; expired or superseded claims are rejected before a completion event can be appended.
 
-The lease-registry suite now contains 22 test cases. In addition to the existing two-process contention, crash/expiry/reclaim, generation-advance, stale heartbeat/completion/failure, journal-integrity, and restart tests, it adds:
+The lease-registry suite now contains 23 test cases. In addition to the existing two-process contention, crash/expiry/reclaim, generation-advance, stale heartbeat/completion/failure, journal-integrity, and restart tests, it adds:
 - Eight independent Node processes racing to claim one task; exactly one claim may win and the journal must still verify.
 - Reclamation of a stale lock only after the recorded owner process has exited.
 - An incomplete coordinator journal tail blocks new claims, remains byte-for-byte unchanged, and is reported by verification rather than silently truncated.
+- Blank lines and noncanonical JSON encodings are rejected without rewriting the journal, preventing semantically invisible byte-level edits from passing verification.
 
 The Cloud Agent Hive workflow now syntax-checks the lease registry and executes `UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs`. The test source and workflow changes are committed, but no passing run is claimed until GitHub Actions reports the exact head and successful job/step results.
 
