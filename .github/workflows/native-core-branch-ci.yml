@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - 'hardbake/local-orchestrator-dots'
+      - 'work/gpt-spirit-a-d'
     paths:
       - 'UnifiedField/NativeCore/**'
       - 'UnifiedField/Consensus/**'
@@ -18,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-native-core-\${{ github.ref }}
+  group: heavenzfire-native-core-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   native-core-tests:
