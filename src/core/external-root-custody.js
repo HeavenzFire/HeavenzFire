@@ -55,10 +55,10 @@ function validMetadata(input) {
 function build(packet, trustedRoot, privateKey, options = {}) {
   if (!rootMatches(packet, trustedRoot)) throw new TypeError('external_trusted_root_missing_or_mismatch');
   const chain = links.verify(packet, { publicKeys: options.publicKeys });
-  if (chain.exitCode !== 0) throw new TypeError('release_artifact_chain_not_verified:' + chain.reason);
+  if (chain.exitCode === 2) throw new TypeError('release_artifact_chain_not_verified:' + chain.reason);
   if (!privateKey) throw new TypeError('private_key_required');
   const input = { commitSha: packet.commitSha, rootArtifact: trustedRoot.artifact, rootHash: trustedRoot.rootHash,
-    chainHash: sha256(packet), decision: options.decision || 'accept', timestamp: options.timestamp || new Date().toISOString() };
+    chainHash: sha256(packet), decision: options.decision || (chain.exitCode === 1 ? 'hold' : 'accept'), timestamp: options.timestamp || new Date().toISOString() };
   if (!validMetadata(input)) throw new TypeError('external_root_custody_metadata_invalid');
   const base = identity(input), record = { custodyId: sha256(base), ...base };
   const key = privateKey.type === 'private' ? privateKey : crypto.createPrivateKey(privateKey);
