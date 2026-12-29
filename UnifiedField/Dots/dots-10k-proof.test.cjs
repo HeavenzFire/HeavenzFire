@@ -19,7 +19,7 @@ test('10,000 logical Dots produce measured metrics and a stable state digest', (
   assert.equal(first.count, 10000);
   assert.equal(first.completed, 10000);
   assert.equal(first.errors, 0);
-  assert.equal(first.scope, 'logical_in_process_only');
+  assert.equal(first.scope, 'single_process_single_logical_worker_using_dots_core');
   assert.equal(first.liveAgents, false);
   assert.ok(first.throughputPerSecond > 0);
   assert.ok(first.latencyMs.p50 >= 0);
