@@ -253,7 +253,6 @@
         52474220622,
         52474220599,
         52474220594,
-        52474220599,
         52474220633
       ]
     },
@@ -387,7 +386,21 @@
         "production-freeze/signoff.test.cjs"
       ],
       "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "cutover-signoff-pack-evidence-update",
+      "priorManifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4",
+      "amendmentSha256": "29a26c54f935212c693fec557e3ac15d1bf4e12d2e01e09b57ee959a77f22395",
+      "baseCommit": "26e37265093fbf64cde284b78b9853e130ce241a",
+      "paths": [
+        "production-freeze/amendments/signoff-pack.v1.json",
+        "production-freeze/signoff/cutover-signoff.v1.json",
+        "production-freeze/signoff.test.cjs",
+        "production-freeze/README.md",
+        "production-freeze/manifest.json"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "bb5568cce9fed6dc679f2bd778379367dc33add874443f6aa70a42c17f850bdb"
+  "manifestSha256": "bbd25733e3d411c85990f6f93e44249eec4626ae213c72c28823355e2a7e37c8"
 }
