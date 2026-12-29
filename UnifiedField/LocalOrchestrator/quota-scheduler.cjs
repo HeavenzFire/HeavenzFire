@@ -56,8 +56,8 @@ function createQuotaScheduler(options = {}) {
     candidates.sort((a, b) => {
       const ar = (a.budgetUnits - usage[a.id] - reserved[a.id]) / a.budgetUnits;
       const br = (b.budgetUnits - usage[b.id] - reserved[b.id]) / b.budgetUnits;
-      const ap = preferred && a.id === preferred ? 1 : 0;
-      const bp = preferred && b.id === preferred ? 1 : 0;
+      const ap = preferred && (a.id === preferred || a.provider === preferred) ? 1 : 0;
+      const bp = preferred && (b.id === preferred || b.provider === preferred) ? 1 : 0;
       return (bp - ap) || (br - ar) || (b.weight - a.weight) || a.id.localeCompare(b.id);
     });
     const selected = candidates[0] || null;
@@ -68,10 +68,10 @@ function createQuotaScheduler(options = {}) {
       if (hardEligible) counters.deferred++; else counters.exhausted++;
       return { brain: null, reason: hardEligible ? 'soft_limit' : 'quota_exhausted', need };
     }
-    if (preferred && selected.id !== preferred) counters.fallbacks++;
+    if (preferred && selected.id !== preferred && selected.provider !== preferred) counters.fallbacks++;
     reserved[selected.id] += need;
     counters.routed++;
-    return { brain: selected.id, provider: selected.provider, model: selected.model, reservedUnits: need, reason: preferred && selected.id !== preferred ? 'fallback' : 'preferred_or_best_remaining' };
+    return { brain: selected.id, provider: selected.provider, model: selected.model, reservedUnits: need, reason: preferred && selected.id !== preferred && selected.provider !== preferred ? 'fallback' : 'preferred_or_best_remaining' };
   }
   function settle(decision, actualUnits) {
     if (!decision || !decision.brain || !Object.hasOwn(reserved, decision.brain)) throw new TypeError('reservation_required');
@@ -127,7 +127,7 @@ function createQuotaScheduler(options = {}) {
     }
   }
   function snapshot() {
-    return { schema: 'heavenzfire.quota-scheduler.v1', usage: { ...usage }, reserved: { ...reserved },
+    return { enabled: true, schema: 'heavenzfire.quota-scheduler.v1', usage: { ...usage }, reserved: { ...reserved },
       hardLimits: Object.fromEntries(Object.values(brains).map(b => [b.id, Math.floor(b.budgetUnits * hardRatio)])),
       museCap, queueDepth: queue.length, counters: { ...counters } };
   }
