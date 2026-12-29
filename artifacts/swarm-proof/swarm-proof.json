@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "jobId": "dc1a178a-a6a0-411c-8ca2-86a0684889fe",
+  "requestedWorkers": 64,
+  "requestedDots": 10000,
+  "completedWorkers": 64,
+  "completedDots": 10000,
+  "uniqueReceipts": 10000,
+  "duplicateReceipts": 0,
+  "errors": 0,
+  "receiptsSha256": "ab2cab018edd80b5ab9223c160c1898c25585e406c0dd026bfc972d163ea9fab",
+  "createdAt": "2026-12-29T19:35:38.731Z",
+  "signature": "9fimIBVdCj/HmMNubCkjFScsr+4gswdrG3H3iRsewThokmChZKasfwnGIjkocPnSJjRXyB594ENy12UM2hvLBQ==",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAdq5opYvU+IW5DNpkFYgrtWA7efZeZvb3SFxIsvZafHM=\n-----END PUBLIC KEY-----\n",
+  "signatureVerified": true
+}
