@@ -1,0 +1,32 @@
+name: InferenceMesh fail-closed adapter tests
+
+on:
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/InferenceMesh/**'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - '.github/workflows/inference-mesh.yml'
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/InferenceMesh/**'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - '.github/workflows/inference-mesh.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-inference-mesh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run InferenceMesh tests
+        run: node --test UnifiedField/InferenceMesh/test.cjs UnifiedField/LocalOrchestrator/inference-mesh.test.cjs
