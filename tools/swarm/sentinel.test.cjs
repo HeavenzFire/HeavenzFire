@@ -26,7 +26,7 @@ function make(overrides = {}) {
 
 test('builds deterministic v1 identity and verifies Ed25519 signature', () => {
   const report = make();
-  assert.equal(report.sentinelId, sha256(base));
+  assert.equal(report.sentinelId, sha256({ ...base, decision: 'healthy' }));
   assert.equal(evaluate(report, pair.publicKey).exitCode, 0);
   assert.deepEqual(report, make());
 });
@@ -40,7 +40,8 @@ test('healthy boundary values are inclusive', () => {
 test('alerts on strict drift, error-rate, and quorum thresholds', () => {
   assert.equal(evaluate(make({ driftScore: 0.100001 }), pair.publicKey).exitCode, 1);
   assert.equal(evaluate(make({ errorRate: 0.050001 }), pair.publicKey).exitCode, 1);
-  assert.equal(evaluate(make({ quorumHealth: 0.669 }), pair.publicKey).exitCode, 0);
+  assert.equal(evaluate(make({ quorumHealth: 0.67 }), pair.publicKey).exitCode, 0);
+  assert.equal(evaluate(make({ quorumHealth: 0.669 }), pair.publicKey).exitCode, 1);
   assert.equal(evaluate(make({ quorumHealth: 0.66 }), pair.publicKey).exitCode, 1);
 });
 
