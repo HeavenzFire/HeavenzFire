@@ -1130,7 +1130,7 @@ if (require.main === module) {
     const llamaCppUrl = process.env.HF_LLAMA_CPP_URL || DEFAULT_LLAMA_CPP;
     const executionModel = process.env.HF_ORCHESTRATOR_EXECUTION_MODEL || undefined;
     const topologyBridge = createQuantumOrchestratorBridge({ roles: ROLES });
-    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS === 'true';
+    const requireSignedPackets = process.env.HF_PEERLINK_REQUIRE_SIGNED_PACKETS !== 'false';
     let keyRegistry = null, taskSigner = null;
     let peerLinkSignTaskPacket = null, peerLinkAcknowledgeTaskPacket = null;
     try {
