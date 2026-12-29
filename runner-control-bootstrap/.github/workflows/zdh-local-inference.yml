@@ -53,6 +53,7 @@ jobs:
           if ($actual -ne $env:SOURCE_SHA) { throw "Source branch moved or SHA mismatch. Expected $env:SOURCE_SHA; observed $actual." }
           git -C source checkout --detach $actual
           if ((git -C source rev-parse HEAD).Trim() -ne $env:SOURCE_SHA) { throw 'Source checkout SHA verification failed.' }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value ("SOURCE_SHA=" + $env:SOURCE_SHA)
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
