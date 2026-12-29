@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { createDotsInferenceLedger } = require('./dots-inference-ledger.cjs');
+const { createDotsCore, canonicalJson: dotsCanonicalJson } = require('./dots-core.cjs');
 
 const ZERO_HASH = '0'.repeat(64);
 const MAX_LEDGER_BYTES = 8 * 1024 * 1024;
@@ -29,42 +30,84 @@ function percentile(sorted, p) {
 function runLogicalDotsProof({ count = 10000 } = {}) {
   if (!Number.isSafeInteger(count) || count !== 10000) throw new Error('proof_requires_exactly_10000_logical_dots');
   const memoryBefore = process.memoryUsage();
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dots-logical-10k-'));
+  const journalPath = path.join(tempDir, 'dots-events.jsonl');
+  const keyPair = crypto.generateKeyPairSync('ed25519');
+  let idCounter = 0;
+  const core = createDotsCore({
+    journalPath,
+    ownerPublicKeyPem: keyPair.publicKey.export({ type: 'spki', format: 'pem' }),
+    idFactory: () => 'logical-dot-' + String(++idCounter).padStart(5, '0'),
+    leaseMs: 300000
+  });
   const started = performance.now();
   const latencies = new Array(count);
   let previousHash = ZERO_HASH, completed = 0, errors = 0, stateHash = ZERO_HASH;
-
-  for (let i = 0; i < count; i += 1) {
-    const taskStarted = performance.now();
-    try {
-      const event = {
-        sequence: i + 1,
-        taskId: 'logical-dot-' + String(i + 1).padStart(5, '0'),
-        brain: 'logical-in-process',
-        state: 'completed',
-        previousHash
-      };
-      previousHash = sha256(canonicalJson(event));
-      stateHash = previousHash;
-      completed += 1;
-    } catch { errors += 1; }
-    latencies[i] = Math.max(0, performance.now() - taskStarted);
+  let coreJournalHeadHash = ZERO_HASH, journalBytes = 0;
+  try {
+    for (let i = 0; i < count; i += 1) {
+      const taskStarted = performance.now();
+      const taskId = 'logical-dot-' + String(i + 1).padStart(5, '0');
+      try {
+        const task = core.createTask({
+          title: 'Synthetic logical Dots proof ' + (i + 1),
+          type: 'review',
+          input: { sequence: i + 1 },
+          idempotencyKey: taskId
+        });
+        const issuedAt = Date.now();
+        const approval = {
+          approvedBy: 'logical-proof-owner',
+          reason: 'Synthetic single-process 10k benchmark',
+          issuedAt,
+          expiresAt: issuedAt + 30000
+        };
+        const payload = core.approvalPayload(task.id, approval);
+        approval.signature = crypto.sign(null, Buffer.from(dotsCanonicalJson(payload)), keyPair.privateKey).toString('base64');
+        core.approveTask(task.id, approval);
+        const lease = core.claimNext('logical-worker');
+        if (!lease || lease.id !== task.id) throw new Error('logical_dot_claim_failed');
+        const finished = core.completeTask(task.id, 'logical-worker', lease.leaseGeneration, { ok: true, sequence: i + 1 });
+        if (finished.status !== 'completed') throw new Error('logical_dot_completion_failed');
+        const event = {
+          sequence: i + 1,
+          taskId,
+          brain: 'logical-in-process',
+          state: 'completed',
+          previousHash
+        };
+        previousHash = sha256(canonicalJson(event));
+        stateHash = previousHash;
+        completed += 1;
+      } catch {
+        errors += 1;
+      }
+      latencies[i] = Math.max(0, performance.now() - taskStarted);
+    }
+    const coreStatus = core.status();
+    coreJournalHeadHash = coreStatus.headHash;
+    journalBytes = fs.statSync(journalPath).size;
+    if ((coreStatus.counts.completed || 0) !== completed) errors += 1;
+  } finally {
+    core.close();
   }
 
   const elapsedMs = Math.max(0.001, performance.now() - started);
   const sorted = [...latencies].sort((a, b) => a - b);
   const memoryAfter = process.memoryUsage();
+  fs.rmSync(tempDir, { recursive: true, force: true });
   const proofDigest = sha256(canonicalJson({
     count, completed, errors, finalSequence: count,
     finalStateHash: stateHash, finalChainHash: previousHash
   }));
   return Object.freeze({
     schema: 'heavenzfire.dots.logical-10k-proof.v1',
-    scope: 'logical_in_process_only',
+    scope: 'single_process_single_logical_worker_using_dots_core',
     liveAgents: false,
     externalInference: false,
     count, completed, errors,
     elapsedMs: Number(elapsedMs.toFixed(3)),
-    throughputPerSecond: Number((count / (elapsedMs / 1000)).toFixed(2)),
+    throughputPerSecond: Number((completed / (elapsedMs / 1000)).toFixed(2)),
     latencyMs: {
       p50: Number(percentile(sorted, 0.50).toFixed(6)),
       p95: Number(percentile(sorted, 0.95).toFixed(6)),
@@ -78,6 +121,8 @@ function runLogicalDotsProof({ count = 10000 } = {}) {
       rssAfter: memoryAfter.rss,
       rssDelta: memoryAfter.rss - memoryBefore.rss
     },
+    temporaryJournalBytes: journalBytes,
+    dotsCoreJournalHeadHash: coreJournalHeadHash,
     finalChainHash: previousHash,
     deterministicStateHash: stateHash,
     proofDigest
