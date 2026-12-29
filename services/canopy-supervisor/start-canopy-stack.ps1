@@ -1,10 +1,10 @@
 [CmdletBinding()]
-param()
+param([string]$Namespace = '')
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $localAppData = $env:LOCALAPPDATA
 if (-not $localAppData) { $localAppData = Join-Path $env:USERPROFILE 'AppData\Local' }
-$namespace = if ($env:HF_CANOPY_NAMESPACE) { $env:HF_CANOPY_NAMESPACE } else { 'default' }
+$namespace = if ($Namespace) { $Namespace } elseif ($env:HF_CANOPY_NAMESPACE) { $env:HF_CANOPY_NAMESPACE } else { 'default' }
 if ($namespace -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,47}
 $secretRoot = Join-Path $stateRoot 'secrets'
 $logRoot = Join-Path $stateRoot 'logs'
