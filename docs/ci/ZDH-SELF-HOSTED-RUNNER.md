@@ -30,7 +30,7 @@ Use a dedicated, standard (non-administrator) Windows account for the runner, ke
    Do not add `--replace`; do not register duplicate runners with these labels.
 5. Start it interactively with ` .\run.cmd ` and leave that terminal open. Interactive mode avoids installing a persistent service with unnecessary privileges. The runner must show **Idle** / **Online** in GitHub before a job can start.
 6. Confirm Ollama is already running locally at `http://127.0.0.1:11434` and that `qwen2.5:0.5b` is installed. The workflows do not download models and do not print credentials.
-7. If free physical RAM is below 2048 MB, Zach must close Chrome or other workload processes manually. The RAM gate waits up to 20 minutes and never terminates processes. Do not assume more than 8 GB total RAM.
+7. If free physical RAM is below 2048 MB, Zach must close Chrome or other workload processes manually. The RAM gate checks for at least 2048 MB free and fails quickly if the threshold is not met, releasing the runner for the next queued job. Zach must close Chrome/workload processes manually and re-run; the workflow never terminates processes. Do not assume more than 8 GB total RAM.
 
 ## Queue and evidence behavior
 
