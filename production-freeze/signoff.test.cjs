@@ -22,9 +22,9 @@ test('signoff remains fail-closed until every required evidence gate and operato
  assert.equal(manifest.signoff.approved, false);
 });
 test('signoff amendment is bound to the immediately prior freeze manifest', () => {
- assert.equal(amendment.priorManifestSha256, 'bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071');
- assert.equal(amendment.baseCommit, '36d16e9386e5fc56950b66de3c22db6dba7f57e8');
- assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs']);
+ assert.equal(amendment.priorManifestSha256, '5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4');
+ assert.equal(amendment.baseCommit, '26e37265093fbf64cde284b78b9853e130ce241a');
+ assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs','production-freeze/README.md','production-freeze/manifest.json']);
 });
 
 test('final signoff enumerates the merged slice inventory and records the unmerged 10K proof honestly', () => {
