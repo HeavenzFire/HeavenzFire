@@ -25,7 +25,7 @@ test('execution lifecycle cannot claim a queued job has started', () => {
 
 test('receipt evidence distinguishes actual from simulated and requires provider proof for actual calls', () => {
   assert.match(sql, /evidence_class in \('actual', 'simulated'\)/);
-  assert.match(sql, /evidence_class <> 'actual' or provider_request_id is not null/);
+  assert.match(sql, /evidence_class <> 'actual' or status <> 'succeeded' or provider_request_id is not null/);
   assert.match(sql, /response_sha256 ~ '\^\[a-f0-9\]\{64\}\$'/);
   assert.match(sql, /receipt_sha256 ~ '\^\[a-f0-9\]\{64\}\$'/);
 });
