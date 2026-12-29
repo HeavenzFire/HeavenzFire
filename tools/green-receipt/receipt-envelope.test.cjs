@@ -32,6 +32,9 @@ test('tampered fingerprints and test suite hashes reject', () => {
   const result = verifyReceiptEnvelope(envelope, { expectedCommitSha: commit, environment, testGroups, now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
   assert.equal(result.offlineEligible, false);
   assert.ok(result.reasons.includes('environment_fingerprint_mismatch'));
+  const alteredSuite = [{ ...testGroups[0], passed: 7 }];
+  const suiteResult = verifyReceiptEnvelope(make(), { expectedCommitSha: commit, environment, testGroups: alteredSuite, now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
+  assert.ok(suiteResult.reasons.includes('test_suite_hash_mismatch'));
 });
 
 test('expired, future, and wrong-commit receipts reject', () => {
