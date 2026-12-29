@@ -3,7 +3,7 @@
   "owner": "HeavenzFire",
   "connectorRepositoryCreationSupported": false,
   "executionPerformed": false,
-  "policy": "GPT-only provisioning requested. No repository is claimed created until GitHub confirms it. No clone, pull, model download, secret read, provider call, or spend.",
+  "policy": "Provision the eight canonical not-created private integration repositories listed in this manifest. No clone, pull, model download, secret read, provider call, or spend.",
   "repositories": [
     {
       "name": "heavenzfire-inference-ollama",
@@ -13,7 +13,6 @@
       "sourceId": "ollama"
     },
     {
-      "name": "heavenzfire-inference-llama-cpp",
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
@@ -60,7 +59,6 @@
       "mergeCommitSha": "ebd4b91866fe4080922b42a15a069e99e14f05a4"
     },
     {
-      "name": "heavenzfire-inference-openai-compat",
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
@@ -174,6 +172,8 @@
       "mergeCommitSha": "83066d82a999396ec149206292d2244f1c4a0fe4"
     }
   ],
-  "provisioningRouteRequested": "GPT-only",
-  "provisioningBlocker": "The connected GitHub toolset exposes no repository-creation action or GPT provisioning route. Targets remain not-created until GitHub confirms creation."
+  "provisioningRouteRequested": "authenticated GitHub CLI; private repositories only",
+  "provisioningBlocker": "The connected GitHub toolset exposes no repository-creation action. Run the committed PowerShell provisioning script from an authenticated HeavenzFire GitHub CLI workstation; the script reads this canonical manifest.",
+  "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
+  "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json"
 }

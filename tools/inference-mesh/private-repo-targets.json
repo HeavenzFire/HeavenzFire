@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "owner": "HeavenzFire",
-  "provisioning": "GitHub CLI using the already-authenticated owner account",
+  "provisioning": "Targets are sourced from the canonical InferenceMesh private-repo-provisioning.json; this file mirrors names for review only.",
   "execution": "powershell -NoProfile -File tools/inference-mesh/provision-private-repos.ps1",
   "safety": {
     "privateOnly": true,
@@ -13,44 +13,45 @@
   },
   "targets": [
     {
-      "repository": "hf-inference-whisper",
+      "repository": "heavenzfire-inference-whisper",
       "engine": "whisper",
       "adapter": "local-whisper"
     },
     {
-      "repository": "hf-inference-embeddings",
+      "repository": "heavenzfire-inference-embeddings",
       "engine": "embeddings",
       "adapter": "local-embeddings"
     },
     {
-      "repository": "hf-inference-ollama",
+      "repository": "heavenzfire-inference-ollama",
       "engine": "ollama",
       "adapter": "loopback-ollama"
     },
     {
-      "repository": "hf-inference-llama-cpp",
+      "repository": "heavenzfire-inference-llama-cpp",
       "engine": "llama.cpp",
       "adapter": "loopback-llama-cpp"
     },
     {
-      "repository": "hf-inference-openai-compat",
+      "repository": "heavenzfire-inference-openai-compat",
       "engine": "openai-compatible",
       "adapter": "loopback-openai-compatible"
     },
     {
-      "repository": "hf-inference-supplied-gpt",
-      "engine": "supplied-gpt",
+      "repository": "heavenzfire-brain-samples-gpt",
+      "engine": "gpt-supplied",
       "adapter": "signed-supplied-receipt"
     },
     {
-      "repository": "hf-inference-gemini",
-      "engine": "gemini",
+      "repository": "heavenzfire-brain-samples-gemini",
+      "engine": "gemini-supplied",
       "adapter": "signed-supplied-receipt"
     },
     {
-      "repository": "hf-inference-muse",
-      "engine": "muse",
+      "repository": "heavenzfire-brain-samples-muse",
+      "engine": "muse-supplied",
       "adapter": "signed-supplied-receipt"
     }
-  ]
+  ],
+  "canonicalManifest": "../../UnifiedField/InferenceMesh/private-repo-provisioning.json"
 }
