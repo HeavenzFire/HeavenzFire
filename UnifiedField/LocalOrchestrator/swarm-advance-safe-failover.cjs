@@ -65,7 +65,7 @@ async function executeWithFailoverGuarded(input) {
     return { ok: false, code: 'IDEMPOTENCY_KEY_REQUIRED', attempts: [] };
   }
   if (sideEffecting && config.idempotencyKey !== undefined &&
-      (typeof config.idempotencyKey !== 'string' || !/^[\x21-\x7E]{1,256}$/.test(config.idempotencyKey))) {
+      (typeof config.idempotencyKey !== 'string' || !/^(?!.*\\)[\x21-\x7E]{1,256}$/.test(config.idempotencyKey))) {
     return { ok: false, code: 'IDEMPOTENCY_KEY_INVALID', attempts: [] };
   }
 
