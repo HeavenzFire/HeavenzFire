@@ -96,7 +96,7 @@ try {
       inference_sequence = $i + 1
       provider = [string]$source.provider
       model = if ($source.providerModel) { [string]$source.providerModel } else { [string]$source.model }
-      execution_mode = 'offline'
+      execution_mode = $executionMode
       evidence_class = if ($actual) { 'actual' } else { 'simulated' }
       status = $status
       provider_request_id = $providerRequestId
