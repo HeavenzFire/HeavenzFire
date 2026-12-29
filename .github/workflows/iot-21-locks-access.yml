@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - worker/iot-21-locks-access
+    paths:
+      - 'src/locks-access/**'
+      - '.github/workflows/iot-21-locks-access.yml'
   pull_request:
     branches:
       - main
@@ -13,6 +16,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   simulation-tests:

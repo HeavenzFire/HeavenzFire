@@ -3,12 +3,19 @@ on:
   push:
     branches:
       - worker/iot-mqtt-sovereign-runtime-20261214
+    paths:
+      - 'runtime/iot/mqtt_sovereign/**'
+      - '.github/workflows/mqtt-sovereign.yml'
   pull_request:
     paths:
       - "runtime/iot/mqtt_sovereign/**"
       - ".github/workflows/mqtt-sovereign.yml"
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit:
     runs-on: ubuntu-latest

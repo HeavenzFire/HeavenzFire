@@ -10,8 +10,18 @@ on:
       - '.github/workflows/incident-drill.yml'
   push:
     branches: [work/gpt-incident-drill]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/incident-drill.cjs'
+      - 'UnifiedField/LocalOrchestrator/incident-drill.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/release-pack.cjs'
+      - 'release-pack/manifest.json'
+      - '.github/workflows/incident-drill.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   incident-drill:
     runs-on: ubuntu-latest

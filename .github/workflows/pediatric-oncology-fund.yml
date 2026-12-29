@@ -7,6 +7,10 @@ on:
     paths: ["pediatric-oncology-fund/**", ".github/workflows/pediatric-oncology-fund.yml"]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   reference-tests:
     runs-on: ubuntu-latest
