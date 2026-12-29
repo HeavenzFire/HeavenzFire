@@ -17,8 +17,8 @@ permissions:
 # Do not add a matrix or extra runner with these labels; the runner auto-picks the next queued job.
 jobs:
   infer:
-    # Public or private repository: manual dispatch from the trusted branch only.
-    # No push or pull_request trigger exists, so no fork or PR code reaches ZDH.
+    # Private repository only. Pushes on the exact trusted branch and manual dispatches by the authorized actor are accepted.
+    # No pull_request trigger exists; public repositories and fork PRs cannot execute on ZDH.
     if: ${{ github.event.repository.private == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.actor == 'HeavenzFire')) }}
     runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
     timeout-minutes: 30
