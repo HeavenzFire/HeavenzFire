@@ -71,3 +71,25 @@ test('catalog lists every requested engine family without claiming repo or model
   }
   assert.equal(mesh.health().engines.find(item => item.id === 'vllm').available, false);
 });
+
+
+test('probes configured local-runtime engines and excludes supplied-result adapters', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || 'GET' });
+    return { ok: true, json: async () => ({ data: [{ id: 'cached-engine-model' }] }) };
+  };
+  const mesh = createInferenceMesh({
+    env: {
+      HF_INFER_VLLM_URL: 'http://127.0.0.1:8000',
+      HF_INFER_TGI_URL: 'http://127.0.0.1:8080'
+    },
+    fetchImpl
+  });
+  const health = await mesh.probe();
+  assert.equal(health.engines.find(item => item.id === 'vllm').available, true);
+  assert.equal(health.engines.find(item => item.id === 'tgi').available, true);
+  assert.ok(calls.some(call => call.url === 'http://127.0.0.1:8000/v1/models'));
+  assert.ok(calls.some(call => call.url === 'http://127.0.0.1:8080/v1/models'));
+  assert.equal(health.engines.find(item => item.id === 'gpt-supplied').available, true);
+});
