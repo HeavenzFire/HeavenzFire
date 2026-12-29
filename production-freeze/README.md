@@ -29,6 +29,20 @@ The cutover code is adapter-driven and synthetic-test scoped. It does not perfor
 
 The production-freeze workflow now runs the repository's Ed25519 receipt generator after the freeze/regression/secret-scan steps, independently verifies the signature, test-group totals, tamper rejection, wrong-key rejection, and signed commit/tree, then compares the receipt commit and tree to the workflow's exact checked-out HEAD. It uploads `exact-checkout-signed-green-receipt` only after all checks pass. A queued, cancelled, failed, or artifact-less run is not a receipt. The artifact proves only the exact checkout recorded in its signed payload; it does not by itself authorize production cutover.
 
-## Swarm advance allowlist amendment
+## 10K proof disposition and operator signoff
 
-The `swarm-advance` amendment adds the offline-first parity/routing module, its deterministic test suite, operator notes, and the Local Orchestrator CI workflow invocation. The freeze guard continues to reject all other unlisted paths. The amendment is recorded in `manifest.json`; its hosted freeze, full regression, secret-scan, and receipt gates remain pending until the exact-head workflow completes.
+The merged-slice inventory remains #440-#468 (26 merged, three superseded). PR #472 is a separate 10,000-item single-process logical Dots proof and inference-ledger audit. It is closed unmerged; its latest-head Actions runs are queued/pending and its artifact has not been retrieved. No measured P95, throughput, memory, or distributed-agent capacity is claimed. The fail-closed signoff pack records the exact PR head, workflow IDs, artifact status, and Zach-only evidence/approval steps.
+
+Production remains NO-GO until exact-head CI, secret scan, artifact attestations, exact-base signed green receipt, production restore/burn-in/rollback evidence, and explicit operator approval are complete.
+
+PR #475 has merged the exact-checkout Ed25519 signed-green-receipt generator and verifier. Its Actions runs are still queued; no receipt artifact is verified yet. The receipt must bind to the exact workflow HEAD and tree and is not production approval by itself.
+
+The first 10K ledger/proof attempt (#472) and its rebased Dots Core lifecycle continuation (#477) are both closed unmerged because their exact-head workflows remained queued/pending. The final pack records both heads and run IDs; no measured values or artifacts are claimed. PR #478 is a separate open swarm-routing workstream on the freeze branch and must be reconciled before any later production signoff.
+
+## Latest-head production signoff reconciliation
+
+The latest freeze branch head is `0ee964548a31f924f7811b98112c44de8a7d44f8` after merged PRs #474 (cutover/signoff), #475 (exact-checkout receipt tooling), and #478 (offline-first routing/self-healing). These later merged workstreams are enumerated separately from the original #440-#468 freeze inventory. PR #472 and its #477 continuation are closed unmerged; their 10K artifacts and numeric measurements are not verified. Hosted workflows for #474, #475, and #478 remain queued/pending, and no exact-head signed receipt is available. The final decision remains NO-GO until CI, secret scan, attestation, receipt, environment rehearsal, and Zach approval are complete.
+
+## Latest freeze head after dispatch-adapter merge
+
+The latest hardbake head is `a479f518b0dbaea7dd36a35fedac0aa1e6a96e31`, after merged PR #479 (canonical manifest digest correction) and #480 (idempotency-gated dispatch adapter). Both PRs have queued hosted workflows; no regression, secret-scan, or exact-head receipt pass is verified. The dispatch adapter remains an explicit API seam and is not wired into production dispatch. The expanded signoff pack records both merges, their run IDs, the 10K proof blockers, and the Zach-only approval steps.
