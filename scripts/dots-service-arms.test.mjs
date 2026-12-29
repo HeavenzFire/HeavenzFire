@@ -1,3 +1,4 @@
+// Final compound proof rerun marker.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeLedger,verifyLedger,aggregateResults,readArmResults,ARMS,validateBrainEvidence} from './dots-service-arms.mjs';
