@@ -29,6 +29,7 @@ export function normalizeEvidence(input, ownerId) {
   required(job.idempotencyKey, 'idempotency_key');
   if (!validSha(job.sourceSha)) throw new TypeError('source_sha_invalid');
   const owner_id = required(ownerId, 'owner_id');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(owner_id)) throw new TypeError('owner_id_invalid');
   const jobId = uuid(owner_id + ':' + job.idempotencyKey);
   const createdAt = iso(job.createdAt);
   const updatedAt = iso(job.updatedAt || job.createdAt);
@@ -63,6 +64,8 @@ export function normalizeEvidence(input, ownerId) {
 
 export async function syncEvidence(input, env, fetchImpl = fetch) {
   const base = required(env.SUPABASE_URL, 'supabase_url').replace(/\/$/, '');
+  const parsedBase = new URL(base);
+  if (parsedBase.protocol !== 'https:' || parsedBase.username || parsedBase.password) throw new TypeError('supabase_url_must_be_https');
   const key = required(env.SUPABASE_SERVICE_ROLE_KEY, 'supabase_service_role_key');
   const owner = required(env.SUPABASE_OWNER_ID, 'supabase_owner_id');
   const { jobRow, receiptRows, expectedCount } = normalizeEvidence(input, owner);
@@ -72,7 +75,7 @@ export async function syncEvidence(input, env, fetchImpl = fetch) {
     if (!response.ok) throw new Error('supabase_http_' + response.status);
     return response;
   };
-  await call('hf_jobs?on_conflict=owner_id,idempotency_key', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(jobRow) });
+  await call('hf_jobs?on_conflict=owner_id,idempotency_key', { method: 'POST', headers: { prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(jobRow) });
   const jobRead = await call('hf_jobs?id=eq.' + jobRow.id + '&owner_id=eq.' + owner + '&select=id,state,source_sha');
   const jobRows = await jobRead.json();
   if (!Array.isArray(jobRows) || jobRows.length !== 1 || jobRows[0].id !== jobRow.id || jobRows[0].source_sha !== jobRow.source_sha) throw new Error('ledger_job_readback_mismatch');
