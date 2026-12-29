@@ -50,7 +50,7 @@ try {
   $model = if ($models.Count -gt 0) { [string]$models[0] } else { 'qwen2.5:0.5b' }
   $receipts = @($report.inferenceReceipts)
   $provider = if ($receipts.Count -gt 0) { [string]$receipts[0].provider } else { 'ollama-local' }
-  $jobState = if ($report.qualityGate.passed -eq $true) { 'succeeded' } else { 'failed' }
+  $jobState = if ($report.ok -eq $true -and $report.qualityGate.passed -eq $true -and $report.status -eq 'succeeded') { 'succeeded' } elseif ($report.executionStarted -eq $true) { 'failed' } else { 'blocked' }
 
   $job = [ordered]@{
     id = $jobId
