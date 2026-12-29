@@ -22,7 +22,9 @@ permissions:
 
 concurrency:
   group: instance31-integrity-evidence-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve queued evidence runs while concurrent workstreams push to this branch.
+  queue: max
+  cancel-in-progress: false
 
 jobs:
   signed-anchor-and-ed25519:
