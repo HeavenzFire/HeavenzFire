@@ -1,0 +1,152 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { appendEvidence } = require('./evidence-ledger.cjs');
+const { createAnchorManifest } = require('./anchor-manifest.cjs');
+const { createSignedEvidenceAnchor } = require('./signed-evidence-anchor.cjs');
+const {
+  ZERO_HASH,
+  createSQLiteCheckpointAuthority,
+  verifySignedEvidenceAnchorWithAuthority
+} = require('./signed-evidence-anchor-authority.cjs');
+
+const keys = crypto.generateKeyPairSync('ed25519');
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-anchor-authority-'));
+const ledgerPath = path.join(tempDir, 'evidence.jsonl');
+const entry = appendEvidence(ledgerPath, {
+  taskId: 'anchor-authority-test', kind: 'checkpoint',
+  summary: 'Authority integration test.', actor: 'automated-test',
+  observedAt: '2026-12-28T12:00:00.000Z'
+});
+const manifest = createAnchorManifest({
+  entries: [{ artifactId: 'ledger-head', sha256: entry.entryHash }],
+  createdAt: '2026-12-28T12:00:00.000Z'
+});
+const context = {
+  publicKey: keys.publicKey, manifest, ledgerPath,
+  expectedRepository: 'HeavenzFire/HeavenzFire',
+  expectedBranch: 'fix/hive-orchestrator-ready',
+  expectedCommitSha: 'a'.repeat(40),
+  minimumLedgerSequence: 1,
+  now: Date.parse('2026-12-28T12:01:00.000Z')
+};
+function anchor(previousAnchorHash, overrides = {}) {
+  return createSignedEvidenceAnchor({
+    manifest, ledgerPath,
+    repository: context.expectedRepository,
+    branch: context.expectedBranch,
+    commitSha: context.expectedCommitSha,
+    ledgerSequence: 1,
+    ledgerHeadHash: entry.entryHash,
+    ledgerHeadArtifactId: 'ledger-head',
+    signerId: 'operator-key-01',
+    privateKey: keys.privateKey,
+    issuedAt: '2026-12-28T12:00:00.000Z',
+    previousAnchorHash,
+    ...overrides
+  });
+}
+function memoryAuthority() {
+  let state = {
+    sequence: 0, anchorHash: ZERO_HASH, previousAnchorHash: ZERO_HASH
+  };
+  return {
+    current: () => ({ ...state }),
+    advance(request) {
+      if (request.expectedSequence !== state.sequence ||
+          request.expectedAnchorHash !== state.anchorHash ||
+          request.sequence !== state.sequence + 1) {
+        throw new Error('checkpoint_conflict');
+      }
+      state = {
+        sequence: request.sequence,
+        anchorHash: request.anchorHash,
+        previousAnchorHash: request.expectedAnchorHash
+      };
+      return { ...state };
+    }
+  };
+}
+test.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+
+test('derives genesis predecessor from authority and advances only after signature verification', () => {
+  const authority = memoryAuthority();
+  const signed = anchor(ZERO_HASH);
+  const result = verifySignedEvidenceAnchorWithAuthority(signed, {
+    ...context, checkpointAuthority: authority
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.checkpointSequence, 1);
+  assert.equal(result.previousCheckpointHash, ZERO_HASH);
+  assert.equal(authority.current().anchorHash, signed.anchorHash);
+});
+
+test('rejects replay after authority has advanced', () => {
+  const authority = memoryAuthority();
+  const signed = anchor(ZERO_HASH);
+  verifySignedEvidenceAnchorWithAuthority(signed, {
+    ...context, checkpointAuthority: authority
+  });
+  assert.throws(() => verifySignedEvidenceAnchorWithAuthority(signed, {
+    ...context, checkpointAuthority: authority
+  }), /predecessor_mismatch/);
+  assert.equal(authority.current().sequence, 1);
+});
+
+test('does not advance authority when signature or evidence verification fails', () => {
+  const authority = memoryAuthority();
+  const signed = anchor(ZERO_HASH);
+  const tampered = structuredClone(signed);
+  tampered.payload.branch = 'main';
+  assert.throws(() => verifySignedEvidenceAnchorWithAuthority(tampered, {
+    ...context, checkpointAuthority: authority
+  }), /signature_invalid/);
+  assert.equal(authority.current().sequence, 0);
+});
+
+test('advances a second anchor only when it extends the first authority head', () => {
+  const authority = memoryAuthority();
+  const first = anchor(ZERO_HASH);
+  verifySignedEvidenceAnchorWithAuthority(first, {
+    ...context, checkpointAuthority: authority
+  });
+  const second = anchor(first.anchorHash, {
+    issuedAt: '2026-12-28T12:00:30.000Z'
+  });
+  const result = verifySignedEvidenceAnchorWithAuthority(second, {
+    ...context, checkpointAuthority: authority
+  });
+  assert.equal(result.checkpointSequence, 2);
+  assert.equal(result.previousCheckpointHash, first.anchorHash);
+});
+
+test('real Python SQLite bridge persists the trusted head across invocations', () => {
+  const databasePath = path.join(tempDir, 'trusted-checkpoint.sqlite3');
+  const authority = createSQLiteCheckpointAuthority({ databasePath });
+  const genesis = authority.current();
+  assert.equal(genesis.sequence, 0);
+  assert.equal(genesis.anchorHash, ZERO_HASH);
+  const saved = authority.advance({
+    expectedSequence: 0,
+    expectedAnchorHash: ZERO_HASH,
+    sequence: 1,
+    anchorHash: 'b'.repeat(64),
+    repository: context.expectedRepository,
+    branch: context.expectedBranch,
+    commitSha: context.expectedCommitSha,
+    keyId: 'c'.repeat(64),
+    recordedAt: '2026-12-28T12:00:00.000Z'
+  });
+  assert.equal(saved.sequence, 1);
+  assert.equal(authority.current().anchorHash, 'b'.repeat(64));
+});
+
+test('requires an absolute authority database path and fails closed on missing authority', () => {
+  assert.throws(() => createSQLiteCheckpointAuthority({ databasePath: 'relative.sqlite' }), /absolute/);
+  assert.throws(() => verifySignedEvidenceAnchorWithAuthority(anchor(ZERO_HASH), context), /authority_required/);
+});
