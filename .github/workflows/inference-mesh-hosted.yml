@@ -12,6 +12,7 @@ name: Inference mesh hosted verification
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'UnifiedField/LocalOrchestrator/durable-dot-state.cjs'
       - 'tools/inference-mesh/**'
+      - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/inference-mesh-hosted.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
@@ -25,6 +26,7 @@ name: Inference mesh hosted verification
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'UnifiedField/LocalOrchestrator/durable-dot-state.cjs'
       - 'tools/inference-mesh/**'
+      - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/inference-mesh-hosted.yml'
 permissions:
   contents: read
@@ -52,11 +54,11 @@ jobs:
           node --check UnifiedField/InferenceMesh/nonce-store.cjs
           node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
           node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs UnifiedField/InferenceMesh/nonce-store.test.cjs
-      - name: Probe only cached loopback engines and write signed acceptance receipt
-        run: node tools/inference-mesh/hosted-probe.cjs
+      - name: Verify supplied Gemini and GPT turns and write signed hosted inference receipt
         env:
-          HF_OLLAMA_URL: http://127.0.0.1:11434
-          HF_OPENAI_COMPAT_URL: http://127.0.0.1:18080
+          HF_SUPPLIED_RESULTS_PATH: artifacts/supplied-inference/supplied-results.json
+          GITHUB_SHA: ${{ github.sha }}
+        run: node tools/inference-mesh/hosted-probe.cjs
       - name: Upload signed hosted receipt
         if: always()
         uses: actions/upload-artifact@v4

@@ -3,7 +3,7 @@
   "owner": "HeavenzFire",
   "connectorRepositoryCreationSupported": false,
   "executionPerformed": false,
-  "policy": "Provision the eight canonical not-created private integration repositories listed in this manifest. No clone, pull, model download, secret read, provider call, or spend.",
+  "policy": "GPT-only provisioning route requested for the eight canonical not-created private targets. No alternate route, clone, pull, model download, secret read, provider call, or spend.",
   "repositories": [
     {
       "name": "heavenzfire-inference-ollama",
@@ -174,8 +174,10 @@
       "mergeCommitSha": "83066d82a999396ec149206292d2244f1c4a0fe4"
     }
   ],
-  "provisioningRouteRequested": "authenticated GitHub CLI; private repositories only",
-  "provisioningBlocker": "The connected GitHub toolset exposes no repository-creation action. Run the committed PowerShell provisioning script from an authenticated HeavenzFire GitHub CLI workstation; the script reads this canonical manifest.",
+  "provisioningRouteRequested": "GPT-only",
+  "provisioningBlocker": "The connected GitHub toolset exposes no GPT-only private repository creation route and no create-repository action. All eight targets remain not-created until GitHub confirms creation. No alternate CLI, shell, or external provisioning route was used.",
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
-  "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json"
+  "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
+  "provisioningRouteStatus": "blocked-unavailable",
+  "provisioningAttempted": false
 }
