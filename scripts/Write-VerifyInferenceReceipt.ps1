@@ -32,12 +32,5 @@ $verified = Invoke-RestMethod -Uri "$base/rest/v1/owned_floor_inference_receipts
 if (@($verified).Count -ne 1 -or -not [bool](@($verified)[0].readback_verified)) { throw "RECEIPT_FINAL_READBACK_FAILED" }
 $receipt.readback_verified = $true
 $receiptJson = $receipt | ConvertTo-Json -Depth 8
-$receiptDirectory = Split-Path -Parent ([System.IO.Path]::GetFullPath($ReceiptPath))
-$tempPath = Join-Path $receiptDirectory ([System.IO.Path]::GetRandomFileName())
-try {
-  Set-Content -LiteralPath $tempPath -Value $receiptJson -Encoding UTF8
-  Move-Item -LiteralPath $tempPath -Destination $ReceiptPath -Force
-} finally {
-  if (Test-Path -LiteralPath $tempPath) { Remove-Item -LiteralPath $tempPath -Force }
-}
+Set-Content -LiteralPath $ReceiptPath -Value $receiptJson -Encoding UTF8
 [pscustomobject]@{receipt_id=$receipt.receipt_id;readback_verified=$true;inference_count=1;secret_values_emitted=$false} | ConvertTo-Json -Compress
