@@ -148,5 +148,8 @@ test('real Python SQLite bridge persists the trusted head across invocations', (
 
 test('requires an absolute authority database path and fails closed on missing authority', () => {
   assert.throws(() => createSQLiteCheckpointAuthority({ databasePath: 'relative.sqlite' }), /absolute/);
+  assert.throws(() => createSQLiteCheckpointAuthority({
+    databasePath: path.resolve(__dirname, '../../inside-repository.sqlite3')
+  }), /outside_repository/);
   assert.throws(() => verifySignedEvidenceAnchorWithAuthority(anchor(ZERO_HASH), context), /authority_required/);
 });
