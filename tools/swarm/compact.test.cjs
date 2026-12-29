@@ -72,8 +72,13 @@ test('CLI returns 0 for verified index and 2 for invalid input', () => {
     fs.writeFileSync(privateFile, indexKeys.privateKey.export({ type: 'pkcs8', format: 'pem' }));
     fs.writeFileSync(publicFile, auditKeys.publicKey.export({ type: 'spki', format: 'pem' }));
     const cli = path.join(__dirname, 'compact.cjs');
-    const run = file => spawnSync(process.execPath, [cli, file, privateFile, publicFile], { encoding: 'utf8' });
+    const auditPublicFile = path.join(dir, 'audit-public.pem');
+    fs.writeFileSync(auditPublicFile, auditKeys.publicKey.export({ type: 'spki', format: 'pem' }));
+    const run = file => spawnSync(process.execPath, [cli, file, privateFile, indexKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString(), auditPublicFile], { encoding: 'utf8' });
     assert.equal(run(inputFile).status, 0);
+    const holdAudit = auditTrail.build({ auditId: 'cli-hold', commitSha: 'e'.repeat(40), certificateHash: 'f'.repeat(64), entries: [{ event: 'held' }], decision: 'hold', timestamp: '2026-12-29T10:57:00.000Z' }, auditKeys.privateKey);
+    fs.writeFileSync(inputFile, JSON.stringify({ indexId: 'cli-hold', commitSha: holdAudit.commitSha, audit: holdAudit, timestamp: input.timestamp }));
+    assert.equal(run(inputFile).status, 1);
     fs.writeFileSync(inputFile, '{invalid');
     assert.equal(run(inputFile).status, 2);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
