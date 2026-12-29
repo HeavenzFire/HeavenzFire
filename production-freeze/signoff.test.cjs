@@ -26,3 +26,13 @@ test('signoff amendment is bound to the immediately prior freeze manifest', () =
  assert.equal(amendment.baseCommit, '36d16e9386e5fc56950b66de3c22db6dba7f57e8');
  assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs']);
 });
+
+test('final signoff enumerates the merged slice inventory and records the unmerged 10K proof honestly', () => {
+ assert.equal(pack.mergedSlices.length, 26);
+ assert.deepEqual(pack.mergedSlices, manifest.mergedSlices);
+ assert.equal(pack.tenKProof.pr472.state, 'CLOSED_UNMERGED');
+ assert.equal(pack.tenKProof.measuredResult, 'NOT_VERIFIED; no numeric P95, throughput, memory, or 10K fleet-capacity claim');
+ assert.equal(pack.goNoGo, 'NO_GO');
+ assert.equal(pack.operatorSteps.every(x => x.owner === 'Zach'), true);
+ assert.ok(pack.blockers.length >= 4);
+});
