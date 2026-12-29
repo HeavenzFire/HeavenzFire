@@ -168,12 +168,29 @@ The canonical registry and its first cross-component checks were added on `fix/h
 | Single canonical 16-role source | FieldCore registry; QuantumLab and Hive import it; Hive validates injected role graphs | Implemented in source; runtime tests pending |
 | Registry integrity | Unit tests cover uniqueness, immutability, missing edges, duplicate IDs, and cycles | Tests added; execution pending |
 | Cross-component contract | Tests assert shared object identity, task state transitions, lease API surface, empty journal verification, and fail-closed admission construction | Tests added; execution pending |
-| CI enforcement | Cloud Hive workflow now includes registry, cross-component, QuantumLab, shared-task, and Hive tests | Workflow updated; run evidence pending |
-| Lease fencing / multi-host claims | Existing registry remains explicitly single-host filesystem coordination | Open; blocks multi-host production |
+| CI enforcement | Cloud Hive workflow includes canonical registry, cross-component, QuantumLab, shared-task, Hive, and LocalOrchestrator worker-lease tests; lease source syntax check added | Workflow updated; run evidence pending |
+| Lease fencing / multi-host claims | Local registry serializes same-filesystem processes with an exclusive-create lock; each claim advances a per-task fencing generation; 22 lease tests now cover competing claims and stale-owner cases | Single-host multi-process source/tests present; execution pending. Multi-host coordination remains open |
 | Remote signed admission and isolation | Cloud adapter remains ABSTAIN-only without cryptographically verified admission | Open; remote dispatch remains blocked |
-| Crash/race/recovery qualification | Existing unit coverage is not yet a full multi-process crash/race matrix | Open |
+| Crash/race/recovery qualification | Tests cover worker process exit, lease expiry/reclaim, generation advance, stale completion rejection, registry restart, dead lock-owner reclamation, 8-process claim contention, and incomplete-tail preservation | Expanded test matrix added; CI execution pending. Torn journals fail closed and require reviewed operator recovery |
 | Windows/macOS/Ubuntu parity | No new cross-OS evidence was produced by this change set | Open |
 | Load/capacity qualification | No new 16/72/250/1,000-slot benchmark evidence was produced | Open |
 | Independent verification | Source readback and commit identity checked; test execution and independent semantic review not yet recorded | Partial |
 
 **Current gate decision:** architecture source ownership is corrected, but the orchestration system is **not certified enterprise-production-ready**. The unclosed multi-host coordination, remote admission, recovery, cross-OS, load, and independent-verification gates remain release blockers. A successful unit workflow will close only the test-execution portion of the first four rows; it will not close the remaining production gates.
+
+## 13. Lease contention, fencing, and recovery refinement (2026-12-28)
+
+The LocalOrchestrator lease registry is a **single-host, shared-filesystem coordinator**. Its lock protocol uses exclusive file creation (wx), a random lock-owner token, bounded wait, and stale-lock reclamation only when the recorded PID is no longer alive and the lock age exceeds the configured threshold. Each claim is serialized under that lock and appended to the hash-linked event journal with a strictly increasing per-task `fenceGeneration`. Heartbeat, completion, and failure calls require the current worker identity, lease capability token, and exact generation; expired or superseded claims are rejected before a completion event can be appended.
+
+The lease-registry suite now contains 22 test cases. In addition to the existing two-process contention, crash/expiry/reclaim, generation-advance, stale heartbeat/completion/failure, journal-integrity, and restart tests, it adds:
+- Eight independent Node processes racing to claim one task; exactly one claim may win and the journal must still verify.
+- Reclamation of a stale lock only after the recorded owner process has exited.
+- An incomplete coordinator journal tail blocks new claims, remains byte-for-byte unchanged, and is reported by verification rather than silently truncated.
+
+The Cloud Agent Hive workflow now syntax-checks the lease registry and executes `UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs`. The test source and workflow changes are committed, but no passing run is claimed until GitHub Actions reports the exact head and successful job/step results.
+
+**Fencing boundary limitation:** the registry rejects stale workers when they try to renew or commit through this registry. That does not, by itself, fence an already-running stale process from writing to an unrelated database, object store, filesystem, or external API. Every protected sink must atomically persist and compare the highest accepted generation for its resource scope (or use an equivalent conditional-write/idempotency protocol). No general sink-side fencing adapter is established by this change. Do not describe external side effects as fenced until each sink has its own enforcement and race tests.
+
+**Crash-recovery boundary limitation:** worker-process death is recovered by lease expiry and a new generation. A clean registry restart rebuilds state from the journal. A torn/incomplete journal tail is intentionally preserved and blocks writes; this implementation does not automatically truncate or repair it. A documented, reviewed operator recovery procedure with a preserved original and independent verification remains required before production use.
+
+**Deployment boundary:** the lock file and append journal coordinate cooperating processes on a compatible local filesystem only. They do not provide consensus, cross-host atomicity, split-brain protection, or a supported NFS/cloud-shared-volume guarantee. Remote workers remain blocked pending a durable authenticated shared coordinator and sink-side fencing.
