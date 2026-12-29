@@ -3,25 +3,29 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { verify } = require('../../src/core/proof-envelope.js');
+const { verify } = require('../../src/core/bundle-proof.js');
+
+function readInput(file) {
+  return file && file !== '-' ? fs.readFileSync(path.resolve(file), 'utf8') : fs.readFileSync(0, 'utf8');
+}
 
 function main(argv) {
-  const [envelopeFile = '-', publicKeyFile = process.env.PROOF_ENVELOPE_PUBLIC_KEY] = argv;
+  const [inputFile = '-', publicKeyFile = process.env.RELEASE_BUNDLE_PROOF_PUBLIC_KEY] = argv;
   if (!publicKeyFile) {
-    process.stderr.write('proof envelope and Ed25519 public key required\n');
+    process.stderr.write('public key required (argument or RELEASE_BUNDLE_PROOF_PUBLIC_KEY)\n');
     return 2;
   }
+  let proof, publicKey;
   try {
-    const envelopeText = envelopeFile === '-' ? fs.readFileSync(0, 'utf8') :
-      fs.readFileSync(path.resolve(envelopeFile), 'utf8');
-    const publicKey = fs.readFileSync(path.resolve(publicKeyFile), 'utf8');
-    const result = verify(JSON.parse(envelopeText), publicKey);
-    process.stdout.write(JSON.stringify(result) + '\n');
-    return result.exitCode;
+    proof = JSON.parse(readInput(inputFile));
+    publicKey = fs.readFileSync(path.resolve(publicKeyFile), 'utf8');
   } catch (error) {
-    process.stderr.write('invalid proof envelope input: ' + error.message + '\n');
+    process.stderr.write('invalid input: ' + error.message + '\n');
     return 2;
   }
+  const result = verify(proof, { publicKey });
+  process.stdout.write(JSON.stringify(result) + '\n');
+  return result.exitCode;
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
