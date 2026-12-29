@@ -191,3 +191,22 @@ The workflow has read-only repository permissions and is scoped to `fix/hive-orc
 - No merge to main, deployment, key provisioning, or external publication was performed.
 
 **Updated disposition:** signed-anchor and replay-hardening code/tests are present, but exact-HEAD CI, actual Windows/NTFS crash/recovery testing, independent trust-store operation, key lifecycle governance, distributed replay authority, atomic approval-to-intent behavior, and packet-level Gatekeeper evidence remain open. Overall production certification remains **ABSTAIN (0)**.
+
+
+### 7.6 Follow-up implementation refinement
+
+After the preceding addendum, the signed-anchor module was further hardened:
+
+- It now calls `verifyLedger(ledgerPath)` at signing and verification time.
+- It rejects a missing, malformed, tampered, or mismatched ledger file, sequence, or head hash.
+- The Merkle manifest must contain the exact `ledgerHeadArtifactId` whose SHA-256 equals the signed ledger head.
+- The signed-anchor tests now create a real temporary evidence ledger through `appendEvidence`, sign its computed head, and prove a modified ledger file is rejected.
+- Verification requires a caller-supplied trusted repository, branch, commit, minimum sequence, and predecessor hash; missing any one fails closed.
+- The Gatekeeper Playwright runner now records separate booleans for the disabled request reaching the Playwright route and the re-enabled synthetic response bypassing that route. The boundary remains explicitly `PLAYWRIGHT_ROUTE_INTERCEPTION_ONLY`; this is not packet-level proof.
+
+The latest source blobs inspected at branch HEAD `439c96b84cf53896476c9022caad9663dc3bc266` were:
+- Signed anchor implementation: `3ec38e0a05ecbbf68fee6310947f140da4355909`
+- Signed anchor tests: `65156e9e5be234ac65735d4a6d9977ab6103ed36`
+- Gatekeeper runner: `2555cd07b5b5fc53b796073c23c3a196aa467147`
+
+The workflow was adjusted so review-only documentation edits do not create new test runs. Exact-HEAD CI still requires a completed run and artifact read-back; queued or cancelled runs are not evidence of success.
