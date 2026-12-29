@@ -189,3 +189,54 @@ test('malformed evidence state and unsupported review labels fail closed', () =>
   assert.ok(errors.some(error => error.includes('invalid license review state')));
   assert.ok(errors.some(error => error.includes('invalid test review state')));
 });
+
+
+test('reviewed provenance requires immutable commit-bound evidence', () => {
+  const invalid = structuredClone(snapshot);
+  invalid.repositories[0].review.provenanceStatus = 'reviewed';
+  invalid.repositories[0].review.reviewedAt = '2026-12-28T00:00:00.000Z';
+  invalid.repositories[0].review.provenanceEvidence = [{ ref: 'README.md', note: 'looked at file' }];
+  assert.ok(validateRepositoryInventory(invalid, registry).errors.some(error => error.includes('requires immutable evidence and reviewedAt')));
+
+  const valid = structuredClone(snapshot);
+  valid.repositories[0].review.provenanceStatus = 'reviewed';
+  valid.repositories[0].review.reviewedAt = '2026-12-28T00:00:00.000Z';
+  valid.repositories[0].review.provenanceEvidence = [{
+    ref: 'https://github.com/HeavenzFire/HeavenzFire/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/README.md',
+    commitSha: 'a'.repeat(40),
+    note: 'Repository origin and source attribution reviewed.'
+  }];
+  assert.equal(validateRepositoryInventory(valid, registry).ok, true);
+});
+
+test('executed tests require exact commit, command, and result evidence', () => {
+  const invalid = structuredClone(snapshot);
+  invalid.repositories[0].review.testStatus = 'passed';
+  invalid.repositories[0].review.reviewedAt = '2026-12-28T00:00:00.000Z';
+  invalid.repositories[0].review.testEvidence = [{
+    ref: 'https://github.com/HeavenzFire/HeavenzFire/actions',
+    commitSha: 'b'.repeat(40),
+    note: 'Test suite passed.'
+  }];
+  assert.ok(validateRepositoryInventory(invalid, registry).errors.some(error => error.includes('command, result')));
+
+  const valid = structuredClone(snapshot);
+  valid.repositories[0].review.testStatus = 'passed';
+  valid.repositories[0].review.reviewedAt = '2026-12-28T00:00:00.000Z';
+  valid.repositories[0].review.testEvidence = [{
+    ref: 'https://github.com/HeavenzFire/HeavenzFire/actions/runs/1',
+    commitSha: 'b'.repeat(40),
+    note: 'Exact-SHA test run.',
+    command: 'npm test',
+    result: 'passed: 42 tests'
+  }];
+  assert.equal(validateRepositoryInventory(valid, registry).ok, true);
+});
+
+test('unreviewed and not-run states cannot carry misleading evidence', () => {
+  const invalid = structuredClone(snapshot);
+  invalid.repositories[0].review.provenanceEvidence = [{
+    ref: 'README.md', commitSha: 'a'.repeat(40), note: 'unreviewed'
+  }];
+  assert.ok(validateRepositoryInventory(invalid, registry).errors.some(error => error.includes('must not claim evidence or reviewedAt')));
+});
