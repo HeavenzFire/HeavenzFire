@@ -1075,3 +1075,48 @@ test('pinned HTTPS dispatch destroys a request when abort fires during request c
   assert.equal(requestWritten,false);
   assert.equal(requestEnded,false);
 });
+
+
+test('side-effecting failover requires a stable idempotency key before dispatch', async () => {
+  let calls=0;
+  const result=await executeWithFailover({
+    routes:[{id:'primary'},{id:'fallback'}],
+    sideEffecting:true,
+    invoke:async()=>{calls++;return {ok:true};}
+  });
+  assert.deepEqual(result,{ok:false,code:'IDEMPOTENCY_KEY_REQUIRED',attempts:[]});
+  assert.equal(calls,0);
+});
+
+test('side-effecting failover forwards the exact same idempotency key on every attempt', async () => {
+  const seen=[];
+  const result=await executeWithFailover({
+    routes:[{id:'primary'},{id:'fallback'}],
+    sideEffecting:true,
+    idempotencyKey:'hf-run-20261229-0001',
+    invoke:async(route,context)=>{
+      seen.push({route:route.id,key:context.idempotencyKey,attempt:context.attempt});
+      if(route.id==='primary')throw Object.assign(new Error('retryable transport loss'),{retryable:true});
+      return {ok:true,value:'committed'};
+    }
+  });
+  assert.equal(result.ok,true);
+  assert.deepEqual(seen,[
+    {route:'primary',key:'hf-run-20261229-0001',attempt:1},
+    {route:'fallback',key:'hf-run-20261229-0001',attempt:2}
+  ]);
+});
+
+test('side-effecting failover rejects control characters and oversized idempotency keys before dispatch', async () => {
+  for(const idempotencyKey of ['bad\\nkey','x'.repeat(257)]){
+    let calls=0;
+    const result=await executeWithFailover({
+      routes:[{id:'primary'},{id:'fallback'}],
+      sideEffecting:true,
+      idempotencyKey,
+      invoke:async()=>{calls++;return {ok:true};}
+    });
+    assert.deepEqual(result,{ok:false,code:'IDEMPOTENCY_KEY_INVALID',attempts:[]});
+    assert.equal(calls,0);
+  }
+});
