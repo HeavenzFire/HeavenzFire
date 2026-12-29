@@ -1,0 +1,59 @@
+name: Launch 10k Logical Dots
+
+'on':
+  workflow_dispatch:
+    inputs:
+      ollama_sample_count:
+        description: Number of Dots to sample for Ollama inference (1-1000)
+        required: false
+        default: '10'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launch-10k-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  launch-10k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OLLAMA_HOST: ${{ vars.OLLAMA_HOST }}
+      OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
+      OLLAMA_SAMPLE_COUNT: ${{ inputs.ollama_sample_count || '10' }}
+    steps:
+      # Avoid checkout's recursive submodule handling; this repository has an unrelated
+      # gitlink without a .gitmodules URL. Fetch only the launch controller directory.
+      - name: Fetch launch controller
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          git sparse-checkout init --cone
+          git sparse-checkout set tools/swarm
+          git fetch -q --depth=1 origin "${SHA}"
+          git checkout -q FETCH_HEAD
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate and execute 10k launch
+        run: |
+          node --check tools/swarm/launch-10k.cjs
+          node tools/swarm/launch-10k.cjs ./artifacts/launch-10k
+
+      - name: Upload signed launch receipt and execution evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-10k-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/launch-10k/
+          if-no-files-found: error
+          retention-days: 14
