@@ -21,7 +21,6 @@ on:
       - 'src/core/release-gate.js'
       - 'tools/release/gate.cjs'
       - 'tools/release/gate.test.cjs'
-      - '.github/workflows/release-evidence-gate.yml'
 permissions:
   contents: read
 concurrency:
