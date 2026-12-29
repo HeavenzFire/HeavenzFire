@@ -160,9 +160,9 @@ function createInferenceMesh(options = {}) {
     if (engine.kind === 'supplied-result') {
       if (!input.receipt || input.receipt.provider !== engine.provider) throw new Error('inference_receipt_provider_engine_mismatch');
       if (typeof input.prompt !== 'string' || !input.prompt.trim()) throw new Error('inference_receipt_input_required');
-      const receipt = verifySuppliedReceipt(input.receipt, receiptPublicKey);
       const inputSha256 = sha256(input.prompt);
-      if (receipt.inputSha256 !== inputSha256) throw new Error('inference_receipt_input_hash_mismatch');
+      if (input.receipt.inputSha256 !== inputSha256) throw new Error('inference_receipt_input_hash_mismatch');
+      const receipt = verifySuppliedReceipt(input.receipt, receiptPublicKey);
       const requestRecord = { requestId, state: 'completed', assignedEngine: engine.id, inference: true,
         promptSha256: inputSha256, createdAt: new Date().toISOString(), completedAt: new Date().toISOString(),
         modelId: receipt.modelId, latencyMs: receipt.latencyMs, tokenCount: receipt.tokenCount };
