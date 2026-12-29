@@ -137,7 +137,7 @@ jobs:
       - name: Run sixteen role brains sequentially
         shell: pwsh
         env:
-          HF_UNIFIED_FIELD_GOAL: ${{ inputs.goal || format('PR #436 branch inference proof at {0}', github.sha) }}
+          HF_UNIFIED_FIELD_GOAL: ${{ github.event.inputs.goal || format('PR #436 branch inference proof at {0}', github.sha) }}
         run: |
           $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "$env:HF_UNIFIED_FIELD_GOAL" "--run-id=$runId" --execution-mode=deterministic --max-parallel=1 --max-tokens=128 --timeout-ms=60000
