@@ -32,7 +32,9 @@ function validateArmResult(result){
  if(!['PASS','FAIL','ABSTAIN'].includes(result.status))throw new Error('arm_result_status_invalid');
  if(!Array.isArray(result.checks)||result.checks.length===0)throw new Error('arm_result_checks_missing');
  for(const check of result.checks){
-  if(!check||typeof check.ok!=='boolean'||!Array.isArray(check.command)||check.command.some(x=>typeof x!=='string'))throw new Error('arm_result_check_invalid');
+  if(!check||typeof check.ok!=='boolean'||!Array.isArray(check.command)||check.command.length===0||check.command.some(x=>typeof x!=='string'))throw new Error('arm_result_check_invalid');
+  if(check.ok&&check.exitCode!==0)throw new Error('arm_result_check_exit_code_mismatch');
+  if(!check.ok&&check.exitCode===0)throw new Error('arm_result_check_exit_code_mismatch');
  }
  const t=result.tests;
  if(!t||!Number.isSafeInteger(t.total)||!Number.isSafeInteger(t.passed)||!Number.isSafeInteger(t.failed)||t.total<0||t.passed<0||t.failed<0||t.total!==t.passed+t.failed)throw new Error('arm_result_test_counts_invalid');
