@@ -1,0 +1,32 @@
+name: Deployment permit consumption ledger
+on:
+  pull_request:
+    paths:
+      - 'src/core/deployment-consumption-ledger.js'
+      - 'tools/release/deployment-consumption-ledger.cjs'
+      - 'tools/release/deployment-consumption-ledger.test.cjs'
+      - '.github/workflows/deployment-consumption-ledger.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/deployment-consumption-ledger.js'
+      - 'tools/release/deployment-consumption-ledger.cjs'
+      - 'tools/release/deployment-consumption-ledger.test.cjs'
+      - '.github/workflows/deployment-consumption-ledger.yml'
+permissions:
+  contents: read
+jobs:
+  deployment-consumption-ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/deployment-consumption-ledger.js
+          node --check tools/release/deployment-consumption-ledger.cjs
+          node --check tools/release/deployment-consumption-ledger.test.cjs
+      - name: Real Ed25519 ledger tests
+        run: node --test tools/release/deployment-consumption-ledger.test.cjs
