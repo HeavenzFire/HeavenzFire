@@ -31,7 +31,7 @@ function createQuotaScheduler(options = {}) {
   const hardRatio = options.hardRatio ?? DEFAULT_HARD_RATIO;
   const museMaxShare = options.museMaxShare ?? DEFAULT_MUSE_SHARE;
   if (!(softRatio > 0 && softRatio <= hardRatio && hardRatio <= 1) || !(museMaxShare >= 0 && museMaxShare < 1)) throw new RangeError('quota_policy_invalid');
-  const usage = Object.fromEntries(Object.keys(brains).map(id => [id, 0]));
+  const usage = Object.fromEntries(Object.values(brains).map(b => [b.id, b.budgetUnits - b.remainingUnits]));
   const reserved = Object.fromEntries(Object.keys(brains).map(id => [id, 0]));
   const counters = { decisions: 0, routed: 0, deferred: 0, expired: 0, exhausted: 0, fallbacks: 0 };
   const queue = [];
@@ -126,7 +126,7 @@ function createQuotaScheduler(options = {}) {
   }
   function replay(requests) {
     if (!Array.isArray(requests)) throw new TypeError('requests_must_be_array');
-    const shadow = createQuotaScheduler({ brains: Object.fromEntries(Object.values(brains).map(b => [b.id, { ...b, remainingUnits: b.budgetUnits }])), softRatio, hardRatio, museMaxShare });
+    const shadow = createQuotaScheduler({ brains: Object.fromEntries(Object.values(brains).map(b => [b.id, { ...b }])), softRatio, hardRatio, museMaxShare });
     return requests.map(request => {
       const d = shadow.choose(request);
       if (d.brain) shadow.settle(d, d.reservedUnits);
