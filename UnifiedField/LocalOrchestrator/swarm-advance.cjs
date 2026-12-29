@@ -380,7 +380,7 @@ function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.n
 async function executeWithFailover({ routes, invoke, isRetryable=e=>!!(e&&e.retryable), maxAttempts=2, sideEffecting=false, idempotencyKey }) {
   if (!Array.isArray(routes) || typeof invoke!=='function' || !Number.isInteger(maxAttempts) || maxAttempts<1 || maxAttempts>8 || typeof sideEffecting!=='boolean') throw new TypeError('invalid_failover_configuration');
   if (sideEffecting && maxAttempts>1 && (typeof idempotencyKey!=='string' || !idempotencyKey.trim())) return {ok:false,code:'IDEMPOTENCY_KEY_REQUIRED',attempts:[]};
-  if (sideEffecting && idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || !/^[\\x21-\\x7E]{1,256}$/.test(idempotencyKey))) return {ok:false,code:'IDEMPOTENCY_KEY_INVALID',attempts:[]};
+  if (sideEffecting && idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || !/^[\x21-\x7E]{1,256}$/.test(idempotencyKey))) return {ok:false,code:'IDEMPOTENCY_KEY_INVALID',attempts:[]};
   const attempts=[];
   const selectedRoutes=routes.slice(0,maxAttempts);
   for(let index=0;index<selectedRoutes.length;index++) {
