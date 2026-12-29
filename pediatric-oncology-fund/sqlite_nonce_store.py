@@ -263,6 +263,7 @@ class SQLiteCheckpointAuthority:
             for row in rows:
                 sequence, previous, anchor_hash = row[0], row[1], row[2]
                 if (not isinstance(sequence, int) or sequence <= previous_sequence or
+                        (previous_sequence < 0 and sequence != 0) or
                         previous != expected_previous):
                     raise RuntimeError("checkpoint authority history chain invalid")
                 self._hash(anchor_hash, "stored_anchor_hash")
@@ -564,6 +565,17 @@ if __name__ == "__main__":
                     key_id="c" * 64, recorded_at=self.now,
                 )
 
+
+        def test_missing_genesis_checkpoint_is_detected(self):
+            self.advance_one()
+            connection = sqlite3.connect(self.database)
+            try:
+                connection.execute("DELETE FROM trusted_checkpoint_history WHERE sequence = 0")
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "history chain invalid"):
+                self.authority.current()
 
         def test_truncated_history_is_detected_against_authority_head(self):
             self.advance_one()
