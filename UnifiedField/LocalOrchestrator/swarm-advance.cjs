@@ -263,7 +263,7 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         });
         response.on('aborted', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_ABORTED' }));
         response.on('close', () => {
-          if (response.complete !== true) finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_CLOSED_EARLY' });
+          if (!settled) finish({ ok:false, code:response.complete === true ? 'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END' : 'PINNED_HTTPS_RESPONSE_CLOSED_EARLY' });
         });
         response.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED' }));
       });
