@@ -1,0 +1,33 @@
+name: Swarm advance regression
+on:
+  pull_request:
+    paths:
+      - 'UnifiedField/LocalOrchestrator/swarm-advance.cjs'
+      - 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md'
+      - '.github/workflows/swarm-advance-ci.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'UnifiedField/LocalOrchestrator/swarm-advance.cjs'
+      - 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md'
+      - '.github/workflows/swarm-advance-ci.yml'
+permissions:
+  contents: read
+jobs:
+  swarm-advance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check UnifiedField/LocalOrchestrator/swarm-advance.cjs
+          node --check UnifiedField/LocalOrchestrator/swarm-advance.test.cjs
+      - name: Swarm advance regression tests
+        run: node --test UnifiedField/LocalOrchestrator/swarm-advance.test.cjs

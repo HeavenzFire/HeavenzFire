@@ -42,3 +42,33 @@ test('online providers require HTTPS plus explicit approval and public-data clea
   assert.equal(approved.ok, true);
   assert.equal(approved.selected, 'remote-fast');
 });
+
+test('stale in-flight completions cannot mutate a newer breaker generation',()=> {
+  let now=100;
+  const b=createCircuitBreaker({failureThreshold:1,cooldownMs:10,now:()=>now});
+  const first=b.acquire();
+  assert.equal(first.generation,0);
+  b.recordFailure({generation:first.generation});
+  assert.equal(b.snapshot().state,'OPEN');
+  const afterOpen=b.recordSuccess({generation:first.generation});
+  assert.equal(afterOpen.state,'OPEN');
+  assert.equal(afterOpen.failures,1);
+  now+=11;
+  const probe=b.acquire();
+  assert.equal(probe.probe,true);
+  assert.equal(probe.generation,1);
+  b.recordFailure({probe:true,generation:probe.generation});
+  assert.equal(b.snapshot().state,'OPEN');
+  const staleProbeSuccess=b.recordSuccess({probe:true,generation:probe.generation});
+  assert.equal(staleProbeSuccess.state,'OPEN');
+  assert.equal(staleProbeSuccess.probeInFlight,false);
+  assert.equal(b.acquire().allowed,false);
+  now+=11;
+  const nextProbe=b.acquire();
+  assert.equal(nextProbe.allowed,true);
+  assert.equal(nextProbe.probe,true);
+  assert.equal(nextProbe.generation,2);
+  b.recordSuccess({probe:true,generation:nextProbe.generation});
+  assert.equal(b.snapshot().state,'CLOSED');
+  assert.equal(b.snapshot().failures,0);
+});
