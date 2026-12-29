@@ -1,0 +1,34 @@
+name: Signer separation attestation
+on:
+  pull_request:
+    paths:
+      - 'src/core/signer-separation.js'
+      - 'src/core/artifact-links.js'
+      - 'tools/release/signer-separation.cjs'
+      - 'tools/release/signer-separation.test.cjs'
+      - '.github/workflows/signer-separation.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/signer-separation.js'
+      - 'src/core/artifact-links.js'
+      - 'tools/release/signer-separation.cjs'
+      - 'tools/release/signer-separation.test.cjs'
+      - '.github/workflows/signer-separation.yml'
+permissions:
+  contents: read
+jobs:
+  signer-separation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/signer-separation.js
+          node --check tools/release/signer-separation.cjs
+          node --check tools/release/signer-separation.test.cjs
+      - name: Real-key signer separation tests
+        run: node --test tools/release/signer-separation.test.cjs
