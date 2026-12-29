@@ -713,3 +713,50 @@ test('pinned HTTPS dispatch settles when a complete response closes without end'
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
   assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END'});
 });
+
+
+test('pinned HTTPS dispatch rejects protocol upgrades and destroys the detached socket', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false, responseDestroyed=false, socketDestroyed=false;
+  const httpsClient={request() {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=101;
+      response.destroy=()=>{responseDestroyed=true;};
+      const socket={destroy:()=>{socketDestroyed=true;}};
+      queueMicrotask(()=>request.emit('upgrade',response,socket,Buffer.alloc(0)));
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_PROTOCOL_UPGRADE_REJECTED',statusCode:101});
+  assert.equal(requestDestroyed,true);
+  assert.equal(responseDestroyed,true);
+  assert.equal(socketDestroyed,true);
+});
+
+test('pinned HTTPS dispatch rejects CONNECT tunnels and destroys the detached socket', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestDestroyed=false, responseDestroyed=false, socketDestroyed=false;
+  const httpsClient={request(options) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200;
+      response.destroy=()=>{responseDestroyed=true;};
+      const socket={destroy:()=>{socketDestroyed=true;}};
+      queueMicrotask(()=>request.emit('connect',response,socket,Buffer.alloc(0)));
+    };
+    return request;
+  }};
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{method:'CONNECT',httpsClient});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_CONNECT_REJECTED',statusCode:200});
+  assert.equal(requestDestroyed,true);
+  assert.equal(responseDestroyed,true);
+  assert.equal(socketDestroyed,true);
+});
