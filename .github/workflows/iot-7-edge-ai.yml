@@ -13,6 +13,10 @@ on:
       - ".github/workflows/iot-7-edge-ai.yml"
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
