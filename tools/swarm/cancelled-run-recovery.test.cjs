@@ -51,7 +51,7 @@ for (const mode of ['no-inference', 'observed-inference']) {
   test('10k-run sandbox ' + mode + ' path is deterministic and plan-only', () => {
     const runs = Array.from({ length: 10000 }, (_, i) => ({
       id: i + 1,
-      priority: i % 4 === 0 ? 'P1' : 'P0',
+      priority: i % 4 === 3 ? 'P1' : 'P0',
       status: ['cancelled', 'failed', 'queued', 'completed'][i % 4],
       inferenceMode: mode
     }));
