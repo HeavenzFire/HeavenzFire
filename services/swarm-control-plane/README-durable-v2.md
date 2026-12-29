@@ -29,3 +29,13 @@ Dry-run on Windows PowerShell: `$env:SWARM_DRY_RUN='1'; node .\\zdh-swarm-daemon
 
 Windows installer: `install-zdh-swarm-task.ps1` registers an AtStartup task with IgnoreNew and restart settings; it deliberately does not start the task.
 Linux unit: `heavenzfire-swarm-outbox.service`; review paths/user and install manually.
+
+## Branch-local verification
+From the repository root on Node.js 22.16 or newer:
+```sh
+node --experimental-strip-types --test edge/test/swarm-routes.test.mjs
+node --test services/swarm-control-plane/zdh-swarm-daemon.test.cjs services/swarm-control-plane/zdh-swarm-daemon.dry-run.test.cjs
+node --test services/swarm-control-plane/durable-swarm.mock.test.cjs
+node --check services/swarm-control-plane/zdh-swarm-daemon.cjs
+```
+The Worker tests mock the Supabase REST boundary; they do not call a live ledger. The daemon dry-run test asserts zero fetch calls and no outbox mutation. These tests are not a production readiness signal.
