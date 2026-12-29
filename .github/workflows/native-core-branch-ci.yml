@@ -1,11 +1,6 @@
 name: Native Core Branch CI
 on:
   pull_request:
-    paths:
-      - 'UnifiedField/NativeCore/**'
-      - 'UnifiedField/Consensus/**'
-      - 'UnifiedField/SpiritRuntime/**'
-      - '.github/workflows/native-core-branch-ci.yml'
   push:
     branches:
       - 'hardbake/local-orchestrator-dots'
@@ -19,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavenzfire-native-core-${{ github.ref }}
+  group: heavenzfire-native-core-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   native-core-tests:
