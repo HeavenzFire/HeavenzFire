@@ -15,6 +15,10 @@ on:
       - ".github/workflows/oasis-native-media.yml"
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   native-media:
     name: native-media (python ${{ matrix.python-version }})
