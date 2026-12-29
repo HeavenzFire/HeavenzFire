@@ -1,5 +1,6 @@
 'use strict';
 
+const { verifyLinks } = require('./artifact-links.js');
 const COMMIT = /^[a-f0-9]{40}$/;
 const TYPES = Object.freeze({
   bundleManifest: require('./bundle-manifest.js'),
@@ -43,8 +44,10 @@ function verify(packet, options = {}) {
     if (result.exitCode === 2) return outcome('invalid', 'release_evidence_invalid', { results });
     if (result.exitCode === 1) held = true;
   }
+  const links = verifyLinks(packet);
+  if (links.exitCode === 2) return outcome('invalid', 'release_artifact_linkage_invalid', { commitSha: packet.commitSha, verified: NAMES.length, results, links });
   return held
-    ? outcome('hold', 'release_evidence_contains_hold', { commitSha: packet.commitSha, verified: NAMES.length, results })
-    : outcome('release', 'release_evidence_verified', { commitSha: packet.commitSha, verified: NAMES.length, results });
+    ? outcome('hold', 'release_evidence_contains_hold', { commitSha: packet.commitSha, verified: NAMES.length, results, links })
+    : outcome('release', 'release_evidence_verified', { commitSha: packet.commitSha, verified: NAMES.length, results, links });
 }
 module.exports = { VERSION: 'ReleaseEvidenceSet v1', NAMES, verify };

@@ -2,6 +2,9 @@ name: Release evidence gate
 on:
   pull_request:
     paths:
+      - 'src/core/artifact-links.js'
+      - 'tools/release/links.cjs'
+      - 'tools/release/links.test.cjs'
       - 'src/core/release-gate.js'
       - 'tools/release/gate.cjs'
       - 'tools/release/gate.test.cjs'
@@ -29,8 +32,13 @@ jobs:
           node-version: 22
       - name: Syntax checks
         run: |
+          node --check src/core/artifact-links.js
+          node --check tools/release/links.cjs
+          node --check tools/release/links.test.cjs
           node --check src/core/release-gate.js
           node --check tools/release/gate.cjs
           node --check tools/release/gate.test.cjs
+      - name: Artifact linkage tests
+        run: node --test tools/release/links.test.cjs
       - name: Release evidence gate tests
         run: node --test tools/release/gate.test.cjs

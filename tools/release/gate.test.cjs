@@ -41,7 +41,19 @@ function fixture(overrides = {}) {
     finalSeal: { commitSha, proofHash: hash(16), bundleHash: hash(17), decision: 'seal', timestamp },
     custodyLedger: { commitSha, sealHash: hash(18), seq: 1, decision: 'ok', timestamp }
   };
-  for (const name of gate.NAMES) evidence[name] = modules[name].build({ ...inputs[name], ...(overrides[name] || {}) }, keys[name].privateKey);
+  const build = name => { evidence[name] = modules[name].build({ ...inputs[name], ...(overrides[name] || {}) }, keys[name].privateKey); };
+  build('bundleManifest');
+  inputs.handoffSeal.manifestHash = evidence.bundleManifest.manifestId; build('handoffSeal');
+  inputs.handoffIndex.sealHash = evidence.handoffSeal.sealId; build('handoffIndex');
+  inputs.auditReceipt.indexHash = evidence.handoffIndex.indexId; build('auditReceipt');
+  inputs.auditSeal.manifestHash = evidence.bundleManifest.manifestId;
+  inputs.auditSeal.receiptHash = evidence.auditReceipt.receiptId; build('auditSeal');
+  inputs.sealAnchor.sealHash = evidence.auditSeal.sealId; build('sealAnchor');
+  inputs.airgapReceipt.anchorHash = evidence.sealAnchor.anchorHash; inputs.airgapReceipt.bundleHash = hash(15); build('airgapReceipt');
+  inputs.handoffAttestation.receiptHash = evidence.airgapReceipt.receiptId; build('handoffAttestation');
+  inputs.bundleProof.attestationHash = evidence.handoffAttestation.attestationId; inputs.bundleProof.bundleHash = hash(15); build('bundleProof');
+  inputs.finalSeal.proofHash = evidence.bundleProof.proofId; inputs.finalSeal.bundleHash = hash(15); build('finalSeal');
+  inputs.custodyLedger.sealHash = evidence.finalSeal.sealId; build('custodyLedger');
   return { packet: { version: 'ReleaseEvidenceSet v1', commitSha, evidence }, publicKeys };
 }
 test('verifies all 11 signed release artifacts with real Ed25519 keys', () => {
