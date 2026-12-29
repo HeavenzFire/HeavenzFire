@@ -124,9 +124,15 @@ function validateRepositoryInventory(snapshot, registry) {
         repositoryByGroup.set(groupId, repositoryKey);
       }
     }
+    const componentCountsByRepository = new Map();
     for (const component of components) {
       if (!component || typeof component !== 'object' || Array.isArray(component) || !isRepositoryIdentity(component.repository)) continue;
-      const expectedRelationship = components.filter(item => item && item.repository?.toLowerCase() === component.repository.toLowerCase()).length > 1
+      const key = component.repository.toLowerCase();
+      componentCountsByRepository.set(key, (componentCountsByRepository.get(key) || 0) + 1);
+    }
+    for (const component of components) {
+      if (!component || typeof component !== 'object' || Array.isArray(component) || !isRepositoryIdentity(component.repository)) continue;
+      const expectedRelationship = componentCountsByRepository.get(component.repository.toLowerCase()) > 1
         ? 'same_repository_distinct_component_record'
         : 'single_component_record_for_repository';
       if (component.repositoryRelationship !== expectedRelationship) {
