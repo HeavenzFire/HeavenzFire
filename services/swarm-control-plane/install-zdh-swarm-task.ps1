@@ -1,6 +1,6 @@
 # Installs a per-user startup Scheduled Task. Does not write credentials.
 $ErrorActionPreference='Stop'
-$repo=Split-Path -Parent $PSScriptRoot
+$repo=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $node=(Get-Command node -ErrorAction Stop).Source
 $daemon=Join-Path $PSScriptRoot 'zdh-swarm-daemon.cjs'
 if(-not (Test-Path $daemon)){throw 'Daemon entrypoint missing'}
