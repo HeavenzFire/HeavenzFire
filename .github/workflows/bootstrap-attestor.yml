@@ -1,0 +1,35 @@
+name: Cold-start bootstrap attestor
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/bootstrap-attestor.js'
+      - 'tools/swarm/attest-bootstrap.cjs'
+      - 'tools/swarm/bootstrap-attestor.test.cjs'
+      - '.github/workflows/bootstrap-attestor.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/bootstrap-attestor.js'
+      - 'tools/swarm/attest-bootstrap.cjs'
+      - 'tools/swarm/bootstrap-attestor.test.cjs'
+      - '.github/workflows/bootstrap-attestor.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap-attestor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/bootstrap-attestor.js
+          node --check tools/swarm/attest-bootstrap.cjs
+      - name: Bootstrap attestor regression tests
+        run: node --test tools/swarm/bootstrap-attestor.test.cjs
