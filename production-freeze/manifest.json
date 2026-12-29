@@ -235,7 +235,7 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "b194e88a3bb65558c9934f7b35cc842850b95f36a47551b23ed6ba0cdf1be0ec",
+      "sha256": "69c0828bb8b20747815f5b63703a1ce5cf0043564cab09dde08bd425c9e3d8b0",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
@@ -467,7 +467,7 @@
     {
       "id": "final-production-signoff-latest-base",
       "priorManifestSha256": "d80b9c00a62b8960be10f391338ec62c89c61da50a9645b461ebf265145a9f61",
-      "amendmentSha256": "a1821da068d44fe0f4c0d8e04f40aabe2dff3dbe5dcc0c16098364ae71aa5f87",
+      "amendmentSha256": "42fe905e00268d945864f080cfed7d438252db558694f0fb32a1713e7b57fabe",
       "baseCommit": "0ee964548a31f924f7811b98112c44de8a7d44f8",
       "paths": [
         "production-freeze/amendments/signoff-pack.v1.json",
@@ -479,5 +479,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "7e166ebbde328e773bf96fad53b618e0b2acb4324986816337d438054af742ce"
+  "manifestSha256": "cf01fdcdf9d7dae56f03fe67d028ec1a378b07ab058bd674e15dc333617d32d0"
 }
