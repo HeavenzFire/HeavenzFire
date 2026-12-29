@@ -1,5 +1,5 @@
 'use strict';
-// Probe failures are fenced by the generation returned from acquire().
+// Probe failures are fenced by the generation returned from acquire(); stale completions cannot reopen or close a newer generation.
 // Final compound proof regression rerun.
 // Final compound proof rerun marker.
 const test=require('node:test'); const assert=require('node:assert/strict');
