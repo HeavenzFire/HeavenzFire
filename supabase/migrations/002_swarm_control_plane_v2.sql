@@ -308,3 +308,30 @@ revoke all on function public.begin_swarm_inference(text,uuid,bigint) from publi
 revoke all on function public.abort_swarm_inference(text,uuid,bigint) from public,anon,authenticated;
 grant execute on function public.begin_swarm_inference(text,uuid,bigint) to service_role;
 grant execute on function public.abort_swarm_inference(text,uuid,bigint) to service_role;
+
+-- Extend periodic reclaim to release abandoned singleton inference admission.
+create or replace function public.reclaim_stale_swarm(p_heartbeat_ttl_seconds integer default 90)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare reclaimed integer:=0; stale integer:=0;
+begin
+  if p_heartbeat_ttl_seconds<10 or p_heartbeat_ttl_seconds>3600 then raise exception 'INVALID_TTL' using errcode='22023'; end if;
+  delete from public.swarm_inference_slots where lease_until<=now();
+  with expired as (
+    update public.swarm_leases set released_at=now()
+    where released_at is null and lease_until<=now()
+    returning task_id,worker_id,fencing_token
+  ), queued as (
+    update public.swarm_tasks t set status='queued',assigned_worker_id=null
+    from expired e where t.task_id=e.task_id and t.status='leased' and t.lease_epoch=e.fencing_token
+    returning t.task_id
+  ), released_workers as (
+    update public.swarm_workers w set status='idle'
+    from expired e where w.worker_id=e.worker_id and w.status='running'
+      and w.last_heartbeat_at>=now()-make_interval(secs=>p_heartbeat_ttl_seconds)
+    returning w.worker_id
+  ) select count(*) into reclaimed from queued;
+  update public.swarm_workers set status='stale' where status not in ('blocked','disabled') and
+    (last_heartbeat_at is null or last_heartbeat_at<now()-make_interval(secs=>p_heartbeat_ttl_seconds));
+  get diagnostics stale=row_count;
+  return jsonb_build_object('reclaimed_tasks',reclaimed,'stale_workers',stale);
+end $$;
