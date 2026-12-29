@@ -121,5 +121,48 @@
     "repositoryPulls": false,
     "existingPublicRepositoriesRemainPublic": true
   },
-  "productionReadiness": "BLOCKED_UNTIL_EIGHT_PRIVATE_REPOS_CREATED_AND_ADAPTERS_LICENSED_WIRED_AND_LOOPBACK_FAIL_CLOSED_TESTED"
+  "productionReadiness": "BLOCKED_UNTIL_EIGHT_PRIVATE_REPOS_CREATED_AND_ADAPTERS_LICENSED_WIRED_AND_LOOPBACK_FAIL_CLOSED_TESTED",
+  "proofBinding": {
+    "pr745": {
+      "url": "https://github.com/HeavenzFire/HeavenzFire/pull/745",
+      "state": "merged",
+      "mergeCommit": "936241c53db962289605c3c117d21a1955bb2a09"
+    },
+    "dots": {
+      "runId": 52635203471,
+      "commit": "181ba554f5ec49e9ed19c1fb4b29fa3a5d96dae7",
+      "status": "success",
+      "jobs": {
+        "completed": 2,
+        "success": 2
+      }
+    },
+    "cascade": {
+      "previouslyReportedRun": {
+        "runId": 52151447337,
+        "reportedResult": "success 120/120",
+        "commit": "f7b3a203992368db7c1bb38ad0b2046ae4e1eaec",
+        "headBoundToCurrentCommit": false
+      },
+      "currentMergeCommitRun": {
+        "runId": 52634630849,
+        "commit": "936241c53db962289605c3c117d21a1955bb2a09",
+        "status": "pending",
+        "visibleJobs": {
+          "completed": 30,
+          "success": 30
+        },
+        "artifactsVisible": 80,
+        "full120JobCompletionNotVerified": true
+      },
+      "laterBranchRun": {
+        "runId": 52635203393,
+        "commit": "181ba554f5ec49e9ed19c1fb4b29fa3a5d96dae7",
+        "status": "pending",
+        "visibleJobs": 0,
+        "artifacts": 0
+      }
+    },
+    "productionGate": "BLOCKED: current-commit cascade completion and eight private repository creation/adapters remain outstanding"
+  }
 }
