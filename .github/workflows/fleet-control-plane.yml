@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: fleet-control-plane-\${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   postgres-schema:
     runs-on: ubuntu-latest
