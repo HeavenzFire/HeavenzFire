@@ -21,7 +21,7 @@ $filter = [uri]::EscapeDataString("eq.$($receipt.receipt_id)")
 $readback = Invoke-RestMethod -Uri "$base/rest/v1/owned_floor_inference_receipts?receipt_id=$filter&select=*" -Method Get -Headers $headers
 if (@($readback).Count -ne 1) { throw "RECEIPT_READBACK_CARDINALITY_MISMATCH" }
 $saved = @($readback)[0]
-foreach ($key in @("request_id","agent_id","role","provider","model","status","prompt_sha256","output_sha256","host_id")) {
+foreach ($key in @("request_id","agent_id","role","provider","model","status","started_at","completed_at","latency_ms","prompt_sha256","output_sha256","host_id")) {
   if ([string]$saved.$key -ne [string]$receipt.$key) { throw "RECEIPT_READBACK_MISMATCH_$key" }
 }
 if ([int]$saved.inference_count -ne 1) { throw "RECEIPT_COUNT_MISMATCH" }
@@ -30,4 +30,14 @@ $patchHeaders["Prefer"] = "return=minimal"
 Invoke-RestMethod -Uri "$base/rest/v1/owned_floor_inference_receipts?receipt_id=$filter" -Method Patch -Headers $patchHeaders -Body '{"readback_verified":true}' | Out-Null
 $verified = Invoke-RestMethod -Uri "$base/rest/v1/owned_floor_inference_receipts?receipt_id=$filter&select=receipt_id,readback_verified" -Method Get -Headers $headers
 if (@($verified).Count -ne 1 -or -not [bool](@($verified)[0].readback_verified)) { throw "RECEIPT_FINAL_READBACK_FAILED" }
+$receipt.readback_verified = $true
+$receiptJson = $receipt | ConvertTo-Json -Depth 8
+$receiptDirectory = Split-Path -Parent ([System.IO.Path]::GetFullPath($ReceiptPath))
+$tempPath = Join-Path $receiptDirectory ([System.IO.Path]::GetRandomFileName())
+try {
+  Set-Content -LiteralPath $tempPath -Value $receiptJson -Encoding UTF8
+  Move-Item -LiteralPath $tempPath -Destination $ReceiptPath -Force
+} finally {
+  if (Test-Path -LiteralPath $tempPath) { Remove-Item -LiteralPath $tempPath -Force }
+}
 [pscustomobject]@{receipt_id=$receipt.receipt_id;readback_verified=$true;inference_count=1;secret_values_emitted=$false} | ConvertTo-Json -Compress
