@@ -55,7 +55,7 @@ function rssGuardBudgetBytes() {
       }
     } catch {}
   }
-  return Math.floor(3.5 * 1024 * 1024 * 1024);
+  return Math.max(256 * 1024 * 1024, Math.floor(os.totalmem() * 0.9 - 512 * 1024 * 1024));
 }
 
 function verifyWorkerReceipt(receipt) {
