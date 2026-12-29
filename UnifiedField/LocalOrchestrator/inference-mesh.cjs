@@ -36,7 +36,7 @@ function verifySignedLedger(entries) {
     const hash = crypto.createHash('sha256').update(raw).digest('hex');
     if (hash !== entry.hash) return false;
     try {
-      crypto.verify(null, Buffer.from(canonical(body)), entry.publicKey, Buffer.from(entry.signature, 'base64'));
+      if (!crypto.verify(null, Buffer.from(canonical(body)), entry.publicKey, Buffer.from(entry.signature, 'base64'))) return false;
     } catch { return false; }
     previousHash = hash;
   }
