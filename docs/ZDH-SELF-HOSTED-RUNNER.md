@@ -1,116 +1,162 @@
-# ZDH self-hosted runner — zero-capital branch validation
+# ZDH private runner-control — zero-capital execution
 
-## Mandatory security gate
+## Architecture and safety boundary
 
-The repository is currently public. Do not register ZDH against this public repository. A self-hosted runner executes repository code on the host, and public fork pull requests must never reach this machine. The workflow enforces a private-repository gate and contains no pull_request trigger.
+- `HeavenzFire/HeavenzFire` remains **public**. Do not change its visibility.
+- ZDH is registered only to the separate private repository
+  `HeavenzFire/heavenzfire-runner-control`.
+- The private control repository owns the workflow and runner registration.
+  Its workflow fetches only the exact current head of public branch
+  `fix/hive-orchestrator-ready`, and only when Zachary manually dispatches
+  with the matching full SHA and types `RUN`.
+- Public push and pull-request events never execute on ZDH. No public-repo
+  workflow is permitted to reach the self-hosted runner.
+- The private control workflow has contents:read only, no Actions secrets,
+  no persisted checkout credentials, and no git push/commit. It uploads
+  redacted evidence as a private-repository Actions artifact.
+- Never register ZDH against the public source repository.
 
-1. Zach must change HeavenzFire/HeavenzFire to Private in GitHub → Settings → General → Danger Zone → Change repository visibility. This is a Zach-operated setting change; this runbook does not change visibility.
-2. Confirm GitHub shows the repository as Private.
-3. Keep fork pull requests out of the self-hosted runner path. The workflow enforces private-repository status, same-repository PR origin, and exact branch fix/hive-orchestrator-ready.
-4. ZDH workflows use contents: read, checkout persist-credentials: false, and no Actions secrets. Never add secret values to job output or artifacts.
-5. Inspect the runner list before registering. Do not use --replace.
+## One required repository-creation step
 
-## Required labels
+Create an empty **private** repository named
+`HeavenzFire/heavenzfire-runner-control` in GitHub's New repository UI.
+Do not initialize it with files. The available GitHub connection can manage
+files in existing repositories but does not expose repository creation.
 
-The Windows runner has GitHub's default labels (self-hosted, Windows, X64) plus two custom labels: zdh-8gb and heavenzfire-inference. Register only those two custom labels; GitHub supplies the defaults automatically.
+Copy this template from the public PR branch into the private repository:
 
-The ZDH workflows require:
+- Source: `runner-control-bootstrap/.github/workflows/zdh-local-inference.yml`
+- Destination: `.github/workflows/zdh-local-inference.yml`
 
-~~~yaml
+The companion setup notes are in
+`runner-control-bootstrap/README.md`. No secrets or tokens are included in
+either file.
+
+## Register exactly one ZDH runner
+
+In `HeavenzFire/heavenzfire-runner-control`, open Settings → Actions →
+Runners → New self-hosted runner → Windows → x64. Follow GitHub's current
+download/extract instructions in an elevated PowerShell window. Use a
+dedicated folder such as `C:\\actions-runner-zdh`, outside the Spirit Engine
+workspace and personal documents.
+
+Register only these two custom labels:
+
+- `zdh-8gb`
+- `heavenzfire-inference`
+
+GitHub automatically supplies `self-hosted`, `Windows`, and `X64`.
+The workflow requires all five labels:
+
+```yaml
 runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
-~~~
+```
 
-The runner must reach GitHub Actions and local Ollama at http://127.0.0.1:11434. Node.js 20 is provisioned by the workflow. The workflow never downloads models.
+Inspect the runner inventory before registration. Do not use `--replace` and
+do not register a second runner with the same labels.
 
-## Register ZDH locally
+In the extracted runner folder, use the secure token prompt below. Generate
+the one-time registration token immediately before use; never paste it into
+chat, a file, or a log.
 
-1. Sign in to GitHub as a repository administrator.
-2. Open HeavenzFire/HeavenzFire → Settings → Actions → Runners → New self-hosted runner → Windows → x64.
-3. Follow GitHub's current download/extract instructions in an elevated PowerShell window. Use a dedicated folder such as C:\actions-runner-zdh, outside the Spirit Engine workspace.
-4. Generate a one-time registration token immediately before registration. It expires. Never paste it into chat, a file, a script, or a log.
-5. In the extracted runner folder, use this secure token prompt:
-
-~~~powershell
-Set-Location 'C:\actions-runner-zdh'
+```powershell
+Set-Location 'C:\\actions-runner-zdh'
 $secureToken = Read-Host 'One-time GitHub runner registration token' -AsSecureString
 $runnerToken = [System.Net.NetworkCredential]::new('', $secureToken).Password
 try {
-    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/HeavenzFire', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh-8gb,heavenzfire-inference', '--work', '_work')
-    & .\config.cmd @configArgs
+    $configArgs = @('--unattended', '--url', 'https://github.com/HeavenzFire/heavenzfire-runner-control', '--token', $runnerToken, '--name', 'ZDH', '--labels', 'zdh-8gb,heavenzfire-inference', '--work', '_work')
+    & .\\config.cmd @configArgs
     if ($LASTEXITCODE -ne 0) { throw 'Runner registration did not complete successfully.' }
 }
 finally {
     $runnerToken = $null
     $secureToken.Dispose()
 }
-~~~
-
-The token is passed as a process argument briefly during configuration. Keep the machine single-user during registration and do not capture process command lines.
-
-6. Install and start the runner service from an elevated PowerShell window:
-
-~~~powershell
-& .\svc.cmd install
+& .\\svc.cmd install
 if ($LASTEXITCODE -ne 0) { throw 'Runner service installation failed.' }
-& .\svc.cmd start
+& .\\svc.cmd start
 if ($LASTEXITCODE -ne 0) { throw 'Runner service start failed.' }
-~~~
+```
 
-Use the service account and service instructions provided by the current runner package. Prefer a dedicated least-privilege account. Do not grant the runner broad access to personal documents, credentials, or unrelated workspaces.
+Use a dedicated least-privilege Windows service account. Do not grant the
+runner access to unrelated documents, credentials, or workspaces.
 
-## Local preflight
+## Local model preflight
 
-Run on ZDH. These commands do not pull models or change the repository:
+Run on ZDH. These commands do not download models or change the repository:
 
-~~~powershell
+```powershell
 $ErrorActionPreference = 'Stop'
 $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
 $available = @($tags.models | ForEach-Object { [string]$_.name })
-$required = @('qwen2.5:0.5b')
-$missing = @($required | Where-Object { $_ -notin $available })
-if ($missing.Count) { throw ('Missing local models: ' + ($missing -join ', ')) }
+if ('qwen2.5:0.5b' -notin $available) { throw 'Required local model qwen2.5:0.5b is not installed.' }
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/v1/models' -TimeoutSec 10 | Out-Null
 node --version
-~~~
+```
 
-This is the exact model ID in UnifiedField/QuantumLab/agent-brain-registry.cjs. Missing models cause a preflight failure; the workflow does not silently substitute another model.
+Keep Ollama bound to loopback `127.0.0.1:11434`. No model download or paid
+inference provider is used.
 
-## Start and verify the exact-head run
+## Dispatch one exact source revision
 
-After the repository is private and GitHub shows runner ZDH as Idle with all five labels:
+After the private repo contains the workflow and GitHub shows runner ZDH as
+Idle with all five labels:
 
-1. Open Actions → Unified Field 16-role inference diagnostic (ZDH local).
-2. Select branch fix/hive-orchestrator-ready.
-3. Select Run workflow.
-4. In the job details, verify the assigned runner is ZDH.
+1. Read the latest head SHA of PR #436 on
+   `fix/hive-orchestrator-ready`.
+2. In the private control repository, open Actions → ZDH Private Runner
+   Control (8GB, sequential) → Run workflow.
+3. Supply that exact 40-character source SHA.
+4. Type `RUN` in the confirmation input and dispatch.
+5. Verify the job details identify runner `ZDH`, the checked-out source SHA
+   matches exactly, and the RAM admission gate passes.
 
-The ZDH Local Inference workflow accepts target-branch pushes and manual dispatches by the authorized GitHub actor, and only while the repository is private. The separate 16-role diagnostic is manual-dispatch only and has the same private/branch/actor gate. Neither has a pull_request trigger, so fork PRs cannot start ZDH work. Because the repository remains public, both ZDH jobs are intentionally ineligible. No visibility change is made by this branch.
+The workflow rejects a stale SHA if the public branch has moved. It does not
+accept a caller-supplied URL, arbitrary branch, fork PR, or PR merge ref.
 
-## Sequential queue, RAM gate, and hosted/offline split
+## Sequential queue, RAM gate, and fast-switch behavior
 
-- Register exactly one ZDH runner with the labels above. That single runner is the cross-workflow concurrency=1 lock: GitHub queues matching jobs and the runner agent requests the next job after the current job exits. Do not register a second runner with these labels, use a matrix, or set max-parallel above 1.
-- Both ZDH workflows check the private-repository gate before the job is eligible. Public-repository execution is deliberately disabled; the current public repository continues using GitHub-hosted workflows only. Do not bypass this guard.
-- The first job step measures total and free physical RAM before checkout, Node setup, model preflight, or inference. It requires an approximately 8GB-class host (6-10GB measured total) and at least 2048MB free. It never terminates Chrome or any process. If the gate fails, the job exits quickly and the runner can claim the next queued job.
-- `Unified Field Local Orchestrator` remains the online/hosted regression lane on `ubuntu-latest`; it can run while a private-repository ZDH lane runs on ZDH. On the current public repository, only the hosted lane is eligible.
-- GitHub's scheduler/runner poll interval is outside this workflow's control. The one-runner queue provides automatic next-job pickup, but cannot promise zero seconds of scheduler idle time.
-- The ZDH lane runs the sixteen-role DAG sequentially (`--max-parallel=1`), uses the small local `qwen2.5:0.5b` model only, and never downloads models or invokes paid APIs.
+- Register exactly one ZDH runner. Its agent claims the next eligible queued
+  job after the current job exits; no matrix or parallel job is used.
+- The first job step checks total physical RAM (6–10 GB) and at least 2,048 MB
+  free before checkout, Node setup, model preflight, or inference.
+- If free RAM is below 2,048 MB, the job exits without killing Chrome or any
+  process. Zachary must relieve browser/memory pressure manually.
+- The sixteen-role DAG uses the explicit `ROLE_BRAINS` registry and
+  `qwen2.5:0.5b`, with `--max-parallel=1`, 128 output tokens, and a 60-second
+  per-call timeout.
+- Regression suites run before inference. A failed test or quality gate stays
+  failed; no test is skipped or softened and no ABSTAIN-to-green conversion is
+  permitted.
+- GitHub controls runner polling and scheduling. One runner guarantees
+  serialization and automatic next-job pickup, not a zero-second idle SLA.
 
-## Evidence and acceptance rules
+## Evidence, sync, and ownership
 
-- Syntax and regression tests run before model execution.
-- The runner uses the checked-in ROLE_BRAINS map directly. The workflow deliberately does not set HF_UNIFIED_FIELD_ROLE_MODELS.
-- Each role has a stable worker ID, exact model, provider, loopback endpoint, and /v1/chat/completions route.
-- The workflow checks local model presence but does not download models or call paid APIs.
-- The report contains exact run ID, per-worker receipts, actual successful local-provider count, failed invocation count, timestamps, and response digests.
-- Only successful receipts marked actual-local-provider count as inferences. Test mocks and configured routes count as zero.
-- A failed role or quality gate remains failed. There is no ABSTAIN-to-green conversion and no skipped or softened test.
-- Evidence artifact retention is one day to minimize storage. Longer-lived local reports remain under UnifiedField/QuantumLab/reports/.
-- This Windows runner handles the ZDH-local 16-role path. It does not impersonate Linux or macOS. Those jobs still need compatible free hosted capacity or separate self-hosted runners.
+- Local checkpoint journals are written during execution.
+- Redacted receipt JSON and checkpoints upload to the private control
+  repository as Actions artifacts after the run. No source branch is pushed.
+- Only successful receipts classified as actual local provider calls count as
+  inference. Role configuration, mocks, queued jobs, and simulated receipts
+  count as zero.
+- Artifacts are retained for 14 days. The ZDH local ledger remains the offline
+  source of truth; cloud mirrors are optional and rebuildable.
+- Zachary can pause or revoke the runner in the private repository's Settings
+  → Actions → Runners and remove the local service. No hidden access is
+  provisioned.
 
-## Operator security
+## Cloudflare and Supabase boundaries
 
-- Use a dedicated least-privilege Windows account for the runner service.
-- Keep the runner folder separate from personal documents, credentials, and Spirit Engine workspaces.
-- Keep Ollama bound to loopback for this workflow.
-- Do not add secrets to this job. Never print environment dumps, runner tokens, authorization headers, or credential-bearing URLs.
-- Keep Windows Defender and normal OS updates enabled.
-- Pause the runner service for maintenance. Decommission only through GitHub runner settings and the local config.cmd remove flow when Zach explicitly decides to do so.
+The Cloudflare edge contract and Supabase migration in this public source
+repository are design/test artifacts only. No Cloudflare account, DNS,
+Worker deployment, secret, Supabase project, database migration, Auth policy,
+or sync credential is configured by this runbook. Connect the Supabase app
+before inspecting the target project; separately review and authorize any
+remote migration. Local inference must continue when either cloud service is
+unavailable.
+
+## Non-goals
+
+No Copilot, paid API, model download, paid runner, secret value, arbitrary
+shell endpoint, remote dispatch endpoint, repository visibility change,
+main merge, force-push, deletion, or test weakening.
