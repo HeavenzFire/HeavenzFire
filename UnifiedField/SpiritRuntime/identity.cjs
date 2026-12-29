@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
-const {canonicalize,sha256}=require('../NativeCore/canonical.cjs');
+const {canonicalJson,sha256}=require('../NativeCore/canonical.cjs');
 
 function generateIdentity(approverId){
  if(typeof approverId!=='string'||!approverId.trim())throw new TypeError('approverId required');
@@ -28,7 +28,7 @@ class IdentityRegistry{
   const body={approverId:receipt.approverId,capabilityId:receipt.capabilityId,action:receipt.action,commitSha:receipt.commitSha,expiresUtc:receipt.expiresUtc,approved:true};
   if(sha256(body)!==receipt.approvalHash)return {valid:false,reason:'APPROVAL_HASH_MISMATCH'};
   let signature;try{signature=Buffer.from(receipt.signature,'base64');}catch{return {valid:false,reason:'APPROVAL_SIGNATURE_INVALID'};}
-  const valid=crypto.verify(null,Buffer.from(canonicalize(body)),key,signature);
+  const valid=crypto.verify(null,Buffer.from(canonicalJson(body)),key,signature);
   return valid?{valid:true,approverId:receipt.approverId}:{valid:false,reason:'APPROVAL_SIGNATURE_INVALID'};
  }
 }
