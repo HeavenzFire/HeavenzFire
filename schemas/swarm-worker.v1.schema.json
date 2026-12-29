@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.dev/schemas/swarm-worker.v1.schema.json",
+  "title": "HeavenzFire swarm worker v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workerId",
+    "kind",
+    "role",
+    "shard",
+    "status",
+    "registeredAt",
+    "capabilities"
+  ],
+  "properties": {
+    "workerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "kind": {
+      "enum": [
+        "dots",
+        "service"
+      ]
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "shard": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "backend": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "brain": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "status": {
+      "enum": [
+        "registered",
+        "idle",
+        "running",
+        "stale",
+        "blocked",
+        "disabled"
+      ]
+    },
+    "registeredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "heartbeatAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "leaseUntil": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "currentTaskId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lastInferenceAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  }
+}
