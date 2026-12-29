@@ -71,3 +71,21 @@ test('nine archangel seats: named roles, quorum, drift, strict mode', async () =
   const strict = await nineMindsGate(async () => '{"vote":0,"claim":"","evidence":""}', 'Verify: x', { strict: true });
   assert.equal(strict.ternary, 0);
 });
+
+test('nine specialist model calls are strictly sequential', async () => {
+  let active = 0;
+  let maxActive = 0;
+  let calls = 0;
+  const result = await nineMindsGate(async () => {
+    active += 1;
+    maxActive = Math.max(maxActive, active);
+    calls += 1;
+    await new Promise(resolve => setTimeout(resolve, 2));
+    active -= 1;
+    return '{"vote":1,"claim":"c","evidence":"e"}';
+  }, 'Verify: sequential inference');
+  assert.equal(calls, 9);
+  assert.equal(maxActive, 1);
+  assert.equal(result.inferences, 9);
+  assert.equal(result.ternary, 1);
+});
