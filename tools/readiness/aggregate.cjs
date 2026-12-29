@@ -36,7 +36,10 @@ function aggregate(root){
  {name:'sampled-inference',status:inf.inference.available===true&&inf.inference.inferenceEvents>0?'PASS':'HOLD',events:inf.inference.inferenceEvents},
  {name:'hosted-launch-10k',status:ok(launch)&&launch.signedProofVerified===true?'PASS':'HOLD',run:52527517835},
  {name:'dots-cascade',status:ok(cascade)?'PASS':'HOLD',run:52151447337,artifacts:cascade.artifacts},
- {name:'exact-entrypoint-kill-restart',status:ok(launch)&&launch.exactEntryPointProofVerified===true?'PASS':'HOLD',qualification:'PR689 is independent-equivalent, not production-entrypoint proof'}
+ {name:'exact-entrypoint-kill-restart',status:ok(launch)&&launch.exactEntryPointProofVerified===true?'PASS':'HOLD',qualification:'PR689 is independent-equivalent, not production-entrypoint proof'},
+ {name:'integrated-control-plane-api',status:'HOLD',qualification:'Production API launch proof must be collected from the integrated orchestrator entrypoint'},
+ {name:'peer-orchestrator-failover',status:'HOLD',qualification:'PR695 is a separate sandbox proof; production peer failover remains unverified'},
+ {name:'production-chaos-guards',status:'HOLD',qualification:'PR697 is a separate sandbox proof; production entrypoint chaos coverage remains unverified'}
  ];
  const verdict=gates.some(x=>x.status==='INVALID')?'INVALID':gates.every(x=>x.status==='PASS')?'PASS':'HOLD';
  return {schema:'heavenzfire.production-readiness.v1',baseline:{repository:'HeavenzFire/HeavenzFire',commit:BASE,targetBranch:'hardbake/local-orchestrator-dots'},sourcePullRequests:Array.from({length:14},(_,n)=>677+n),pins,signatureChecks:sigs,hostedRuns:[runner,launch,cascade],measured:{pr677Dots:d.completedLogicalDots,pr678Workers:sc.stages.map(x=>x.workerConcurrencyRequested),pr679Peak:r.maxVerifiedTargetConcurrency,pr683Dots:failure.measured.completed,pr684Dots:slim.metrics.completed,pr689Classification:cr.classification,pr685InferenceEvents:inf.inference.inferenceEvents},gates,verdict};

@@ -447,14 +447,125 @@ function createOrchestrator(options = {}) {
     return runForkedDotBatch({ dots, workers, ...scaleOptions });
   }
 
+
+  // Production swarm control-plane state is durable and idempotent. A process restart
+  // never upgrades an interrupted job to success; it remains an explicit HOLD/failed record.
+  const swarmJobPath = options.swarmJobPath || process.env.HF_SWARM_JOB_PATH || path.join(__dirname, 'data', 'swarm-jobs.jsonl');
+  const swarmJobs = new Map();
+  const swarmIdempotency = new Map();
+  const swarmRate = new Map();
+  try {
+    for (const line of fs.readFileSync(swarmJobPath, 'utf8').split(/\r?\n/).filter(Boolean)) {
+      const saved = JSON.parse(line);
+      if (!saved || typeof saved.jobId !== 'string' || typeof saved.idempotencyKey !== 'string') throw new Error('swarm_state_record_invalid');
+      if (saved.status === 'running' || saved.status === 'queued') {
+        saved.status = 'failed';
+        saved.error = 'orchestrator_restarted_before_terminal_receipt';
+        saved.readiness = 'HOLD';
+      }
+      swarmJobs.set(saved.jobId, saved);
+      swarmIdempotency.set(saved.idempotencyKey, saved.jobId);
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  function persistSwarmJob(job) {
+    fs.mkdirSync(path.dirname(swarmJobPath), { recursive: true });
+    fs.appendFileSync(swarmJobPath, JSON.stringify(job) + '\\n', { encoding: 'utf8', mode: 0o600 });
+  }
+  function swarmReadiness() {
+    return {
+      integratedControlPlaneApi: 'SANDBOX_ONLY',
+      peerOrchestratorFailover: 'HOLD',
+      productionChaosGuards: 'SANDBOX_ONLY',
+      hostedRunner: 'HOLD',
+      sampledInference: 'HOLD',
+      exactProductionEntrypointKillRestart: 'HOLD',
+      verdict: 'HOLD'
+    };
+  }
+  function allowSwarmRequest(key) {
+    const current = Date.now();
+    const recent = (swarmRate.get(key) || []).filter(stamp => current - stamp < 60000);
+    if (recent.length >= 20) { swarmRate.set(key, recent); return false; }
+    recent.push(current); swarmRate.set(key, recent); return true;
+  }
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/health') {
         const peerCapacity = provider === 'peerlink' ? await readPeerLinkCapacity() : null;
         const peerCapacityPlan = peerCapacity ? capacityGovernor.inspect(Math.max(1, peerCapacity.available), { backendSlots: peerCapacity.available, workloadClass: 'io' }) : null;
-        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: provider === 'peerlink' ? peerCapacityPlan.grantedWorkers : effectiveMaxParallel, capacity: provider === 'peerlink' ? peerCapacityPlan : capacityGovernor.inspect(effectiveMaxParallel, { backendSlots: effectiveMaxParallel }), peerLinkWorkersOnline: peerCapacity ? peerCapacity.peersOnline : null, peerLinkActiveLeases: peerCapacity ? peerCapacity.activeLeases : null, peerLinkAvailableWorkers: peerCapacity ? peerCapacity.available : null, peerLinkHealthError: peerCapacity ? peerCapacity.error : null, activeRuns: active, scaleWorkerPool: { mode: 'forked-os-processes', maxWorkers: scaleMaxWorkers }, admission: admissionController.snapshot(), dispatchTelemetry: { schemaVersion: 1, mode: 'priority-admission-single-slot', activeRuns: active, waitingRuns: admissionController.snapshot().queueDepth, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, assignedModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, assignedModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], modelResidencyPolicy: provider === 'ollama' ? 'advisory-not-enforced-by-orchestrator' : null, modelResidencyEnforced: false, timeoutPolicy: provider === 'peerlink' ? 'peerlink-client-bounded' : options.timeoutMs === 0 ? 'disabled-explicitly' : 'bounded-' + String(options.timeoutMs ?? 90000) + 'ms', peerLinkTimeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : null, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'peerlink' ? 'authenticated-peerlink-worker-queue-dependency-dag' : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } , quota: quotaScheduler ? quotaScheduler.snapshot() : { enabled: false, reason: 'quota_brains_not_configured' } });
+        return json(res, 200, { ok: true, service: 'heavenzfire-local-16-agent-orchestrator', bind: host, port, agentRoles: manifest.agents.length, maxParallel: provider === 'peerlink' ? peerCapacityPlan.grantedWorkers : effectiveMaxParallel, capacity: provider === 'peerlink' ? peerCapacityPlan : capacityGovernor.inspect(effectiveMaxParallel, { backendSlots: effectiveMaxParallel }), peerLinkWorkersOnline: peerCapacity ? peerCapacity.peersOnline : null, peerLinkActiveLeases: peerCapacity ? peerCapacity.activeLeases : null, peerLinkAvailableWorkers: peerCapacity ? peerCapacity.available : null, peerLinkHealthError: peerCapacity ? peerCapacity.error : null, activeRuns: active, scaleWorkerPool: { mode: 'forked-os-processes', maxWorkers: scaleMaxWorkers }, admission: admissionController.snapshot(), dispatchTelemetry: { schemaVersion: 1, mode: 'priority-admission-single-slot', activeRuns: active, waitingRuns: admissionController.snapshot().queueDepth, waitingRunsAvailable: true, acceptedRuns: dispatchMetrics.acceptedRuns, completedRuns: dispatchMetrics.completedRuns, failedRuns: dispatchMetrics.failedRuns, rejectedBusyRuns: dispatchMetrics.rejectedBusyRuns, currentRunStartedAt: dispatchMetrics.currentRunStartedAt, lastRunStartedAt: dispatchMetrics.lastRunStartedAt, lastRunFinishedAt: dispatchMetrics.lastRunFinishedAt, lastRunDurationMs: dispatchMetrics.lastRunDurationMs, maxRunDurationMs: dispatchMetrics.maxRunDurationMs, meanRunDurationMs: dispatchMetrics.completedRuns + dispatchMetrics.failedRuns ? Number((dispatchMetrics.totalRunDurationMs / (dispatchMetrics.completedRuns + dispatchMetrics.failedRuns)).toFixed(3)) : null, roleEvents: dispatchMetrics.roleEvents, roleDispatches: dispatchMetrics.roleDispatches, roleTerminalEvents: dispatchMetrics.roleTerminalEvents, activeRoles: dispatchMetrics.activeRoles, pendingUndispatchedRoles: Object.values(dispatchMetrics.roleStates).filter(state => state.status === 'pending').length, roleStates: Object.fromEntries(Object.entries(dispatchMetrics.roleStates).map(([roleId, state]) => [roleId, { status: state.status, dispatchedAt: state.dispatchedAt || null, terminalAt: state.terminalAt || null, durationMs: state.durationMs ?? null }])) }, modelAssignments: provider === 'ollama' ? Object.keys(roleModels).length : 0, assignedModelCount: provider === 'ollama' ? new Set(Object.values(roleModels)).size : 0, assignedModels: provider === 'ollama' ? [...new Set(Object.values(roleModels))].sort() : [], modelResidencyPolicy: provider === 'ollama' ? 'advisory-not-enforced-by-orchestrator' : null, modelResidencyEnforced: false, timeoutPolicy: provider === 'peerlink' ? 'peerlink-client-bounded' : options.timeoutMs === 0 ? 'disabled-explicitly' : 'bounded-' + String(options.timeoutMs ?? 90000) + 'ms', peerLinkTimeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : null, provider: provider === 'heavenzfire-api' ? gatewayProvider : provider === 'llama-cpp' ? 'llama.cpp' : provider === 'peerlink' ? 'peerlink' : 'ollama', model, execution: provider === 'heavenzfire-api' ? (gatewayTransport === 'tailnet-https' ? 'authenticated-tailnet-https-heavenzfire-api' : gatewayTransport === 'tailnet-ip' ? 'authenticated-tailnet-ip-heavenzfire-api' : 'authenticated-loopback-heavenzfire-api') : provider === 'peerlink' ? 'authenticated-peerlink-worker-queue-dependency-dag' : provider === 'llama-cpp' ? (useDependencyDag ? 'loopback-openai-compatible-llama.cpp-dependency-dag' : 'loopback-openai-compatible-llama.cpp') : 'local-multimodel-dependency-dag-analysis-only', approvalVerifierConfigured: typeof approvalVerifier === 'function', authConfigured: Boolean(apiToken), gatewayTransport: provider === 'heavenzfire-api' ? gatewayTransport : null, browserExtensionRequired: false, topology: topologyBridge ? topologyBridge.health() : { enabled: false } , quota: quotaScheduler ? quotaScheduler.snapshot() : { enabled: false, reason: 'quota_brains_not_configured' }, readinessGates: swarmReadiness() });
       }
+
+      if (url.pathname.startsWith('/swarm/')) {
+        if (!apiToken) return json(res, 503, { error: 'swarm_bearer_token_not_configured', readiness: 'HOLD' });
+        if (!requireApiAuth(req, res)) return;
+        const client = String(req.socket.remoteAddress || 'loopback');
+        if (!allowSwarmRequest(client)) return json(res, 429, { error: 'swarm_rate_limit_exceeded' });
+        if (req.method === 'GET' && url.pathname === '/swarm/health') {
+          return json(res, 200, { ok: true, readiness: swarmReadiness() });
+        }
+        if (req.method === 'GET' && url.pathname === '/swarm/status') {
+          const jobId = url.searchParams.get('job_id');
+          if (jobId) {
+            const job = swarmJobs.get(jobId);
+            return job ? json(res, 200, { job }) : json(res, 404, { error: 'swarm_job_not_found' });
+          }
+          return json(res, 200, { jobs: [...swarmJobs.values()], readiness: swarmReadiness() });
+        }
+        if (req.method === 'POST' && url.pathname === '/swarm/launch') {
+          const input = await readBody(req);
+          const workers = input.workers === undefined ? 64 : input.workers;
+          const dots = input.dots === undefined ? 10000 : input.dots;
+          const idem = String(req.headers['idempotency-key'] || input.idempotencyKey || '');
+          if (!Number.isInteger(workers) || workers < 1 || workers > Math.min(64, scaleMaxWorkers)) {
+            return json(res, 400, { error: 'workers_must_be_integer_1_to_64' });
+          }
+          if (!Number.isInteger(dots) || dots < 1 || dots > 10000) return json(res, 400, { error: 'dots_must_be_integer_1_to_10000' });
+          if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idem)) return json(res, 400, { error: 'idempotency_key_required_8_to_128_safe_characters' });
+          const priorId = swarmIdempotency.get(idem);
+          if (priorId) {
+            const prior = swarmJobs.get(priorId);
+            if (prior.workers !== workers || prior.dots !== dots) return json(res, 409, { error: 'idempotency_conflict' });
+            return json(res, 200, { job: prior, idempotentReplay: true });
+          }
+          if ([...swarmJobs.values()].some(job => job.status === 'queued' || job.status === 'running')) {
+            return json(res, 429, { error: 'swarm_backpressure_active_job_limit_1' });
+          }
+          const job = {
+            schema: 'heavenzfire.production-swarm-job.v1',
+            jobId: crypto.randomUUID(), idempotencyKey: idem, workers, dots,
+            status: 'queued', createdAt: now(), readiness: 'HOLD',
+            executionPath: 'UnifiedField/LocalOrchestrator/orchestrator.cjs#runScaleDots'
+          };
+          swarmJobs.set(job.jobId, job); swarmIdempotency.set(idem, job.jobId); persistSwarmJob(job);
+          setImmediate(async () => {
+            job.status = 'running'; job.startedAt = now(); persistSwarmJob(job);
+            try {
+              const batchDots = Array.from({ length: dots }, (_, index) => ({ id: 'swarm-' + String(index).padStart(5, '0'), value: index }));
+              const injectKills = Number.isInteger(options.swarmInjectKills) ? options.swarmInjectKills :
+                Number.isInteger(Number(process.env.HF_SWARM_CHAOS_KILLS)) ? Math.max(0, Math.min(16, Number(process.env.HF_SWARM_CHAOS_KILLS))) : 0;
+              const result = await runScaleDots({ dots: batchDots, workers, injectKills, leaseMs: 10000, heartbeatMs: 25, maxAttempts: 4 });
+              const { receipts, ...summary } = result;
+              job.result = summary;
+              job.status = result.completed === dots && result.uniqueReceipts === dots &&
+                result.verifiedReceipts === dots && result.errors === 0 ? 'completed' : 'failed';
+              job.readiness = 'HOLD';
+              if (job.status !== 'completed') job.error = 'exactly_once_receipt_validation_failed';
+            } catch (error) {
+              job.status = 'failed'; job.error = safeError(error); job.readiness = 'HOLD';
+            } finally {
+              job.completedAt = now(); persistSwarmJob(job);
+            }
+          });
+          return json(res, 202, { job, idempotentReplay: false });
+        }
+        return json(res, 404, { error: 'not_found' });
+      }
+
       if (url.pathname.startsWith('/api/') && !requireApiAuth(req, res)) return;
       if (url.pathname.startsWith('/api/topology') && !topologyBridge) {
         return json(res, 503, { error: 'topology_bridge_not_configured' });
