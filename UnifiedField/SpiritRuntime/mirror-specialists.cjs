@@ -1,0 +1,12 @@
+'use strict';
+const TIERS=Object.freeze(['READ','PREPARE','COMMIT','FORBIDDEN']);
+const KINDS=Object.freeze(['login','checkout','bot-challenge','research','file-operation']);
+class SpecialistRegistry {
+ constructor(options={}){this.contracts=new Map();this.verifyApproval=options.verifyApproval||null;}
+ register(c){if(!c||typeof c.id!=='string'||!c.id||!KINDS.includes(c.kind)||!TIERS.includes(c.permission)||!Array.isArray(c.actions)||!c.actions.length)throw new TypeError('SPECIALIST_CONTRACT_INVALID');if(this.contracts.has(c.id))throw new Error('SPECIALIST_CONTRACT_EXISTS');const safe=Object.freeze({...c,actions:Object.freeze([...c.actions])});this.contracts.set(safe.id,safe);return safe;}
+ authorize({contractId,action,permission,approval}){const c=this.contracts.get(contractId);if(!c)return{allowed:false,reason:'UNKNOWN_SPECIALIST'};if(!c.actions.includes(action))return{allowed:false,reason:'ACTION_NOT_REGISTERED'};if(!TIERS.includes(permission)||permission==='FORBIDDEN'||c.permission==='FORBIDDEN')return{allowed:false,reason:'FORBIDDEN'};if(permission!==c.permission)return{allowed:false,reason:'PERMISSION_MISMATCH'};if(permission==='COMMIT'){if(typeof this.verifyApproval!=='function')return{allowed:false,reason:'APPROVAL_REQUIRED'};const v=this.verifyApproval(approval,{contractId,action});if(!v||v.valid!==true)return{allowed:false,reason:'APPROVAL_INVALID'};}return{allowed:true,reason:'AUTHORIZED'};}
+}
+function createDefaultSpecialists(options){const r=new SpecialistRegistry(options);for(const c of [
+{id:'login-read',kind:'login',permission:'READ',actions:['inspect-login-state']},{id:'login-prepare',kind:'login',permission:'PREPARE',actions:['prepare-login-form']},{id:'checkout-prepare',kind:'checkout',permission:'PREPARE',actions:['prepare-cart','calculate-total']},{id:'checkout-commit',kind:'checkout',permission:'COMMIT',actions:['submit-order']},{id:'bot-challenge-observe',kind:'bot-challenge',permission:'READ',actions:['inspect-challenge']},{id:'research-read',kind:'research',permission:'READ',actions:['search','summarize']},{id:'file-prepare',kind:'file-operation',permission:'PREPARE',actions:['propose-write']},{id:'file-commit',kind:'file-operation',permission:'COMMIT',actions:['apply-approved-write']},{id:'challenge-forbidden',kind:'bot-challenge',permission:'FORBIDDEN',actions:['bypass-challenge','automate-human-verification']}
+])r.register(c);return r;}
+module.exports={TIERS,SpecialistRegistry,createDefaultSpecialists};
