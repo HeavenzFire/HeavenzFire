@@ -89,3 +89,10 @@ The placeholder pin is configuration, not a secret. Do not store private keys or
 The verifier requires the caller to supply `minGeneration`. That checkpoint must come from a separately protected, durable anti-rollback anchor. Persisting the checkpoint beside the bundle on the same rollbackable filesystem is not sufficient. Trust bundle signing keys must remain offline or in separately controlled custody; never place the root private key in the repository, workflow variables, or worker runtime. Update the identity dispatch author's `trustPins` from a successfully verified bundle, and refresh/recreate the authorizer when a newer verified generation is activated.
 
 This defines a signed distribution format, not a complete distribution service. Delivery, independent root-key enrollment, checkpoint durability, rotation of the root signing key, and multi-region propagation still require deployment implementation and adversarial recovery tests.
+
+
+## Durable anti-rollback checkpoint contract
+
+`trust-checkpoint.cjs` composes signed-bundle verification with a deployment-owned checkpoint store. The store must provide linearizable compare-and-set over both the accepted generation and the canonical bundle SHA-256 digest. The digest prevents a second, different root-signed bundle from reusing an already accepted generation. Concurrent writers re-read and re-verify after a failed compare-and-set; rollback, same-generation equivocation, unavailable storage, and contention fail closed.
+
+The repository includes the interface and deterministic tests, not a production storage backend. The production adapter must use an independently administered transactional database or monotonic hardware-backed anchor, with access controls and backups that cannot be rolled back together with the delivered trust bundle. A local file, Actions variable, or state stored beside the bundle does not satisfy this contract. Recovery testing must prove behavior under concurrent updates, replica failover, backup restoration, and stale-region replay before enabling cloud dispatch.
