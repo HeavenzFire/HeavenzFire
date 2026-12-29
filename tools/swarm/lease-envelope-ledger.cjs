@@ -118,13 +118,13 @@ function parseArgs(argv) {
 function main(argv) {
   try {
     const args = parseArgs(argv);
-    if (args.help) { process.stdout.write('node lease-envelope-ledger.cjs --input request.json [--output ledger.json]\\n'); return EXIT.GO; }
+    if (args.help) { process.stdout.write('node lease-envelope-ledger.cjs --input request.json [--output ledger.json]\n'); return EXIT.GO; }
     const result = createLeaseEnvelopeLedger(JSON.parse(fs.readFileSync(args.input, 'utf8')));
-    const output = JSON.stringify(result, null, 2) + '\\n';
+    const output = JSON.stringify(result, null, 2) + '\n';
     if (args.output) fs.writeFileSync(args.output, output, { flag: 'wx', mode: 0o600 });
     process.stdout.write(output); return result.exitCode;
   } catch (error) {
-    process.stderr.write(String(error.message || error) + '\\n');
+    process.stderr.write(String(error.message || error) + '\n');
     return String(error.message || error).startsWith('usage') ? EXIT.USAGE : EXIT.OPERATIONAL;
   }
 }
