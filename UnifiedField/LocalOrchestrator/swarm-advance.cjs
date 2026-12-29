@@ -217,6 +217,13 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             return;
           }
           const contentLength = response.headers && response.headers['content-length'];
+          // RFC 9110 §15.3.6: a 205 response cannot carry content. If
+          // Content-Length is used, it must describe the empty content.
+          if (response.statusCode === 205 && contentLength !== undefined &&
+              (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== 0)) {
+            finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode });
+            return;
+          }
           if (bodyExpected && contentLength !== undefined &&
               (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== received)) {
             finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_LENGTH_INVALID', statusCode:response.statusCode || null });
