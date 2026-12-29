@@ -22,10 +22,11 @@ export async function handleOwnedDispatch(request, env) {
   const auth = request.headers.get('authorization') || '';
   if (!constantTimeEqual(auth, `Bearer ${env.EDGE_BEARER_TOKEN || ''}`)) return json({ error: 'unauthorized' }, 401);
   if (!env.ZDH_RELAY_URL || !env.ZDH_RELAY_HMAC_SECRET) return json({ error: 'dispatch_not_configured', accepted: false }, 503);
-  const declaredLength = Number(request.headers.get('content-length') || 0);
-  if (declaredLength > 4096) return json({ error: 'payload_too_large' }, 413);
+  let raw;
+  try { raw = await request.text(); } catch { return json({ error: 'invalid_body' }, 400); }
+  if (enc.encode(raw).byteLength > 4096) return json({ error: 'payload_too_large' }, 413);
   let input;
-  try { input = await request.json(); } catch { return json({ error: 'invalid_json' }, 400); }
+  try { input = JSON.parse(raw); } catch { return json({ error: 'invalid_json' }, 400); }
   if (!input || input.operation !== 'inference' || typeof input.sourceSha !== 'string' ||
       !/^[a-f0-9]{40}$/.test(input.sourceSha) || typeof input.idempotencyKey !== 'string' ||
       !/^[A-Za-z0-9._:-]{8,128}$/.test(input.idempotencyKey)) return json({ error: 'invalid_dispatch_contract' }, 400);
