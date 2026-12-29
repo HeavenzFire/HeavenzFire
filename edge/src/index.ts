@@ -65,7 +65,7 @@ async function swarmRoute(req:Request,env:Env,u:URL):Promise<Response|null>{
     if(path==="/v1/swarm/tasks/claim"){
       if(typeof data.worker_id!=="string")return json({error:"invalid_worker_id"},400);
       const lease=await rpc(env,"claim_swarm_task",{p_worker_id:data.worker_id,p_lease_ms:Number.isInteger(data.lease_ms)?data.lease_ms:90000});
-      return json({lease},lease?200:204);
+      return json({lease},200);
     }
     if(path==="/v1/swarm/tasks/complete"){
       return json(await rpc(env,"complete_swarm_task",{p_task_id:data.task_id,p_worker_id:data.worker_id,p_fencing_token:data.fencing_token,p_receipt_hash:data.receipt_hash||null}),200);
