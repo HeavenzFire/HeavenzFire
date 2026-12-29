@@ -1,5 +1,9 @@
 name: Cross-slice parity and dry-run compactor
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
