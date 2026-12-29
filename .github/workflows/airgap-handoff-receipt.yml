@@ -1,0 +1,37 @@
+name: Airgap handoff receipt
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/airgap-receipt.js'
+      - 'tools/release/airgap.cjs'
+      - 'tools/release/airgap-receipt.test.cjs'
+      - '.github/workflows/airgap-handoff-receipt.yml'
+  push:
+    branches:
+      - main
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/airgap-receipt.js'
+      - 'tools/release/airgap.cjs'
+      - 'tools/release/airgap-receipt.test.cjs'
+      - '.github/workflows/airgap-handoff-receipt.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  airgap-handoff-receipt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/airgap-receipt.js
+          node --check tools/release/airgap.cjs
+          node --check tools/release/airgap-receipt.test.cjs
+      - name: Airgap handoff receipt tests
+        run: node --test tools/release/airgap-receipt.test.cjs
