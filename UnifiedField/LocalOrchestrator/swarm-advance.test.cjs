@@ -258,6 +258,28 @@ test('pinned HTTPS options reject caller-forged DNS resolution objects', async (
   assert.equal(Object.isFrozen(resolution.addresses[0]),true);
 });
 
+test('pinned HTTPS header snapshot rejects accessors without invoking them', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let getterCalls=0;
+  const accessorHeaders={};
+  Object.defineProperty(accessorHeaders,'x-policy',{enumerable:true,get(){getterCalls++;return 'safe';}});
+  const accessorResult=createPinnedHttpsRequestOptions(provider,resolution,{headers:accessorHeaders});
+  assert.equal(accessorResult.code,'PINNED_HTTPS_OPTIONS_INVALID');
+  assert.equal(getterCalls,0);
+  const malformed=[
+    {'X-Test':'safe','x-test':'duplicate'},
+    {'bad name':'value'},
+    {'x-test':'line\\nbreak'},
+    Object.defineProperty({},'x-test',{enumerable:false,value:'hidden'})
+  ];
+  for(const headers of malformed) assert.equal(createPinnedHttpsRequestOptions(provider,resolution,{headers}).code,'PINNED_HTTPS_OPTIONS_INVALID');
+  const valid=createPinnedHttpsRequestOptions(provider,resolution,{headers:{'Content-Type':'application/json','X-Count':2}});
+  assert.equal(valid.ok,true);
+  assert.equal(Object.getPrototypeOf(valid.options.headers),null);
+  assert.deepEqual({...valid.options.headers},{'Content-Type':'application/json','X-Count':'2'});
+  assert.equal(Object.isFrozen(valid.options.headers),true);
+});
 test('pinned HTTPS request options and headers are immutable after validation', async () => {
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
   const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
