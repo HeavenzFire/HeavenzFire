@@ -35,6 +35,8 @@ jobs:
         run: node --test UnifiedField/Consensus/consensus-engine.test.cjs
       - name: Spirit Runtime tests
         run: node --test UnifiedField/SpiritRuntime/spirit-runtime.test.cjs
+      - name: Transactional storage crash, concurrent-writer and corruption tests
+        run: node --test UnifiedField/SpiritRuntime/durable-storage.test.cjs
       - name: 10k Dot service proxy benchmark
         run: node UnifiedField/SpiritRuntime/scale-proof.cjs 10000 > spirit-scale-proof.json
       - name: Upload measured scale proof
