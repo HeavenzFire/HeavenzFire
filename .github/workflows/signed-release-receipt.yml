@@ -12,6 +12,8 @@ on:
       - 'src/core/signed-release-receipt.js'
       - 'tools/release/signed-release-receipt.cjs'
       - 'tools/release/signed-release-receipt.test.cjs'
+      - '.github/workflows/signed-release-receipt.yml'
+
 permissions:
   contents: read
 concurrency:
