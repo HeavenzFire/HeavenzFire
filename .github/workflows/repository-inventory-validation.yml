@@ -1,0 +1,39 @@
+name: Repository Inventory Validation
+
+on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - 'UnifiedField/unified-field-repository-inventory.snapshot.json'
+      - 'UnifiedField/unified-field-repository-registry.json'
+      - 'UnifiedField/test-fabric/validate-repository-inventory.cjs'
+      - 'UnifiedField/test-fabric/validate-repository-inventory.test.cjs'
+      - '.github/workflows/repository-inventory-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-inventory-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax-check inventory validator and tests
+        run: |
+          node --check UnifiedField/test-fabric/validate-repository-inventory.cjs
+          node --check UnifiedField/test-fabric/validate-repository-inventory.test.cjs
+      - name: Run inventory validation tests
+        run: node --test UnifiedField/test-fabric/validate-repository-inventory.test.cjs
+      - name: Validate checked-in inventory and registry
+        run: node UnifiedField/test-fabric/validate-repository-inventory.cjs
