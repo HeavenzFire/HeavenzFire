@@ -1,0 +1,58 @@
+{
+  "schema": "heavenzfire.dots.logical-execution-receipt.v1",
+  "execution": "actual-local-deterministic-logical-dot-run",
+  "generatedAt": "2026-12-29T12:39:20.278Z",
+  "runtime": {
+    "node": "v22.16.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "plan": {
+    "waves": 6,
+    "shardsPerWave": 20,
+    "waveDots": [500, 500, 1000, 2000, 4000, 2000],
+    "shardDots": [25, 25, 50, 100, 200, 100],
+    "totalDots": 10000,
+    "consensusThreshold": 0.67,
+    "voters": [
+      { "id": "voter-alpha", "weight": 0.4 },
+      { "id": "voter-beta", "weight": 0.35 },
+      { "id": "voter-gamma", "weight": 0.25 }
+    ]
+  },
+  "results": {
+    "dotsProcessed": 10000,
+    "uniqueRegistryInstances": 10000,
+    "tasksExecuted": 10000,
+    "votesCast": 30000,
+    "consensusPassed": 2453,
+    "consensusRejected": 7547,
+    "consensusPassRatePercent": 24.53,
+    "errors": 0,
+    "durationMs": 715.665,
+    "throughputDotsPerSecond": 13973.02,
+    "modelInferenceCount": 0,
+    "gptInferenceTurns": 1,
+    "deterministicOperationsAreModelInference": false
+  },
+  "waves": [
+    { "wave": 1, "shards": 20, "dots": 500, "consensusPass": 117, "consensusPassRate": 23.4, "durationMs": 38.559 },
+    { "wave": 2, "shards": 20, "dots": 500, "consensusPass": 131, "consensusPassRate": 26.2, "durationMs": 21.848 },
+    { "wave": 3, "shards": 20, "dots": 1000, "consensusPass": 251, "consensusPassRate": 25.1, "durationMs": 34.972 },
+    { "wave": 4, "shards": 20, "dots": 2000, "consensusPass": 470, "consensusPassRate": 23.5, "durationMs": 114.793 },
+    { "wave": 5, "shards": 20, "dots": 4000, "consensusPass": 1002, "consensusPassRate": 25.05, "durationMs": 456.399 },
+    { "wave": 6, "shards": 20, "dots": 2000, "consensusPass": 482, "consensusPassRate": 24.1, "durationMs": 49.043 }
+  ],
+  "hashChain": {
+    "entries": 10000,
+    "genesis": "0000000000000000000000000000000000000000000000000000000000000000",
+    "head": "43ef44e3a0534a1a652dc73538919a5468f573e435b0eba25eb83cbc6ee99c4b",
+    "algorithm": "SHA-256",
+    "verified": true
+  },
+  "registry": {
+    "kind": "in-memory unique-instance registry persisted as JSONL",
+    "entries": 10000,
+    "verified": true
+  }
+}
