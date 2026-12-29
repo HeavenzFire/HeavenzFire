@@ -37,7 +37,7 @@ function makeCheckpoint() {
 function fixture({ queueStatus = 'queued', queueAgeMs = 901000, receipt = makeReceipt(), checkpoint = makeCheckpoint(),
   commitSha = commit, decision = queueStatus === 'queued' && queueAgeMs > 900000 ? 'bypass' :
     queueStatus === 'running' && queueAgeMs < 300000 ? 'reject' : 'wait' } = {}) {
-  const fields = { version: 1, manifestId: 'ci-manifest-001', commitSha, ciRunId: 52499296514,
+  const fields = { manifestId: 'ci-manifest-001', commitSha, ciRunId: 52499296514,
     receiptHash: sha256(receipt), checkpointHash: sha256(checkpoint), queueStatus, decision };
   return { manifest: signManifest(fields, manifestKeys.privateKey), receipt, checkpoint, queueAgeMs };
 }
