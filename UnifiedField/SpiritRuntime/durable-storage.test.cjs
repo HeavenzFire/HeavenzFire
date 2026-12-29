@@ -169,3 +169,22 @@ test('journal and snapshot byte corruption fail loudly with checksum errors', ()
     assert.throws(() => new TransactionalStore(walFile), /STORE_WAL_CHECKSUM_MISMATCH/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+
+test('stale lock owner is reaped and live lock acquisition times out within its bound', () => {
+  const dir = tempStoreDir(), file = path.join(dir, 'lock-state'), lockPath = file + '.lock';
+  try {
+    fs.writeFileSync(lockPath, JSON.stringify({ pid: 2147483647, host: os.hostname(), createdMs: Date.now() - 60000, token: 'dead-owner' }));
+    const recovered = new TransactionalStore(file, { lockTimeoutMs: 250, staleLockMs: 100 });
+    assert.equal(recovered.lastSequence, 0);
+    assert.equal(fs.existsSync(lockPath), false);
+
+    fs.writeFileSync(lockPath, JSON.stringify({ pid: process.pid, host: os.hostname(), createdMs: Date.now(), token: 'live-owner' }));
+    const started = process.hrtime.bigint();
+    assert.throws(() => new TransactionalStore(file, { lockTimeoutMs: 100, staleLockMs: 0 }), /STORE_LOCK_TIMEOUT/);
+    const waitedMs = Number(process.hrtime.bigint() - started) / 1e6;
+    assert.ok(waitedMs >= 90 && waitedMs < 1000, 'lock wait exceeded bounded timeout: ' + waitedMs);
+    fs.unlinkSync(lockPath);
+    console.log('LOCKFILE_PROOF ' + JSON.stringify({ staleOwnerRecovered: true, liveOwnerProtected: true, timeoutMs: Number(waitedMs.toFixed(2)) }));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
