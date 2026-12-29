@@ -36,3 +36,9 @@ test('final signoff enumerates the merged slice inventory and records the unmerg
  assert.equal(pack.operatorSteps.every(x => x.owner === 'Zach'), true);
  assert.ok(pack.blockers.length >= 4);
 });
+
+test('receipt tooling is merged but no receipt is claimed until its exact-checkout workflow succeeds', () => {
+ assert.equal(pack.workflowEvidence.receiptChasePR475.state, 'MERGED');
+ assert.equal(pack.workflowEvidence.receiptChasePR475.artifact, 'NOT_VERIFIED; run completion and exact checkout receipt upload required');
+ assert.ok(pack.blockers.some(x => x.includes('PR #475')));
+});
