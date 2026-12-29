@@ -17,6 +17,11 @@ runner controller and cannot execute on ZDH from this repository.
 7. Confirm the runner appears online in the private repository's Actions
    settings. Revocation is through that repository's runner settings and the
    local runner service; Zachary retains owner control.
+8. If the Supabase migration has been applied, add private repository secrets
+   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_OWNER_ID`.
+   The sync script writes jobs and append-only receipts, then reads them back
+   and verifies receipt hashes. Without all three secrets it reports a safe
+   skip; it never prints secret values.
 
 ## Execution contract
 
@@ -33,7 +38,10 @@ runner controller and cannot execute on ZDH from this repository.
   inference model. Count successful provider receipts per actual invocation;
   do not describe them as sixteen separately loaded model instances.
 - GitHub run artifacts are evidence transport, not proof of a Supabase write.
-  Actual provider receipts remain zero until the local provider returns a
+  The optional sync is idempotent by run ID, appends receipts, and verifies
+  readback count and hashes. A Supabase result is proven only when the script
+  emits `SUPABASE_SYNC_READBACK_OK`.
+- Actual provider receipts remain zero until the local provider returns a
   successful response and the report records its provider request evidence.
 
 ## Integration boundaries
