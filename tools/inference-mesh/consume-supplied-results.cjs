@@ -10,7 +10,9 @@ const {
 function sign(unsigned) {
   const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
   const signature=crypto.sign(null,Buffer.from(require('./supplied-result-consumer.cjs').canonical(unsigned)),privateKey).toString('base64');
-  const publicKeyPem=publicKey.export({type:'spki',format:'pem'}).toString();\n  const verified=crypto.verify(null,Buffer.from(require('./supplied-result-consumer.cjs').canonical(unsigned)),publicKey,Buffer.from(signature,'base64'));\n  return {...unsigned,signing:{algorithm:'Ed25519',publicKey:publicKeyPem,signature,verified}};
+  const publicKeyPem=publicKey.export({type:'spki',format:'pem'}).toString();
+  const verified=crypto.verify(null,Buffer.from(require('./supplied-result-consumer.cjs').canonical(unsigned)),publicKey,Buffer.from(signature,'base64'));
+  return {...unsigned,signing:{algorithm:'Ed25519',publicKey:publicKeyPem,signature,verified}};
 }
 function main() {
   const manifestPath=path.resolve(process.argv[2] || 'artifacts/supplied-inference/supplied-results.json');
@@ -55,8 +57,10 @@ function main() {
   };
   const receipt=sign(unsigned);
   fs.mkdirSync(outDir,{recursive:true});
-  fs.writeFileSync(path.join(outDir,'inference-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{mode:0o600});
-  process.stdout.write(JSON.stringify({status:receipt.status,actualInference:receipt.counts.actualInference,inferenceEvents:receipt.counts.inferenceEvents,dotAssignments:receipt.counts.dotAssignments,rejectionReason:receipt.rejectionReason})+'\n');
+  fs.writeFileSync(path.join(outDir,'inference-receipt.json'),JSON.stringify(receipt,null,2)+'
+',{mode:0o600});
+  process.stdout.write(JSON.stringify({status:receipt.status,actualInference:receipt.counts.actualInference,inferenceEvents:receipt.counts.inferenceEvents,dotAssignments:receipt.counts.dotAssignments,rejectionReason:receipt.rejectionReason})+'
+');
   if(receipt.status!=='PASS') process.exitCode=2;
 }
 main();
