@@ -258,6 +258,22 @@ test('pinned HTTPS options reject caller-forged DNS resolution objects', async (
   assert.equal(Object.isFrozen(resolution.addresses[0]),true);
 });
 
+test('pinned HTTPS request options and headers are immutable after validation', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const result=createPinnedHttpsRequestOptions(provider,resolution,{headers:{'content-type':'application/json'}});
+  assert.equal(result.ok,true);
+  assert.equal(Object.isFrozen(result),true);
+  assert.equal(Object.isFrozen(result.options),true);
+  assert.equal(Object.isFrozen(result.options.headers),true);
+  assert.throws(()=>{ result.options.hostname='attacker.example.com'; },TypeError);
+  assert.throws(()=>{ result.options.servername='attacker.example.com'; },TypeError);
+  assert.throws(()=>{ result.options.lookup=()=>{}; },TypeError);
+  assert.throws(()=>{ result.options.rejectUnauthorized=false; },TypeError);
+  assert.throws(()=>{ result.options.headers.host='attacker.example.com'; },TypeError);
+  assert.equal(createPinnedHttpsRequestOptions(provider,resolution,{headers:{'x-test':['mutable']}}).code,'PINNED_HTTPS_OPTIONS_INVALID');
+});
+
 test('pinned HTTPS options reject Host and :authority header overrides', async () => {
   const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
   const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
