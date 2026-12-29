@@ -3,8 +3,16 @@ on:
   push:
     branches: [fix/hive-orchestrator-ready]
     paths:
-      - 'UnifiedField/QuantumLab/**'
-      - '.github/workflows/zdh-local-inference.yml'
+      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
+      - 'UnifiedField/QuantumLab/agent-brain-registry.test.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/FieldCore/agent-role-registry.cjs'
+      - 'UnifiedField/AgentHive/hive.cjs'
+      - 'UnifiedField/AgentHive/hive.test.cjs'
+      - 'UnifiedField/AgentHive/cross-component-contract.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-agent.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-agent.test.cjs'
   workflow_dispatch:
     inputs:
       goal:
@@ -63,6 +71,12 @@ jobs:
           if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'checked_out_sha_mismatch' }
           node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
           node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - name: Run full role, Hive, and worker regression suites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --test UnifiedField/QuantumLab/agent-brain-registry.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/AgentHive/hive.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/LocalOrchestrator/worker-agent.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "zdh_regression_tests_failed_exit_$LASTEXITCODE" }
       - name: Run sixteen role brains sequentially
         shell: pwsh
         env:
