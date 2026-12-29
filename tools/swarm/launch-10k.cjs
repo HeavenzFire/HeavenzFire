@@ -85,7 +85,8 @@ async function main() {
     }));
     const result = await app.runScaleDots({
       dots, workers, injectKills, heartbeatMs, leaseMs, maxAttempts: 4,
-      spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes
+      spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes,
+      stateDir: path.join(dataDir, 'dots')
     });
     const completedIds = new Set(result.receipts.map(item => item.dotId));
     const completedDots = dots.filter(dot => completedIds.has(dot.id));
