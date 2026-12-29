@@ -84,7 +84,10 @@ test('explicit failover probes the selected runtime kind and records one success
   const result = await mesh.infer({ engine: 'ollama', prompt: 'hello', allowFailover: true });
   assert.equal(result.inference, true);
   assert.equal(result.output, 'recovered');
-  assert.deepEqual(result.failover, { from: 'ollama', to: 'vllm', originalRequestId: result.failover.originalRequestId });
+  assert.equal(result.failover.from, 'ollama');
+  assert.equal(result.failover.to, 'vllm');
+  assert.equal(typeof result.failover.originalRequestId, 'string');
+  assert.notEqual(result.failover.originalRequestId, result.requestId);
   assert.equal(mesh.health().inferenceCount, 1);
   assert.equal(mesh.snapshot().ledgerValid, true);
   assert.ok(calls.some(call => call.target === 'http://127.0.0.1:11434/api/tags'));
