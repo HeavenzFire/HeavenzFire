@@ -121,14 +121,14 @@ function verifySignedEvidenceAnchorWithAuthority(envelope, {
 
   const verified = verifySignedEvidenceAnchor(envelope, {
     ...trustContext,
-    minimumSequence: minimumLedgerSequence,
+    minimumSequence: Math.max(minimumLedgerSequence, current.sequence + 1),
     expectedPreviousAnchorHash: current.anchorHash
   });
 
   const next = checkpointAuthority.advance({
     expectedSequence: current.sequence,
     expectedAnchorHash: current.anchorHash,
-    sequence: current.sequence + 1,
+    sequence: verified.ledgerSequence,
     anchorHash: verified.anchorHash,
     repository: verified.repository,
     branch: verified.branch,
@@ -136,7 +136,7 @@ function verifySignedEvidenceAnchorWithAuthority(envelope, {
     keyId: verified.keyId,
     recordedAt: verified.issuedAt
   });
-  if (!next || next.sequence !== current.sequence + 1 ||
+  if (!next || next.sequence !== verified.ledgerSequence ||
       next.anchorHash !== verified.anchorHash ||
       next.previousAnchorHash !== current.anchorHash) {
     throw new Error('checkpoint_authority_advance_unconfirmed');
@@ -145,6 +145,7 @@ function verifySignedEvidenceAnchorWithAuthority(envelope, {
   return Object.freeze({
     ...verified,
     checkpointSequence: next.sequence,
+    checkpointLedgerSequence: verified.ledgerSequence,
     previousCheckpointHash: current.anchorHash,
     checkpointAuthorityAdvanced: true
   });
