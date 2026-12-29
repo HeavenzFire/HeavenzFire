@@ -80,6 +80,17 @@ def ollama_ping(c):
  usage=data.get("usage",{})
  if text.strip()!="VORTEX_PING_OK":raise RuntimeError("unexpected inference response")
  return {"brain":"dots-router:"+c["model"],"calls":1,"input_tokens":int(usage.get("prompt_tokens",0)),"output_tokens":int(usage.get("completion_tokens",0))}
+def process_rss_mb():
+ try:
+  import psutil
+  return psutil.Process().memory_info().rss/1048576
+ except Exception:
+  if os.name=='nt':
+   import ctypes
+   class PMC(ctypes.Structure):
+    _fields_=[('cb',ctypes.c_ulong),('PageFaultCount',ctypes.c_ulong),('PeakWorkingSetSize',ctypes.c_size_t),('WorkingSetSize',ctypes.c_size_t),('QuotaPeakPagedPoolUsage',ctypes.c_size_t),('QuotaPagedPoolUsage',ctypes.c_size_t),('QuotaPeakNonPagedPoolUsage',ctypes.c_size_t),('QuotaNonPagedPoolUsage',ctypes.c_size_t),('PagefileUsage',ctypes.c_size_t),('PeakPagefileUsage',ctypes.c_size_t)]
+   p=PMC();p.cb=ctypes.sizeof(p);ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(),ctypes.byref(p),p.cb);return p.WorkingSetSize/1048576
+  pages=int(pathlib.Path('/proc/self/statm').read_text().split()[1]);return pages*os.sysconf('SC_PAGE_SIZE')/1048576
 def check(name,fn):
  start=time.monotonic(); evidence=""
  try: evidence=str(fn()); passed=True
@@ -87,17 +98,17 @@ def check(name,fn):
  return {"name":name,"passed":passed,"duration_ms":int((time.monotonic()-start)*1000),"evidence_hash":digest(evidence.encode())}
 def build(c):
  git=git_state(); m=machine()
- checks=[
-  check("git_clean_check",lambda: (_ for _ in ()).throw(RuntimeError("dirty working tree")) if git["dirty"] else "clean"),
-  check("manifest_hash",lambda:digest((ROOT/"schemas/receipt.v1.json").read_bytes())),
-  check("slice_smoke",lambda:ollama_ping(c)),
-  check("chain_self_check",lambda:verify_chain(c))
- ]
  inf=[]
- # The inference check records its counters independently; no inference result is persisted.
- if checks[2]["passed"]:
-  try: inf=[ollama_ping(c)]
-  except Exception: inf=[]
+ def slice_run():
+  rss=process_rss_mb()
+  if rss>float(c['rss_cap_mb']): raise RuntimeError('RSS_CAP_EXCEEDED')
+  counters=ollama_ping(c);inf.append(counters);return counters
+ checks=[
+  check('git_clean_check',lambda: (_ for _ in ()).throw(RuntimeError('dirty working tree')) if git['dirty'] else 'clean'),
+  check('manifest_hash',lambda:digest((ROOT/'schemas/receipt.v1.json').read_bytes())),
+  check('slice_smoke',slice_run),
+  check('chain_self_check',lambda:verify_chain(c))
+ ]
  items=read_chain(c);seq=len(items)+1;prev=items[-1]["receipt_hash"] if items else "GENESIS"
  now=dt.datetime.now(dt.timezone.utc)
  r={"schema_version":"1.0","receipt_id":str(uuid.uuid4()),"seq":seq,"timestamp_utc":now.isoformat(timespec="milliseconds").replace("+00:00","Z"),"repo":c["repo"],"branch":git["branch"] or c["branch"],"prev_hash":prev,"machine":m,"git":git,"checks":checks,"inference_counters":inf,"green":False}
