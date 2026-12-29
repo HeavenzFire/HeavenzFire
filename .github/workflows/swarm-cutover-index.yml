@@ -1,0 +1,35 @@
+name: Swarm production cutover index
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/cutover-index.js'
+      - 'tools/swarm/check-cutover.cjs'
+      - 'tools/swarm/cutover-index.test.cjs'
+      - '.github/workflows/swarm-cutover-index.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/cutover-index.js'
+      - 'tools/swarm/check-cutover.cjs'
+      - 'tools/swarm/cutover-index.test.cjs'
+      - '.github/workflows/swarm-cutover-index.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cutover-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/cutover-index.js
+          node --check tools/swarm/check-cutover.cjs
+      - name: Cutover index regression tests
+        run: node --test tools/swarm/cutover-index.test.cjs
