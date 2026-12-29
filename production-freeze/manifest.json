@@ -230,58 +230,120 @@
       "rollback": "SYNTHETIC_TEST_ONLY_PENDING_CI",
       "secretScan": "PENDING_CI",
       "signedAttestation": "PENDING_WORKFLOW"
+    },
+    "finalSignoff": {
+      "inventory": "PASS: #440-#468 complete; 26 merged, 3 superseded; #470/#471 closed unmerged, cutover source recovered into final integration.",
+      "tenK": {
+        "pr446": "merged; logical batched/sharded proof, not distributed-agent or WAL proof",
+        "pr448": "merged; benchmark workload defined; hosted artifact workflow queued; numeric metrics not verified",
+        "pr450_452": "merged; 10k burst/admission test scopes; hosted results not verified",
+        "pr459": "merged; 10k compaction test scope; hosted results not verified",
+        "pr464": "merged; 10,000-event replay test scope; hosted results not verified",
+        "pr465": "merged; 10,000-entry migration test scope; hosted results not verified",
+        "measuredResult": "NOT_VERIFIED: no completed Actions run/artifact; no P95/throughput/memory value claimed"
+      },
+      "cutover": {
+        "priorPrs": [
+          470,
+          471
+        ],
+        "state": "closed_unmerged_recovered_into_final_signoff_branch",
+        "ciRunIds": [
+          52473458429,
+          52473458603
+        ],
+        "attestation": "PENDING_WORKFLOW",
+        "productionRestore": "NOT_PERFORMED",
+        "burnIn": "SYNTHETIC_ADAPTER_TESTS_ONLY"
+      },
+      "workflowRuns": {
+        "benchmark448": [
+          52464991494,
+          52464991491
+        ],
+        "parity468": [
+          52472178111,
+          52472178094,
+          52472178099,
+          52472178128,
+          52472178182,
+          52472178153,
+          52472178168,
+          52472178103,
+          52472178197,
+          52472178126,
+          52472178092,
+          52472178116,
+          52472178184
+        ],
+        "freeze469": [
+          52472774160,
+          52472774210,
+          52472774231,
+          52472774167
+        ],
+        "cutover471": [
+          52473458429,
+          52473458603,
+          52473458407,
+          52473458409,
+          52473458405
+        ]
+      },
+      "receipt": "BLOCKED: no completed exact-base signed green receipt verified."
     }
   },
   "signoff": {
     "approved": false,
+    "goNoGo": "NO_GO",
     "checklist": [
       [
-        "PR inventory and superseded/open PR reconciliation",
+        "Merged slice inventory #440-#468 complete",
         "PASS"
       ],
       [
-        "Parity PR #468 merged into freeze base",
+        "Superseded #441/#443/#445 accounted",
         "PASS"
       ],
       [
-        "Freeze guard rejects unlisted changed paths",
+        "10K benchmark artifact and numeric results",
+        "BLOCKED_RUNNER_QUEUE"
+      ],
+      [
+        "Cutover source reconciled without duplicate implementation",
+        "PASS_SOURCE_RECONCILED"
+      ],
+      [
+        "Cutover cold-start/burn-in tests",
         "PENDING_CI"
       ],
       [
-        "Deterministic manifest SHA-256 verifies",
+        "Freeze guard and canonical manifest hash",
         "PENDING_CI"
       ],
       [
-        "Full regression suite on exact freeze head",
+        "Full regression suite",
         "PENDING_CI"
       ],
       [
-        "Scoped secret scan on exact freeze head",
+        "Scoped secret scan",
         "PENDING_CI"
       ],
       [
-        "Signed green receipt for exact freeze head",
+        "Exact-head signed attestation",
+        "PENDING_CI"
+      ],
+      [
+        "Exact-base signed green receipt",
         "BLOCKED_RECEIPT"
       ],
       [
-        "Production/operator approval",
-        "NOT_APPROVED"
+        "Zach production approval",
+        "REQUIRED_NOT_GRANTED"
       ],
       [
-        "Cutover amendment SHA-256 verifies",
-        "PASS_LOCAL"
-      ],
-      [
-        "GitHub signed attestation for amendment",
-        "PENDING_CI"
-      ],
-      [
-        "Cold-start/burn-in regression and rollback tests",
-        "PENDING_CI"
-      ],
-      [
-        "Cutover secret-pattern scan",
-        "PENDING_CI"
+        "Live production restore/load/rollback",
+        "NOT_PERFORMED"
       ]
     ]
   },
@@ -289,8 +351,10 @@
     ".github/workflows/cold-start-cutover-burnin.yml",
     ".github/workflows/production-freeze.yml",
     "docs/cutover/COLD-START-BURNIN.md",
+    "production-freeze/FINAL-PRODUCTION-SIGNOFF.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
+    "production-freeze/amendments/final-signoff.v1.json",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
     "production-freeze/manifest.json",
@@ -314,7 +378,18 @@
         "tests/cutover/cold-start-burnin.test.cjs"
       ],
       "attestationStatus": "PENDING_WORKFLOW"
+    },
+    {
+      "id": "final-signoff-pack",
+      "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+      "amendmentSha256": "b2a4c3614aee36d5b2449d4d8e6ad6c34f2570da054a549ee8688b166a51787b",
+      "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+      "paths": [
+        "production-freeze/amendments/final-signoff.v1.json",
+        "production-freeze/FINAL-PRODUCTION-SIGNOFF.md"
+      ],
+      "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071"
+  "manifestSha256": "1e3219164e9d13354b3c359afe2bade7f67580a3fb6fdc5f268e4f5b9c2c3686"
 }
