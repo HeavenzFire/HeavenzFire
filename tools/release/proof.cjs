@@ -8,7 +8,7 @@ const { verify } = require('../../src/core/proof-envelope.js');
 function main(argv) {
   const [envelopeFile = '-', publicKeyFile = process.env.PROOF_ENVELOPE_PUBLIC_KEY] = argv;
   if (!publicKeyFile) {
-    process.stderr.write('proof envelope and Ed25519 public key required\\n');
+    process.stderr.write('proof envelope and Ed25519 public key required\n');
     return 2;
   }
   try {
@@ -16,10 +16,10 @@ function main(argv) {
       fs.readFileSync(path.resolve(envelopeFile), 'utf8');
     const publicKey = fs.readFileSync(path.resolve(publicKeyFile), 'utf8');
     const result = verify(JSON.parse(envelopeText), publicKey);
-    process.stdout.write(JSON.stringify(result) + '\\n');
+    process.stdout.write(JSON.stringify(result) + '\n');
     return result.exitCode;
   } catch (error) {
-    process.stderr.write('invalid proof envelope input: ' + error.message + '\\n');
+    process.stderr.write('invalid proof envelope input: ' + error.message + '\n');
     return 2;
   }
 }
