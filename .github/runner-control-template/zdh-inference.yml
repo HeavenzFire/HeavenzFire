@@ -49,12 +49,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $projectDir = "project-$env:GITHUB_RUN_ID"
+          $projectDir = Join-Path $env:RUNNER_TEMP "project-$env:GITHUB_RUN_ID"
           git clone --depth 1 --single-branch --branch '${{ inputs.project_ref }}' https://github.com/HeavenzFire/HeavenzFire.git $projectDir
           if ($LASTEXITCODE -ne 0) { throw 'Public application branch checkout failed.' }
           $projectSha = (git -C $projectDir rev-parse HEAD).Trim()
+          "HF_PROJECT_DIR=$projectDir" | Add-Content -LiteralPath $env:GITHUB_ENV
           "PROJECT_COMMIT=$projectSha" | Add-Content -LiteralPath $env:GITHUB_ENV
-          Write-Host "Checked out public project commit $projectSha without a repository token."
+          Write-Host "Checked out public project commit $projectSha in the per-job temporary directory."
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84cf3d7d6820020
@@ -63,8 +64,8 @@ jobs:
 
       - name: Resolve ROLE_BRAINS and verify installed local models
         shell: pwsh
-        working-directory: project-${{ github.run_id }}
         run: |
+          Set-Location $env:HF_PROJECT_DIR
           $ErrorActionPreference = 'Stop'
           $registryJson = node -e "const {ROLE_BRAINS}=require('./UnifiedField/QuantumLab/agent-brain-registry.cjs'); const rows=Object.values(ROLE_BRAINS); if(rows.length!==16) process.exit(2); process.stdout.write(JSON.stringify({roleModels:Object.fromEntries(rows.map(x=>[x.roleId,x.model])),models:[...new Set(rows.map(x=>x.model))]}));"
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($registryJson)) { throw 'ROLE_BRAINS could not be loaded.' }
@@ -81,8 +82,8 @@ jobs:
 
       - name: Run regression tests sequentially
         shell: pwsh
-        working-directory: project-${{ github.run_id }}
         run: |
+          Set-Location $env:HF_PROJECT_DIR
           $ErrorActionPreference = 'Stop'
           node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -93,7 +94,6 @@ jobs:
 
       - name: Execute sixteen named role brains one at a time
         shell: pwsh
-        working-directory: project-${{ github.run_id }}
         env:
           HF_UNIFIED_FIELD_INFERENCE_URL: http://127.0.0.1:11434
           HF_UNIFIED_FIELD_MAX_PARALLEL: '1'
@@ -111,8 +111,8 @@ jobs:
       - name: Export redacted receipts and checkpoints
         if: always()
         shell: pwsh
-        working-directory: project-${{ github.run_id }}
         run: |
+          Set-Location $env:HF_PROJECT_DIR
           $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           New-Item -ItemType Directory -Force -Path 'zdh-evidence' | Out-Null
           $checkpoint = "UnifiedField/QuantumLab/reports/runs/sixteen-role-$runId.checkpoints.jsonl"
@@ -166,7 +166,7 @@ jobs:
         with:
           name: zdh-inference-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            project-${{ github.run_id }}/zdh-evidence/inference-receipts.json
-            project-${{ github.run_id }}/zdh-evidence/inference-checkpoints.jsonl
+            ${{ runner.temp }}/project-${{ github.run_id }}/zdh-evidence/inference-receipts.json
+            ${{ runner.temp }}/project-${{ github.run_id }}/zdh-evidence/inference-checkpoints.jsonl
           if-no-files-found: warn
           retention-days: 14
