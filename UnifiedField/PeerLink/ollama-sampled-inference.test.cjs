@@ -14,7 +14,7 @@ test('Ollama unavailable fails closed with zero inference events', async () => {
 test('model absence prevents generate requests', async () => {
   const paths = [];
   const result = await runSampledOllamaInference({ dots, fetchImpl: async url => { paths.push(url); return { ok: true, json: async () => ({ models: [{ name: 'other:latest' }] }) }; } });
-  assert.equal(paths.length, 1); assert.match(paths[0], /api\\/tags$/); assert.equal(result.inferenceEvents, 0);
+  assert.equal(paths.length, 1); assert.match(paths[0], /api\/tags$/); assert.equal(result.inferenceEvents, 0);
   assert.equal(result.reason, 'configured_model_not_present');
 });
 
