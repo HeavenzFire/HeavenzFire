@@ -14,7 +14,7 @@ name: Launch 10k Logical Dots
       ollama_sample_count:
         description: Number of Ollama inference samples (1-1000)
         required: false
-        default: '10'
+        default: '100'
         type: string
   push:
     branches:
@@ -39,7 +39,7 @@ jobs:
     env:
       OLLAMA_HOST: ${{ vars.OLLAMA_HOST }}
       OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
-      OLLAMA_SAMPLE_COUNT: ${{ inputs.ollama_sample_count || '10' }}
+      OLLAMA_SAMPLE_COUNT: ${{ inputs.ollama_sample_count || '100' }}
     steps:
       - name: Checkout launch controller only
         uses: actions/checkout@v4
