@@ -760,3 +760,47 @@ test('pinned HTTPS dispatch rejects CONNECT tunnels and destroys the detached so
   assert.equal(responseDestroyed,true);
   assert.equal(socketDestroyed,true);
 });
+
+
+test('pinned HTTPS dispatch aborts before opening a request when the signal is already aborted', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const controller=new AbortController(); controller.abort();
+  let requestCalls=0;
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{signal:controller.signal,httpsClient:{request(){requestCalls++;throw new Error('must not connect');}}});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_ABORTED'});
+  assert.equal(requestCalls,0);
+});
+
+test('pinned HTTPS dispatch aborts an in-flight request and destroys its response and request', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const controller=new AbortController();
+  let requestDestroyed=false, responseDestroyed=false;
+  const httpsClient={request(options,callback) {
+    const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=()=>{};
+    request.destroy=()=>{requestDestroyed=true;};
+    request.end=()=>{
+      const response=new EventEmitter(); response.statusCode=200; response.headers={}; response.complete=false;
+      response.destroy=()=>{responseDestroyed=true;};
+      callback(response);
+    };
+    return request;
+  }};
+  const pending=dispatchPinnedHttpsRequest(provider,resolution,{signal:controller.signal,httpsClient});
+  controller.abort();
+  const result=await pending;
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_ABORTED'});
+  assert.equal(requestDestroyed,true);
+  assert.equal(responseDestroyed,true);
+});
+
+test('pinned HTTPS dispatch rejects malformed abort signals without connecting', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  let requestCalls=0;
+  const result=await dispatchPinnedHttpsRequest(provider,resolution,{signal:{aborted:false},httpsClient:{request(){requestCalls++;}}});
+  assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID'});
+  assert.equal(requestCalls,0);
+});
