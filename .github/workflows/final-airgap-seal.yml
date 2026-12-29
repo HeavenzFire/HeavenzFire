@@ -1,4 +1,7 @@
 name: Final air-gap seal
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   pull_request:
     paths:
