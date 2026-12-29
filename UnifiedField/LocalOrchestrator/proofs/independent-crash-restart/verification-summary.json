@@ -1,0 +1,28 @@
+{
+  "proofSignatureValidInOriginalSandboxArtifact": true,
+  "originalProofSha256": "60f8981dd5391c38792410f5dab139eed9c571f4b3fafef1abe95abac2eac04b",
+  "firstPid": 1426,
+  "firstKillAfterMs": 15233,
+  "firstRunCompletedAtKill": 515,
+  "secondPid": 1945,
+  "exitCode": 0,
+  "requestedDots": 10000,
+  "alreadyCompleted": 515,
+  "completed": 10000,
+  "uniqueReceipts": 10000,
+  "verifiedReceipts": 10000,
+  "missing": 0,
+  "duplicates": 0,
+  "errors": 0,
+  "distinctPids": 128,
+  "peakActiveWorkers": 128,
+  "recoveryElapsedMs": 11005,
+  "elapsedMs": 10932,
+  "latencyMs": {
+    "p50": 14,
+    "p95": 16,
+    "max": 79
+  },
+  "walSequence": 20256,
+  "qualification": "The reproduction is not a run of tools/swarm/launch-10k.cjs or production createOrchestrator imports. Exact repository entrypoint execution remains a separate acceptance gate."
+}
