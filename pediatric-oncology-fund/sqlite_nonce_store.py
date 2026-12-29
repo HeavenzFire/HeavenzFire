@@ -61,6 +61,8 @@ class SQLiteNonceStore:
             )
         finally:
             connection.close()
+        if self.database != ":memory:" and os.name != "nt":
+            os.chmod(self.database, 0o600)
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=10.0, isolation_level=None)
@@ -419,6 +421,13 @@ if __name__ == "__main__":
             self.assertEqual(outcomes.count("accepted"), 1)
             self.assertEqual(outcomes.count("rejected"), len(stores) - 1)
             self.assertTrue(SQLiteNonceStore(self.database).is_consumed("one-global-winner"))
+
+        def test_nonce_database_is_owner_only_on_posix(self):
+            if os.name == "nt":
+                self.skipTest("Windows ACL validation is deployment-specific")
+            store = SQLiteNonceStore(self.database)
+            mode = os.stat(self.database).st_mode & 0o777
+            self.assertEqual(mode, 0o600)
 
         def test_each_write_connection_uses_full_synchronous_mode(self):
             store = SQLiteNonceStore(self.database)
