@@ -42,3 +42,16 @@ test("edge dispatch rejects unauthenticated calls", async () => {
   });
   assert.equal(response.status, 401);
 });
+
+test("receipt verifier requires external Supabase readback before marking verified", async () => {
+  const script = await readFile(new URL("../scripts/Write-VerifyInferenceReceipt.ps1", import.meta.url), "utf8");
+  assert.match(script, /record_inference_receipt/);
+  assert.match(script, /owned_floor_inference_receipts\?receipt_id=/);
+  assert.match(script, /RECEIPT_FINAL_READBACK_FAILED/);
+  assert.match(script, /readback_verified/);
+});
+test("Dots accounting separates attempted invocations from verified completions", async () => {
+  const registry = await readJson("../config/dots-brains.json");
+  assert.equal(registry.accounting.count_each_actual_provider_invocation, true);
+  assert.equal(registry.accounting.completed_receipt_count_requires, "completed_and_readback_verified");
+});
