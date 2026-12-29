@@ -1,5 +1,9 @@
 name: Post-Cutover Audit Trail
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths:
