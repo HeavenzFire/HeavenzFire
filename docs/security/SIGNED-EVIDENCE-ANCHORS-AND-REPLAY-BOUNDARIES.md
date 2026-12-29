@@ -60,3 +60,27 @@ Production privacy claims require an independently controlled network boundary (
 ## Acceptance posture
 
 Until the above host, concurrency, recovery, key-custody, trust-anchor, execution-boundary, and network-boundary checks are independently evidenced, the disposition remains **ABSTAIN (0)** for enterprise production readiness. No merge or deployment is authorized by this document.
+
+
+## Monotonic checkpoint authority implementation
+
+The Python SQLite nonce module now also exposes SQLiteCheckpointAuthority. It uses the
+same file-backed database abstraction as the durable nonce store, WAL, synchronous=FULL,
+BEGIN IMMEDIATE, and compare-and-swap against the exact expected sequence and anchor hash.
+A checkpoint must advance by exactly one sequence and bind the repository, branch, commit,
+signing-key fingerprint, and anchor hash. Competing writers using the same local database
+must have one winner; stale predecessor attempts are rejected.
+
+This is a local-host authority primitive, not a distributed consensus service. The database
+must be provisioned outside the repository and outside the ledger/backup rollback domain,
+with restrictive OS permissions and independently protected backups. SQLite cannot stop
+an administrator who can rewrite or restore the authority database, and WAL is not
+supported for a shared network filesystem. It does not itself verify Ed25519 signatures
+or enroll/revoke keys. The caller must verify the signed anchor and all evidence first,
+then advance the authority; verification must obtain its minimum sequence and predecessor
+from this authority. The Node verifier/broker is not yet wired to call this Python service,
+and nonce consumption is not yet atomically coupled to task-intent persistence.
+
+Acceptance remains blocked on cross-process and Windows/NTFS crash/recovery tests,
+independent restore/rollback drills, key lifecycle governance, service-level integration,
+and independent review. Do not treat local-thread contention tests as multi-host proof.
