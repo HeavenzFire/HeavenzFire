@@ -223,7 +223,7 @@ jobs:
           path: cascade-proof
       - name: Verify exact HEAD and supplied-result contracts
         run: |
-          test "$(git rev-parse HEAD)" = "\${GITHUB_SHA}"
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           node --test tests/head-proof.test.cjs tests/supplied-inference.test.cjs
           node --check tools/readiness/head-proof.cjs
           node --check tools/readiness/cascade-proof.cjs
