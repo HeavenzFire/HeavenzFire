@@ -47,7 +47,7 @@ function evaluate(manifest, options = {}) {
   const queueAgeMs = options.queueAgeMs;
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return reject('manifest_shape');
   const payload = unsignedManifest(manifest);
-  if (payload.version !== 1 || typeof payload.manifestId !== 'string' || !payload.manifestId.trim() ||
+  if (typeof payload.manifestId !== 'string' || !payload.manifestId.trim() ||
       !COMMIT.test(payload.commitSha || '') || !Number.isSafeInteger(payload.ciRunId) || payload.ciRunId <= 0 ||
       !HASH.test(payload.receiptHash || '') || !HASH.test(payload.checkpointHash || '') ||
       !['queued', 'running'].includes(payload.queueStatus) ||
