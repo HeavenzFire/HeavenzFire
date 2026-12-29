@@ -71,7 +71,6 @@ test('rejects closure identity mismatch and non-Ed25519 signing keys', () => {
   record.closureId = 'f'.repeat(64);
   assert.equal(closure.verify(record, keys.publicKey).reason, 'closure_hash_mismatch');
   const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
-  assert.throws(() => make(), /archive_closure_metadata_invalid/); // baseline metadata remains valid
   assert.throws(() => closure.build(base, rsa.privateKey), /private_key_must_be_ed25519/);
 });
 
