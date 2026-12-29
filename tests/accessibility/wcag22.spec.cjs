@@ -40,22 +40,34 @@ test.describe('WCAG 2.2 AA — static application routes', () => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(target, { waitUntil: 'domcontentloaded' });
 
-      const interactiveCount = await page.locator(
-        'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
-      ).count();
+      const focusTargets = await page.locator(
+        'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="switch"], [role="slider"], [role="spinbutton"], [tabindex]:not([tabindex="-1"])'
+      ).evaluateAll((elements) => elements
+        .filter((element) => {
+          const style = getComputedStyle(element);
+          return element.tabIndex >= 0 &&
+            !element.disabled &&
+            style.display !== 'none' &&
+            style.visibility !== 'hidden' &&
+            element.getClientRects().length > 0 &&
+            !element.closest('[inert], [aria-hidden="true"]');
+        })
+        .map((element, index) => {
+          element.setAttribute('data-a11y-focus-target', String(index));
+          return String(index);
+        }));
 
-      let reachedInteractive = interactiveCount === 0;
-      for (let index = 0; index < Math.min(Math.max(interactiveCount * 2, 12), 80); index += 1) {
+      const visited = new Set();
+      for (let index = 0; index < Math.min(Math.max(focusTargets.length * 3, 12), 120); index += 1) {
         await page.keyboard.press('Tab');
-        const activeIsInteractive = await page.evaluate(() => {
-          const element = document.activeElement;
-          return Boolean(element && element.matches(
-            'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
-          ));
-        });
-        if (activeIsInteractive) reachedInteractive = true;
+        const activeTarget = await page.evaluate(() =>
+          document.activeElement?.getAttribute('data-a11y-focus-target') ?? null
+        );
+        if (activeTarget !== null) visited.add(activeTarget);
+        if (focusTargets.every((target) => visited.has(target))) break;
       }
-      expect(reachedInteractive, 'Tab navigation should reach interactive controls').toBe(true);
+      const unreachable = focusTargets.filter((target) => !visited.has(target));
+      expect(unreachable, 'Every visible enabled interactive control must be reachable by Tab').toEqual([]);
 
       await page.setViewportSize({ width: 320, height: 900 });
       await page.waitForTimeout(100);
