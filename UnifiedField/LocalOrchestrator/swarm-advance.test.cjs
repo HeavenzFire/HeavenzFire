@@ -247,3 +247,13 @@ test('pinned HTTPS options reject DNS identity drift and invalid transport setti
   assert.equal(createPinnedHttpsRequestOptions(provider,resolution,{timeoutMs:0}).code,'PINNED_HTTPS_OPTIONS_INVALID');
   assert.equal(createPinnedHttpsRequestOptions({...provider,endpoint:'http://inference.example.com/v1'},resolution).code,'PINNED_HTTPS_INPUT_REJECTED');
 });
+
+test('pinned HTTPS options reject caller-forged DNS resolution objects', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const forged={...resolution,lookup:(hostname,options,callback)=>callback(null,'127.0.0.1',4)};
+  assert.equal(createPinnedHttpsRequestOptions(provider,forged).code,'PINNED_HTTPS_INPUT_REJECTED');
+  assert.equal(Object.isFrozen(resolution),true);
+  assert.equal(Object.isFrozen(resolution.addresses),true);
+  assert.equal(Object.isFrozen(resolution.addresses[0]),true);
+});
