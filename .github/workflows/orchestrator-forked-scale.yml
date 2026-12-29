@@ -1,11 +1,13 @@
 name: orchestrator-forked-scale
 on:
+  workflow_dispatch:
   push:
     branches:
       - hardbake/local-orchestrator-dots
       - fix/launch-10k-integrated-proof
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/**'
       - 'tools/swarm/**'
       - '.github/workflows/orchestrator-forked-scale.yml'
   pull_request:
@@ -13,6 +15,7 @@ on:
       - hardbake/local-orchestrator-dots
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
+      - 'UnifiedField/PeerLink/**'
       - 'tools/swarm/**'
       - '.github/workflows/orchestrator-forked-scale.yml'
 permissions:
@@ -26,8 +29,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run LocalOrchestrator regression and forked-scale entrypoint tests
-        run: node --test UnifiedField/LocalOrchestrator/*.test.cjs tools/swarm/*.test.cjs
+      - name: Run LocalOrchestrator, PeerLink inference, and forked-scale entrypoint tests
+        run: node --test UnifiedField/LocalOrchestrator/*.test.cjs UnifiedField/PeerLink/*.test.cjs tools/swarm/*.test.cjs
       - name: Upload signed forked Dot execution proof
         if: always()
         uses: actions/upload-artifact@v4
