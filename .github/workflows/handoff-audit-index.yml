@@ -1,0 +1,30 @@
+name: Handoff Audit Index
+on:
+  pull_request:
+    paths:
+      - 'src/core/handoff-index.js'
+      - 'tools/release/index.cjs'
+      - 'tools/release/handoff-index.test.cjs'
+      - '.github/workflows/handoff-audit-index.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/handoff-index.js'
+      - 'tools/release/index.cjs'
+      - 'tools/release/handoff-index.test.cjs'
+      - '.github/workflows/handoff-audit-index.yml'
+jobs:
+  handoff-audit-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/handoff-index.js
+          node --check tools/release/index.cjs
+          node --check tools/release/handoff-index.test.cjs
+      - name: Handoff audit index tests
+        run: node --test tools/release/handoff-index.test.cjs
