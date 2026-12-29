@@ -11,7 +11,7 @@ const providers = [
 ];
 const task = { sensitivity: 'public', externalDataAllowed: true };
 
-test('dispatch adapter selects offline capacity before a faster online route', async () => {
+test('dispatch adapter preserves negotiated offline-first route order', async () => {
   const calls = [];
   const adapter = createSwarmDispatchAdapter({
     providers,
@@ -99,7 +99,7 @@ test('half-open circuit permits one recovery probe and closes after success', as
   let now = 100;
   const calls = [];
   const adapter = createSwarmDispatchAdapter({
-    providers: providers.slice(1),
+    providers: [providers[2]],
     breakerOptions: { failureThreshold: 1, cooldownMs: 10, now: () => now },
     invoke: async (provider, context) => {
       calls.push([provider.id, context.circuitProbe]);
