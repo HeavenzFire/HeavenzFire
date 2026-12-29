@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const { verifyAnchorManifest } = require('./anchor-manifest.cjs');
+const { verifyLedger } = require('./evidence-ledger.cjs');
 
 const SCHEMA = 'heavenzfire.signed-evidence-anchor.v1';
 const SHA256_RE = /^[a-f0-9]{64}$/;
@@ -64,7 +65,16 @@ function assertManifestBindsLedgerHead(manifest, payload) {
   }
 }
 
-function createSignedEvidenceAnchor({ manifest, repository, branch, commitSha, ledgerSequence,
+function assertLedgerMatches(ledgerPath, payload) {
+  if (typeof ledgerPath !== 'string' || !ledgerPath.trim()) throw new Error('anchor_ledger_path_required');
+  const result = verifyLedger(ledgerPath);
+  if (result.count !== payload.ledgerSequence || result.headHash !== payload.ledgerHeadHash) {
+    throw new Error('anchor_ledger_head_mismatch');
+  }
+  return result;
+}
+
+function createSignedEvidenceAnchor({ manifest, ledgerPath, repository, branch, commitSha, ledgerSequence,
   ledgerHeadHash, ledgerHeadArtifactId, signerId, privateKey, issuedAt = new Date().toISOString(),
   previousAnchorHash = null }) {
   const manifestCheck = verifyAnchorManifest(manifest);
@@ -74,20 +84,21 @@ function createSignedEvidenceAnchor({ manifest, repository, branch, commitSha, l
     signerId, issuedAt, previousAnchorHash
   });
   assertManifestBindsLedgerHead(manifest, payload);
+  const ledgerCheck = assertLedgerMatches(ledgerPath, payload);
   const privateObject = privateKey && privateKey.type === 'private' ? privateKey : crypto.createPrivateKey(privateKey);
   if (privateObject.asymmetricKeyType !== 'ed25519') throw new TypeError('anchor_key_must_be_ed25519');
   const publicObject = crypto.createPublicKey(privateObject);
   const keyId = publicKeyId(publicObject);
   const signature = crypto.sign(null, Buffer.from(canonical(payload), 'utf8'), privateObject).toString('base64url');
   const envelope = { payload, keyId, signature };
-  return Object.freeze({ ...envelope, anchorHash: anchorDigest(envelope), manifestCheck });
+  return Object.freeze({ ...envelope, anchorHash: anchorDigest(envelope), manifestCheck, ledgerCheck });
 }
 
-function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRepository, expectedBranch,
+function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, ledgerPath, expectedRepository, expectedBranch,
   expectedCommitSha, minimumSequence, expectedPreviousAnchorHash, now = Date.now(),
   maxClockSkewMs = MAX_CLOCK_SKEW_MS } = {}) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('anchor_envelope_invalid');
-  if (!publicKey || !manifest || typeof expectedRepository !== 'string' ||
+  if (!publicKey || !manifest || typeof ledgerPath !== 'string' || !ledgerPath.trim() || typeof expectedRepository !== 'string' ||
       typeof expectedBranch !== 'string' || typeof expectedCommitSha !== 'string' ||
       !Number.isSafeInteger(minimumSequence) || minimumSequence < 1 ||
       expectedPreviousAnchorHash === undefined) {
@@ -101,6 +112,7 @@ function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRep
   const payload = normalizePayload(envelope.payload);
   if (manifest.manifestSha3_256 !== payload.manifestSha3_256) throw new Error('anchor_manifest_digest_mismatch');
   assertManifestBindsLedgerHead(manifest, payload);
+  const ledgerCheck = assertLedgerMatches(ledgerPath, payload);
   const key = publicKey && publicKey.type === 'public' ? publicKey : crypto.createPublicKey(publicKey);
   const keyId = publicKeyId(key);
   if (envelope.keyId !== keyId) throw new Error('anchor_signer_key_mismatch');
@@ -126,7 +138,7 @@ function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, expectedRep
     commitSha: payload.commitSha, ledgerSequence: payload.ledgerSequence,
     ledgerHeadHash: payload.ledgerHeadHash, ledgerHeadArtifactId: payload.ledgerHeadArtifactId,
     manifestSha3_256: payload.manifestSha3_256, signerId: payload.signerId,
-    keyId, anchorHash: expectedHash, issuedAt: payload.issuedAt, manifestCheck });
+    keyId, anchorHash: expectedHash, issuedAt: payload.issuedAt, manifestCheck, ledgerCheck });
 }
 
 module.exports = { SCHEMA, canonical, createSignedEvidenceAnchor, verifySignedEvidenceAnchor, publicKeyId };
