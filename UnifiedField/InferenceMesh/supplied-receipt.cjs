@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const consumedNonces = new Set();
+const { consumeNonce } = require('./nonce-store.cjs');
 
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -15,7 +15,7 @@ function sha256(value) {
   return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
-function verifySuppliedReceipt(receipt, publicKeyPem) {
+function verifySuppliedReceipt(receipt, publicKeyPem, options = {}) {
   if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) throw new Error('inference_receipt_invalid');
   const { provider, model, modelId, output, inputSha256, outputSha256, provenanceSha256,
     latencyMs, tokenCount, assignments, events, nonce, signature } = receipt;
@@ -40,8 +40,8 @@ function verifySuppliedReceipt(receipt, publicKeyPem) {
   try { ok = crypto.verify(null, Buffer.from(canonical(unsigned)), publicKeyPem, Buffer.from(signature, 'base64')); }
   catch { ok = false; }
   if (!ok) throw new Error('inference_receipt_signature_invalid');
-  if (consumedNonces.has(nonce)) throw new Error('inference_receipt_replay_detected');
-  consumedNonces.add(nonce);
+
+  consumeNonce(nonce, { storePath: options.nonceStorePath || options.storePath });
   return Object.freeze({ ...unsigned, verified: true, inferenceCounted: true });
 }
 
