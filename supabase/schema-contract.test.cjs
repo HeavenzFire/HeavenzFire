@@ -50,3 +50,9 @@ test('migration contains no embedded credentials or remote project mutation', ()
   assert.doesNotMatch(sql, /service_role\s*[:=]\s*['"][^'"]+/);
   assert.doesNotMatch(sql, /https:\/\//);
 });
+
+test('job ledger persists the exact pinned source commit SHA', () => {
+  const provenance = fs.readFileSync(path.join(__dirname, 'migrations', '20261229000300_hf_jobs_source_sha.sql'), 'utf8').toLowerCase();
+  assert.match(provenance, /add column if not exists source_sha text/);
+  assert.match(provenance, /source_sha ~ '\^\[a-f0-9\]\{40\}\$'/);
+});
