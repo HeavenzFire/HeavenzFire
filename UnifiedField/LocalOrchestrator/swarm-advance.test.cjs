@@ -404,3 +404,43 @@ test('pinned HTTPS dispatch settles fail-closed when the response closes before 
   const result=await dispatchPinnedHttpsRequest(provider,resolution,{httpsClient:fakeHttps});
   assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_RESPONSE_CLOSED_EARLY'});
 });
+
+
+test('pinned HTTPS dispatch rejects oversized string and binary request bodies before connecting', async () => {
+  let calls=0;
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const httpsClient={request(){calls++;throw new Error('must not connect');}};
+  for (const body of ['12345',Buffer.from('12345')]) {
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{body,maxRequestBytes:4,httpsClient});
+    assert.deepEqual(result,{ok:false,code:'PINNED_HTTPS_TRANSPORT_INPUT_INVALID'});
+  }
+  assert.equal(calls,0);
+});
+
+test('pinned HTTPS dispatch accepts request bodies exactly at the configured byte limit', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const body of ['éé',Buffer.from([0,1,2,3])]) {
+    let written;
+    const fakeHttps={request(options,callback) {
+      const request=new EventEmitter(); request.setTimeout=()=>{}; request.write=value=>{written=value;};
+      request.end=()=>{const response=new EventEmitter();response.statusCode=200;response.complete=true;callback(response);queueMicrotask(()=>{response.emit('end');});};
+      request.destroy=()=>{}; return request;
+    }};
+    const bytes=typeof body==='string'?Buffer.byteLength(body,'utf8'):body.length;
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{body,maxRequestBytes:bytes,httpsClient:fakeHttps});
+    assert.equal(result.ok,true);
+    assert.equal(written,body);
+  }
+});
+
+test('pinned HTTPS request body limit rejects invalid and over-cap configurations', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  for (const maxRequestBytes of [0,-1,1.5,16777217]) {
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{maxRequestBytes,httpsClient:{request(){throw new Error('must not connect');}}});
+    assert.equal(result.code,'PINNED_HTTPS_TRANSPORT_INPUT_INVALID');
+  }
+});
