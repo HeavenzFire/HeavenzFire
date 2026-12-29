@@ -15,6 +15,10 @@ on:
       - 'tools/release/proof.test.cjs'
       - '.github/workflows/production-proof-envelope.yml'
 
+concurrency:
+  group: proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   production-proof-envelope:
     runs-on: ubuntu-latest
