@@ -18,13 +18,13 @@
 
 Never register the ZDH self-hosted runner against the public application repository. Create a separate private repository named `HeavenzFire-runner-control` under the same owner. The connected GitHub tools in this session can read and write existing repositories but do not expose a repository-creation operation, so the private repository itself still requires Zach's one-time creation in GitHub.
 
-The exact workflow to install in that private repository is prepared at `.github/runner-control-template/zdh-inference.yml` in this branch. Copy it to `.github/workflows/zdh-inference.yml` in the new private repository. It checks out only the public application branch `fix/hive-orchestrator-ready`, derives the 16-model mapping from `ROLE_BRAINS`, gates on 2 GB free RAM, runs tests sequentially, and uploads redacted receipts to the private repository's Actions artifacts. It has no push or pull-request trigger.
+The canonical workflow to install in that private repository is `.github/runner-control-template/zdh-inference.yml` in this branch. Copy it to `.github/workflows/zdh-inference.yml` in the new private repository. Manual dispatch requires the exact full SHA of the current public branch head; the workflow verifies the branch tip, checks out that commit detached, and verifies the checked-out SHA before any tests or inference. It derives the 16-role mapping from `ROLE_BRAINS`, gates on 2 GB free RAM, runs tests sequentially, and uploads redacted receipts to the private repository's Actions artifacts. It has no push or pull-request trigger.
 
 The public application repository remains public and keeps its separate read-only hosted CI. Do not add a self-hosted runner to it. This separation materially reduces exposure but does not make a compromised owner account or compromised runner host harmless; use a dedicated standard Windows account and keep the runner revocable from the private control repository.
 
 ## One-time runner registration on ZDH
 
-1. In GitHub, create `HeavenzFire/HeavenzFire-runner-control` with visibility **Private** (empty repository; no README or template required).
+1. In GitHub, create `HeavenzFire/HeavenzFire-runner-control` with visibility **Private** (empty repository; no README or template required). Do not repurpose `HeavenzFire/Enki` or another existing private repository unless Zachary explicitly designates it as runner-control.
 2. Open the new private repository → Settings → Actions → Runners → New self-hosted runner. Select Windows x64. Download the exact runner package GitHub presents and verify its displayed checksum.
 3. Create a dedicated standard Windows account for the runner. Do not run the runner as Administrator. Give that account access only to its runner directory/workspace and the local Ollama loopback service.
 4. Extract the downloaded package into C:\actions-runner-zdh.
@@ -77,7 +77,7 @@ The workflow checks physical RAM before checkout, Node setup, tests, or model in
 
 1. Confirm the ZDH runner shows Online in the private runner-control repository's Settings → Actions → Runners.
 2. Check ZDH has at least 2 GB free RAM. If not, Zach manually reduces Chrome/memory pressure first.
-3. In the private repository's Actions tab, select `ZDH 8GB sequential inference` and run it with `project_ref=fix/hive-orchestrator-ready`.
+3. In the private repository's Actions tab, select `ZDH 8GB sequential inference` and provide the exact current 40-character branch-head SHA as `project_sha`.
 4. Let the public application's hosted PR validation workflows continue on GitHub-hosted runners concurrently. They do not consume ZDH RAM.
 5. ZDH emits role start/pass/fail lines to the private control repo's Actions log. Redacted inference receipts and the per-role checkpoint journal are uploaded as private Actions artifacts.
 
