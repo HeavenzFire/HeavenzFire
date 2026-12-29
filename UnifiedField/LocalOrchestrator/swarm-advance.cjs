@@ -220,7 +220,9 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
     const finish = value => {
       if (settled) return;
       settled = true;
-      if (signal && abortHandler) signal.removeEventListener('abort', abortHandler);
+      if (signal && abortHandler) {
+        try { signal.removeEventListener('abort', abortHandler); } catch {}
+      }
       resolve(value);
     };
     if (signal) {
@@ -229,7 +231,11 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         if (activeResponse && typeof activeResponse.destroy === 'function') activeResponse.destroy();
         if (request && typeof request.destroy === 'function') request.destroy();
       };
-      signal.addEventListener('abort', abortHandler, { once:true });
+      try { signal.addEventListener('abort', abortHandler, { once:true }); }
+      catch {
+        finish({ ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
+        return;
+      }
       if (signal.aborted) { abortHandler(); return; }
     }
     try {

@@ -6,7 +6,7 @@ const { resolvePublicOnlineEndpoint, dispatchPinnedHttpsRequest } = require('./s
 
 const provider = { mode:'online', endpoint:'https://inference.example.com/v1' };
 
-async function runResponse(makeResponse) {
+async function runResponse(makeResponse, signal) {
   const resolution = await resolvePublicOnlineEndpoint(provider, {
     lookup: async () => [{ address:'8.8.8.8', family:4 }]
   });
@@ -29,7 +29,7 @@ async function runResponse(makeResponse) {
       return request;
     }
   };
-  const result = await dispatchPinnedHttpsRequest(provider, resolution, { httpsClient });
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, { httpsClient, signal });
   return { result, requestDestroyed };
 }
 
@@ -108,4 +108,40 @@ test('pinned HTTPS fails closed when a response chunk cannot be converted to byt
   assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_RESPONSE_INVALID', statusCode:200 });
   assert.equal(responseDestroyed, true);
   assert.equal(requestDestroyed, true);
+});
+
+
+test('pinned HTTPS completes when abort-listener cleanup throws', async () => {
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = {};
+  response.complete = true;
+  const signal = {
+    aborted:false,
+    addEventListener() {},
+    removeEventListener() { throw new Error('hostile abort cleanup'); }
+  };
+  const { result, requestDestroyed } = await runResponse(() => response, signal);
+  assert.equal(result.ok, true);
+  assert.equal(result.code, 'PINNED_HTTPS_RESPONSE_RECEIVED');
+  assert.equal(result.body, 'ok');
+  assert.equal(requestDestroyed, false);
+});
+
+test('pinned HTTPS normalizes abort-listener registration failures', async () => {
+  const resolution = await resolvePublicOnlineEndpoint(provider, {
+    lookup: async () => [{ address:'8.8.8.8', family:4 }]
+  });
+  let requestCalls = 0;
+  const signal = {
+    aborted:false,
+    addEventListener() { throw new Error('hostile abort registration'); },
+    removeEventListener() {}
+  };
+  const result = await dispatchPinnedHttpsRequest(provider, resolution, {
+    signal,
+    httpsClient: { request() { requestCalls++; throw new Error('must not dispatch'); } }
+  });
+  assert.deepEqual(result, { ok:false, code:'PINNED_HTTPS_ABORT_SIGNAL_INVALID' });
+  assert.equal(requestCalls, 0);
 });
