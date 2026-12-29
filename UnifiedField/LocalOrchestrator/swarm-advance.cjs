@@ -293,7 +293,11 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
             if (request && typeof request.destroy === 'function') request.destroy();
           }
         });
-        response.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED' }));
+        response.on('error', () => {
+          finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED', statusCode:response.statusCode || null });
+          if (typeof response.destroy === 'function') response.destroy();
+          if (request && typeof request.destroy === 'function') request.destroy();
+        });
       });
       request.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_REQUEST_FAILED' }));
       // This adapter accepts ordinary HTTPS responses only; never hand an
