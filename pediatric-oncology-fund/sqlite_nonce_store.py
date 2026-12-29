@@ -179,10 +179,14 @@ class SQLiteCheckpointAuthority:
     COMMIT_RE = re.compile(r"^[a-f0-9]{40}$")
 
     def __init__(self, database: PathLike) -> None:
-        self.database = str(database)
-        if self.database == ":memory:":
+        if str(database) == ":memory:":
             raise ValueError("checkpoint authority requires a durable file-backed database")
-        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        repository_root = Path(__file__).resolve().parents[1]
+        resolved_database = Path(database).expanduser().resolve()
+        if resolved_database == repository_root or repository_root in resolved_database.parents:
+            raise ValueError("checkpoint authority database must be outside the repository")
+        self.database = str(resolved_database)
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         connection = self._connect()
         try:
             connection.execute("PRAGMA journal_mode=WAL")
