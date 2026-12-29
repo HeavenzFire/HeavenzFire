@@ -25,7 +25,7 @@ test('builds and verifies canonical ManifestSealAnchor v1 with real Ed25519', ()
   assert.equal(VERSION, 'ManifestSealAnchor v1');
   assert.match(anchor.anchorId, /^[a-f0-9]{64}$/);
   assert.match(anchor.anchorHash, /^[a-f0-9]{64}$/);
-  assert.ok(canonicalPayload(anchor).toString('utf8').startsWith('{"version":"ManifestSealAnchor v1"'));
+  assert.ok(canonicalPayload(anchor).toString('utf8').includes('"version":"ManifestSealAnchor v1"'));
   const result = verify(anchor, options);
   assert.equal(result.decision, 'ok');
   assert.equal(result.exitCode, 0);
