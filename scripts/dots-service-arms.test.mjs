@@ -161,6 +161,17 @@ test('aggregate records all missing workers as ABSTAIN instead of inventing PASS
  assert.ok(report.arms.every(arm=>arm.missing&&arm.execution_mode==='not_executed'));
 });
 
+test('aggregate rejects inference counts or model claims that lack the arm contract',()=>{
+ const missingCount=allArms();missingCount[0]={...missingCount[0],model_inference:true,model:'qwen2.5:0.5b'};
+ assert.throws(()=>aggregateResults(missingCount),/inference_evidence_invalid/);
+ const inflated=allArms();inflated[0]={...inflated[0],model_inference:false,real_inference_count:2,model:'qwen2.5:0.5b'};
+ assert.throws(()=>aggregateResults(inflated),/inference_evidence_mismatch/);
+ const wrongModel=allArms();wrongModel[0]={...wrongModel[0],model_inference:true,real_inference_count:2,model:'other-model'};
+ assert.throws(()=>aggregateResults(wrongModel),/inference_evidence_mismatch/);
+ const wrongCount=allArms();wrongCount[0]={...wrongCount[0],model_inference:true,real_inference_count:1,model:'qwen2.5:0.5b'};
+ assert.throws(()=>aggregateResults(wrongCount),/inference_evidence_mismatch/);
+});
+
 test('aggregate measures more than four real inference calls across six arms',()=>{
  const rows=allArms();
  for(let index=0;index<rows.length;index+=1){
