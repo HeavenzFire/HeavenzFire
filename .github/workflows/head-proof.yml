@@ -9,7 +9,9 @@ on:
       - 'tools/swarm/**'
       - 'UnifiedField/LocalOrchestrator/**'
       - 'schemas/**'
-      - 'tests/head-proof.test.cjs'\n      - 'tests/supplied-inference.test.cjs'\n      - 'artifacts/supplied-inference/supplied-results.json'
+      - 'tests/head-proof.test.cjs'
+      - 'tests/supplied-inference.test.cjs'
+      - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/head-proof.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
@@ -75,7 +77,8 @@ jobs:
             ${{ runner.temp }}/head-proof-launch/worker-receipts.jsonl
             ${{ runner.temp }}/head-proof-launch/metrics.json
             ${{ runner.temp }}/head-proof-launch/receipt-verification.json
-            ${{ runner.temp }}/head-proof/inference-receipt.json\n            artifacts/supplied-inference/supplied-results.json
+            ${{ runner.temp }}/head-proof/inference-receipt.json
+            artifacts/supplied-inference/supplied-results.json
             ${{ runner.temp }}/head-proof/head-proof-envelope.json
           if-no-files-found: warn
           retention-days: 14
