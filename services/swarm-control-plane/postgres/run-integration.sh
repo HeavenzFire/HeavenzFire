@@ -11,12 +11,12 @@ trap cleanup EXIT INT TERM
 
 dc up -d --wait
 dc exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /migrations/001_receipts.sql
-$COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /migrations/002_swarm_control_plane_v2.sql
-$COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /dev/stdin < "$HERE/tests/rpc.integration.sql"
+dc exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /migrations/002_swarm_control_plane_v2.sql
+dc exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d swarm_test -f /dev/stdin < "$HERE/tests/rpc.integration.sql"
 
 claim_sql() {
   worker=$1
-  $COMPOSE exec -T db psql -X -A -t -q -v ON_ERROR_STOP=1 -U postgres -d swarm_test \
+  dc exec -T db psql -X -A -t -q -v ON_ERROR_STOP=1 -U postgres -d swarm_test \
     -c "set role service_role; select public.claim_swarm_task('$worker',5000);" 2>/dev/null
 }
 claim_sql it-race-a > "$TMP/a" &
@@ -35,5 +35,5 @@ if [ "$COUNT" -ne 1 ]; then
   exit 1
 fi
 printf 'PASS concurrent claim race: exactly one of two workers received the single queued task\n'
-$COMPOSE exec -T db psql -X -A -t -q -v ON_ERROR_STOP=1 -U postgres -d swarm_test \
+dc exec -T db psql -X -A -t -q -v ON_ERROR_STOP=1 -U postgres -d swarm_test \
   -c "select 'PASS final DB invariants workers='||(select count(*) from public.swarm_workers)||' tasks='||(select count(*) from public.swarm_tasks)||' receipt_links='||(select count(*) from public.swarm_receipt_links);"
