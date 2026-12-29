@@ -1,0 +1,32 @@
+name: Live Readiness Probe
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/readiness-probe.js'
+      - 'tools/swarm/probe.cjs'
+      - 'tools/swarm/probe.test.cjs'
+      - '.github/workflows/live-readiness-probe.yml'
+  push:
+    branches: [main, hardbake/local-orchestrator-dots]
+    paths:
+      - 'src/core/readiness-probe.js'
+      - 'tools/swarm/probe.cjs'
+      - 'tools/swarm/probe.test.cjs'
+      - '.github/workflows/live-readiness-probe.yml'
+
+jobs:
+  readiness-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/readiness-probe.js
+          node --check tools/swarm/probe.cjs
+          node --check tools/swarm/probe.test.cjs
+      - name: Readiness probe tests
+        run: node --test tools/swarm/probe.test.cjs
