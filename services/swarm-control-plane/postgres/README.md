@@ -9,7 +9,7 @@ Requirements: Docker Engine and Docker Compose v2.
 From this directory:
 
 ```sh
-./run-integration.sh
+sh ./run-integration.sh
 ```
 
 The runner starts a disposable Postgres container with a tmpfs data directory, creates local-only Supabase role names, applies migrations in strict order:
