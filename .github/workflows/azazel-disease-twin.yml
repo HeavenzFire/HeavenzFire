@@ -1,5 +1,9 @@
 name: Azazel disease digital-twin contract
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: ['agent/w4-8-azazel-research-engine-20261214']
