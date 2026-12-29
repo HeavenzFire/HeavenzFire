@@ -749,14 +749,15 @@ test('all-role execution emits per-worker simulated receipts without inflating a
 
 test('actual inference counts require a provider request ID and response hash', () => {
   const rows = [
-    { workerId: 'hf-role-architect', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-1', responseSha256: 'a'.repeat(64) },
-    { workerId: 'hf-role-planner', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: null, responseSha256: 'b'.repeat(64) },
-    { workerId: 'hf-role-researcher', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-3', responseSha256: 'invalid' },
+    { workerId: 'hf-role-architect', provider: 'ollama-local', model: 'qwen2.5:0.5b', routePath: '/v1/chat/completions', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-1', responseSha256: 'a'.repeat(64) },
+    { workerId: 'hf-role-planner', provider: 'ollama-local', model: 'qwen2.5:0.5b', routePath: '/v1/chat/completions', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: null, responseSha256: 'b'.repeat(64) },
+    { workerId: 'hf-role-researcher', provider: 'ollama-local', model: 'qwen2.5:0.5b', routePath: '/v1/chat/completions', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-3', responseSha256: 'invalid' },
+    { provider: 'ollama-local', model: 'qwen2.5:0.5b', routePath: '/v1/chat/completions', evidenceClass: 'actual-local-provider', status: 'success', providerRequestId: 'ollama-req-4', responseSha256: 'd'.repeat(64) },
     { workerId: 'hf-role-designer', evidenceClass: 'injected-simulation', status: 'success', providerRequestId: 'simulated', responseSha256: 'c'.repeat(64) }
   ];
   const counts = countVerifiedActualReceipts(rows);
   assert.equal(counts.actualSuccessful, 1);
-  assert.equal(counts.unverifiedSuccessful, 2);
+  assert.equal(counts.unverifiedSuccessful, 3);
   assert.deepEqual({ ...counts.byWorker }, {
     'hf-role-architect': 1,
     'hf-role-planner': 0,
