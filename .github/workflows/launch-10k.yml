@@ -8,6 +8,12 @@ name: Launch 10k Logical Dots
         required: false
         default: '10'
         type: string
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - tools/swarm/launch-10k.cjs
+      - .github/workflows/launch-10k.yml
 
 permissions:
   contents: read
