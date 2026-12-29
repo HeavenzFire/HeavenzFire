@@ -27,6 +27,28 @@ function readCompletedCount(walPath) {
   }, 0);
 }
 
+function killProcessTree(child, signal) {
+  if (!child || !Number.isInteger(child.pid)) return false;
+  if (process.platform !== 'win32') {
+    try { process.kill(-child.pid, signal); return true; } catch {}
+  }
+  try { return child.kill(signal); } catch { return false; }
+}
+
+function waitForClose(child, timeoutMs, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      killProcessTree(child, 'SIGKILL');
+      reject(new Error(label + '_timeout'));
+    }, timeoutMs);
+    child.once('error', error => { clearTimeout(timer); reject(error); });
+    child.once('close', (code, signal) => {
+      clearTimeout(timer);
+      resolve({ code, signal });
+    });
+  });
+}
+
 function launch(outDir, delayMs) {
   const env = {
     ...process.env,
@@ -50,7 +72,7 @@ function launch(outDir, delayMs) {
     '--service-id', SERVICE_ID,
     '--state-dir', STATE_ROOT,
     '--out', outDir
-  ], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  ], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
   const capture = { stdout: '', stderr: '' };
   for (const [stream, key] of [[child.stdout, 'stdout'], [child.stderr, 'stderr']]) {
     stream.setEncoding('utf8');
@@ -93,25 +115,16 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
   assert.ok(observedCompleted >= 128 && observedCompleted < 10000,
     'durable WAL showed in-flight progress before orchestrator kill; completed=' + observedCompleted);
 
-  const killed = first.kill('SIGKILL');
-  assert.equal(killed, true, 'SIGKILL sent to exact launch-10k orchestrator process');
-  const firstExit = await new Promise(resolve => {
-    if (first.exitCode !== null || first.signalCode !== null) return resolve({ code: first.exitCode, signal: first.signalCode });
-    first.once('exit', (code, signal) => resolve({ code, signal }));
-  });
+  const firstClosed = waitForClose(first, 15000, 'first_entrypoint_shutdown');
+  const killed = killProcessTree(first, 'SIGKILL');
+  assert.equal(killed, true, 'SIGKILL sent to the exact entrypoint process group');
+  const firstExit = await firstClosed;
   assert.equal(firstExit.signal, 'SIGKILL', 'orchestrator terminated by SIGKILL');
 
   // The exact production entrypoint is relaunched with the same service namespace
   // and durable WAL. The entrypoint itself reconstructs the 10,000-dot workload.
   const resumed = launch(resumedOut, 0);
-  const resumedExit = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      try { resumed.kill('SIGKILL'); } catch {}
-      reject(new Error('resumed_entrypoint_timeout'));
-    }, 180000);
-    resumed.once('error', error => { clearTimeout(timer); reject(error); });
-    resumed.once('exit', (code, signal) => { clearTimeout(timer); resolve({ code, signal }); });
-  });
+  const resumedExit = await waitForClose(resumed, 180000, 'resumed_entrypoint');
   assert.equal(resumedExit.code, 0, 'resumed exact entrypoint exited successfully; signal=' + resumedExit.signal + ':stderr=' + resumed.capture.stderr + ':stdout=' + resumed.capture.stdout);
 
   const receiptPath = path.join(resumedOut, 'receipt.json');
