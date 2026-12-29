@@ -1,0 +1,49 @@
+name: Inference mesh hosted verification
+'on':
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/test-inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
+      - 'tools/inference-mesh/**'
+      - '.github/workflows/inference-mesh-hosted.yml'
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/test-inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
+      - 'tools/inference-mesh/**'
+      - '.github/workflows/inference-mesh-hosted.yml'
+permissions:
+  contents: read
+jobs:
+  verify-inference-mesh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile and run isolated sandbox tests
+        run: |
+          node --check UnifiedField/LocalOrchestrator/inference-mesh.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+          node --test UnifiedField/LocalOrchestrator/test-inference-mesh.cjs
+      - name: Probe only cached loopback engines and write signed receipt
+        run: node tools/inference-mesh/hosted-probe.cjs
+        env:
+          HF_OLLAMA_URL: http://127.0.0.1:11434
+          HF_OPENAI_COMPAT_URL: http://127.0.0.1:18080
+      - name: Upload signed hosted receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inference-mesh-hosted-receipt
+          path: artifacts/inference-mesh-hosted-receipt.json
+          if-no-files-found: error
+          retention-days: 30
