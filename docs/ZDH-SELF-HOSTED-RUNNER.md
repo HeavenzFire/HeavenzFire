@@ -83,7 +83,16 @@ After the repository is private and GitHub shows runner ZDH as Idle with all sev
 3. Select Run workflow.
 4. In the job details, verify the assigned runner is ZDH.
 
-The workflow accepts only pushes or manual dispatches on fix/hive-orchestrator-ready, and only while the repository is private. It has no pull_request trigger, so fork PRs cannot start it.
+The workflow accepts only pushes or manual dispatches on fix/hive-orchestrator-ready, and only while the repository is private. It has no pull_request trigger, so fork PRs cannot start it. Because the repository remains public by default, the ZDH job is intentionally skipped until Zach explicitly changes repository visibility. No visibility change is made by this branch.
+
+## Sequential queue, RAM gate, and hosted/offline split
+
+- Register exactly one ZDH runner with the labels above. That single runner is the cross-workflow concurrency=1 lock: GitHub queues matching jobs and the runner agent requests the next job after the current job exits. Do not register a second runner with these labels, use a matrix, or set max-parallel above 1.
+- Both ZDH workflows check the private-repository gate before the job is eligible. Public-repository execution is deliberately disabled; the current public repository continues using GitHub-hosted workflows only. Do not bypass this guard.
+- The first job step measures total and free physical RAM before checkout, Node setup, model preflight, or inference. It requires an approximately 8GB-class host (6-10GB measured total) and at least 2048MB free. It never terminates Chrome or any process. If the gate fails, the job exits quickly and the runner can claim the next queued job.
+- `Unified Field Local Orchestrator` remains the online/hosted regression lane on `ubuntu-latest`; it can run while a private-repository ZDH lane runs on ZDH. On the current public repository, only the hosted lane is eligible.
+- GitHub's scheduler/runner poll interval is outside this workflow's control. The one-runner queue provides automatic next-job pickup, but cannot promise zero seconds of scheduler idle time.
+- The ZDH lane runs the sixteen-role DAG sequentially (`--max-parallel=1`), uses the small local `qwen2.5:0.5b` model only, and never downloads models or invokes paid APIs.
 
 ## Evidence and acceptance rules
 
