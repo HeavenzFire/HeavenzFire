@@ -1,0 +1,126 @@
+name: ZDH Local Inference (8GB)
+on:
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: 'Goal for the sixteen explicit local role brains'
+        required: false
+        type: string
+  push:
+    branches: [fix/hive-orchestrator-ready]
+    paths:
+      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - '.github/workflows/zdh-local-inference.yml'
+permissions:
+  contents: read
+concurrency:
+  group: zdh-8gb-run-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  infer:
+    # Public repository: dispatch from the trusted branch only.
+    # Private repository: trusted branch pushes are also permitted.
+    # No pull_request trigger exists, so no fork or PR code reaches ZDH.
+    if: ${{ github.ref == 'refs/heads/fix/hive-orchestrator-ready' && (github.event_name == 'workflow_dispatch' || (github.event.repository.private == true && github.event_name == 'push')) }}
+    runs-on: [self-hosted, Windows, X64, zdh-8gb, heavenzfire-inference]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: ZDH RAM gate (8GB-class machine)
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
+          $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
+          "ZDH_TOTAL_RAM_MB=$totalMb"
+          "ZDH_FREE_RAM_MB=$freeMb"
+          "ZDH_MIN_FREE_RAM_MB=2048"
+          if ($freeMb -lt 2048) {
+            throw "ZDH_RAM_GATE_BLOCKED: free RAM $($freeMb)MB is below 2048MB. Zach must relieve Chrome/memory pressure; runner released immediately. No processes will be killed."
+          }
+      - name: Verify local runtime and low-memory model
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --version
+          $tags = Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 10
+          $models = @($tags.models | ForEach-Object { $_.name })
+          if ($models -notcontains 'qwen2.5:0.5b') { throw 'ZDH_REQUIRED_MODEL_MISSING: qwen2.5:0.5b' }
+          Invoke-RestMethod 'http://127.0.0.1:11434/v1/models' -TimeoutSec 10 | Out-Null
+          'ZDH_OLLAMA_PREFLIGHT_OK'
+      - name: Verify exact commit and orchestrator syntax
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'checked_out_sha_mismatch' }
+          node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
+          node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - name: Run sixteen role brains sequentially
+        shell: pwsh
+        env:
+          HF_UNIFIED_FIELD_GOAL: ${{ github.event.inputs.goal || format('PR #436 branch inference proof at {0}', github.sha) }}
+        run: |
+          $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "$env:HF_UNIFIED_FIELD_GOAL" "--run-id=$runId" --execution-mode=deterministic --max-parallel=1 --max-tokens=128 --timeout-ms=60000
+          if ($LASTEXITCODE -ne 0) { throw "sixteen_role_inference_failed_exit_$LASTEXITCODE" }
+      - name: Export redacted inference receipts
+        if: always()
+        shell: pwsh
+        run: |
+          $source = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
+          if (Test-Path $source) {
+            $r = Get-Content -Raw $source | ConvertFrom-Json
+            $safe = [ordered]@{
+              schema = 'heavenzfire.zdh-inference-evidence.v1'
+              runId = $r.runId
+              startedAt = $r.startedAt
+              finishedAt = $r.finishedAt
+              roleCount = $r.roleCount
+              counts = $r.counts
+              inferenceCounts = $r.inferenceCounts
+              qualityGate = $r.qualityGate
+              inferenceReceipts = @($r.inferenceReceipts | ForEach-Object {
+                [ordered]@{
+                  receiptId = $_.receiptId
+                  runId = $_.runId
+                  workerId = $_.workerId
+                  roleId = $_.roleId
+                  provider = $_.provider
+                  model = $_.model
+                  routePath = $_.routePath
+                  startedAt = $_.startedAt
+                  completedAt = $_.completedAt
+                  durationMs = $_.durationMs
+                  evidenceClass = $_.evidenceClass
+                  status = $_.status
+                  providerModel = $_.providerModel
+                  outputBytes = $_.outputBytes
+                  responseSha256 = $_.responseSha256
+                }
+              })
+            }
+            New-Item -ItemType Directory -Force -Path 'zdh-evidence' | Out-Null
+            $safe | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 'zdh-evidence/inference-receipts.json'
+            @(
+              '# ZDH inference evidence'
+              ''
+              "- Run: $($r.runId)"
+              "- Status: $($r.status)"
+              "- Roles: $($r.roleCount)"
+              "- Actual provider receipts: $($r.inferenceCounts.actualSuccessful)"
+              "- Quality gate: $($r.qualityGate.passed)"
+            ) | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Upload redacted inference receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zdh-inference-receipts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: zdh-evidence/inference-receipts.json
+          if-no-files-found: warn
+          retention-days: 14
