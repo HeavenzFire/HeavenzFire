@@ -106,3 +106,45 @@ test('requires an independent trusted rollback floor and exact branch/commit con
     publicKey: keys.publicKey, manifest, now
   }), /trust_context_required/);
 });
+
+test('rejects each missing trust-context field independently', () => {
+  const anchor = signed();
+  const trusted = {
+    publicKey: keys.publicKey, manifest, now,
+    expectedRepository: base.repository, expectedBranch: base.branch,
+    expectedCommitSha: base.commitSha, minimumSequence: 42,
+    expectedPreviousAnchorHash: null
+  };
+  for (const field of Object.keys(trusted)) {
+    const incomplete = { ...trusted };
+    delete incomplete[field];
+    assert.throws(
+      () => verifySignedEvidenceAnchor(anchor, incomplete),
+      /trust_context_required/,
+      field
+    );
+  }
+});
+
+test('rejects invalid rollback floors, commit context, and predecessor hashes', () => {
+  const anchor = signed();
+  for (const minimumSequence of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN]) {
+    assert.throws(
+      () => verify(anchor, { minimumSequence }),
+      /trust_context_required/,
+      String(minimumSequence)
+    );
+  }
+  assert.throws(() => verify(anchor, { expectedCommitSha: 'not-a-commit' }), /expected_commit_invalid/);
+  assert.throws(() => verify(anchor, { expectedPreviousAnchorHash: 'not-a-hash' }), /expected_predecessor_invalid/);
+});
+
+test('accepts an explicit genesis predecessor and rejects an omitted predecessor floor', () => {
+  const genesis = signed({ previousAnchorHash: null });
+  assert.equal(verify(genesis, { expectedPreviousAnchorHash: null }).ok, true);
+  assert.throws(() => verifySignedEvidenceAnchor(genesis, {
+    publicKey: keys.publicKey, manifest, now,
+    expectedRepository: base.repository, expectedBranch: base.branch,
+    expectedCommitSha: base.commitSha, minimumSequence: 42
+  }), /trust_context_required/);
+});
