@@ -6,16 +6,41 @@ const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 
 function sha256(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
+function canonical(value) {
+  if (Array.isArray(value)) return '['+value.map(canonical).join(',')+']';
+  if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}';
+  return JSON.stringify(value);
+}
 function verifySignedDocument(document) {
   if (!document || !document.signing || document.signing.algorithm !== 'Ed25519') return false;
   const {signing,...body} = document;
   try { return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); }
   catch { return false; }
 }
-function canonical(value) {
-  if (Array.isArray(value)) return '['+value.map(canonical).join(',')+']';
-  if (value && typeof value === 'object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}';
-  return JSON.stringify(value);
+function verifyLaunchArtifacts(receiptPath) {
+  const dir = path.dirname(receiptPath);
+  const payload = fs.readFileSync(receiptPath);
+  const signature = fs.readFileSync(path.join(dir,'receipt.sig'),'utf8').trim();
+  const publicKey = fs.readFileSync(path.join(dir,'receipt-public-key.pem'),'utf8');
+  let summarySignatureVerified = false;
+  try { summarySignatureVerified = crypto.verify(null,payload,publicKey,Buffer.from(signature,'base64')); } catch {}
+  const lines = fs.readFileSync(path.join(dir,'worker-receipts.jsonl'),'utf8').split(/\r?\n/).filter(Boolean);
+  let verifiedWorkerReceiptCount = 0;
+  for (const line of lines) {
+    try {
+      const receipt = JSON.parse(line);
+      const {signature:workerSignature,publicKey:workerKey,...body} = receipt;
+      if (typeof workerSignature !== 'string' || typeof workerKey !== 'string') continue;
+      const key = crypto.createPublicKey({key:Buffer.from(workerKey,'base64'),type:'spki',format:'der'});
+      if (crypto.verify(null,Buffer.from(JSON.stringify(body)),key,Buffer.from(workerSignature,'base64'))) verifiedWorkerReceiptCount++;
+    } catch {}
+  }
+  return {
+    summarySignatureVerified,
+    workerReceiptsVerified: lines.length === 10000 && verifiedWorkerReceiptCount === 10000,
+    workerReceiptCount:lines.length,
+    verifiedWorkerReceiptCount
+  };
 }
 function evaluate({headSha,gitHead,launch,inference}) {
   const commitBinding = /^[0-9a-f]{40}$/.test(headSha || '') && headSha === gitHead;
@@ -26,8 +51,9 @@ function evaluate({headSha,gitHead,launch,inference}) {
     launchMetrics.completed === 10000 && launchMetrics.uniqueReceipts === 10000 &&
     launchMetrics.verifiedReceipts === 10000 && launchMetrics.exactlyOnce === true &&
     launchMetrics.distinctPids >= 256 && launchMetrics.peakLiveWorkers >= 256 &&
-    launchSignature.summarySignatureVerified === true && launchSignature.workerReceiptsVerified === true;
-  const killRestart = launchMetrics.killCount === 128 && launchMetrics.recoveries >= 128 &&
+    launchSignature.summarySignatureVerified === true && launchSignature.workerReceiptsVerified === true &&
+    launchSignature.workerReceiptCount === 10000 && launchSignature.verifiedWorkerReceiptCount === 10000;
+  const killRestart = launchMetrics.killCount === 128 && launchMetrics.recoveries === 128 &&
     launchMetrics.errors === 0 && launchMetrics.staleResultMessages === 0;
   const inferencePass = !!inference && inference.schema === 'heavenzfire.inference-receipt.v1' &&
     inference.counts && inference.counts.actualInference === 0 && inference.counts.modelPulls === 0 &&
@@ -54,14 +80,14 @@ function main() {
   const launchPath = path.join(process.env.HF_LAUNCH_PROOF_DIR || path.join(root,'artifacts','launch-10k'),'receipt.json');
   const inferencePath = path.join(out,'inference-receipt.json');
   const launch = JSON.parse(fs.readFileSync(launchPath,'utf8'));
-  launch.verification = JSON.parse(fs.readFileSync(path.join(path.dirname(launchPath),'receipt-verification.json'),'utf8'));
+  launch.verification = verifyLaunchArtifacts(launchPath);
   const inference = JSON.parse(fs.readFileSync(inferencePath,'utf8'));
   const evaluated = evaluate({headSha,gitHead,launch,inference});
   const unsigned = {
     schema:'heavenzfire.head-proof-envelope.v1',commitSha:gitHead,generatedAt:new Date().toISOString(),
     readiness:evaluated.readiness,gates:evaluated.gates,
     evidence:{
-      launch:{receiptSha256:sha256(fs.readFileSync(launchPath)),metrics:launch.metrics},
+      launch:{receiptSha256:sha256(fs.readFileSync(launchPath)),metrics:launch.metrics,verification:launch.verification},
       inference:{receiptSha256:sha256(fs.readFileSync(inferencePath)),actualInference:inference.counts.actualInference,modelAvailable:inference.modelAvailable,failClosed:inference.failClosed},
       requestedHeadSha:headSha
     }
@@ -75,4 +101,4 @@ function main() {
   if (envelope.readiness !== 'PASS') process.exitCode=2;
 }
 if (require.main === module) { try { main(); } catch(error) { process.stderr.write(String(error && error.message || error)+'\n'); process.exitCode=1; } }
-module.exports = {evaluate,signEnvelope,verifySignedDocument,canonical};
+module.exports = {evaluate,signEnvelope,verifySignedDocument,verifyLaunchArtifacts,canonical};

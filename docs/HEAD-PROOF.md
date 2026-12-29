@@ -7,13 +7,15 @@ forked-Dot runtime and local InferenceMesh probe.
 
 - Launch: 256 observed forked workers process 10,000 unique Dots; all 10,000
   terminal receipts verify and exactly-once completion is true.
-- Kill/restart: the worker pool reports exactly 128 injected worker kills,
-  at least 128 recoveries, zero errors, and zero stale result messages.
+- Kill/restart: the worker pool reports exactly 128 injected worker kills and
+  exactly 128 recoveries, zero errors, and zero stale result messages.
+- Launch signatures: the aggregator independently verifies the detached
+  Ed25519 summary signature and all 10,000 per-worker receipt signatures.
 - Inference: a probe-only InferenceMesh health check calls loopback health
   endpoints, never invokes `infer()`, never pulls a model, and records exactly
   zero inference. Absence of a cached model is a valid fail-closed outcome.
 - Commit binding: the workflow-provided SHA must equal `git rev-parse HEAD`.
-- Signature: the envelope and inference receipt are Ed25519-signed and verified.
+- Envelope: the final HeadProofEnvelope is Ed25519-signed and verified.
 
 Readiness is PASS only when every gate is true. Any missing artifact, mismatch,
 signature failure, or unmet metric produces HOLD/nonzero workflow status.
