@@ -230,11 +230,26 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           rejectResponseFraming('PINNED_HTTPS_RESPONSE_FRAMING_INVALID');
           return;
         }
+        const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 205 && response.statusCode !== 304;
         // RFC 9110 §15.3.6: a 205 may declare only a canonical zero length.
         if (response.statusCode === 205 && contentLength !== undefined &&
             (!/^(0|[1-9][0-9]*)$/.test(String(contentLength)) || Number(contentLength) !== 0)) {
           rejectResponseFraming('PINNED_HTTPS_RESPONSE_LENGTH_INVALID');
           return;
+        }
+        // Validate Content-Length at the header boundary. Reject comma-joined,
+        // non-canonical, unsafe-integer, and over-limit body lengths before
+        // attaching consumers or accepting any response bytes.
+        if (contentLength !== undefined) {
+          const declaredLength = String(contentLength);
+          if (!/^(0|[1-9][0-9]*)$/.test(declaredLength) || !Number.isSafeInteger(Number(declaredLength))) {
+            rejectResponseFraming('PINNED_HTTPS_RESPONSE_LENGTH_INVALID');
+            return;
+          }
+          if (bodyExpected && Number(declaredLength) > maxResponseBytes) {
+            rejectResponseFraming('PINNED_HTTPS_RESPONSE_TOO_LARGE');
+            return;
+          }
         }
         // Reject redirects at the header boundary; never consume an untrusted redirect body.
         if (response.statusCode >= 300 && response.statusCode < 400 && response.statusCode !== 304) {
@@ -245,7 +260,6 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
         }
         const chunks = [];
         let received = 0;
-        const bodyExpected = method !== 'HEAD' && response.statusCode !== 204 && response.statusCode !== 205 && response.statusCode !== 304;
         response.on('data', chunk => {
           if (settled) return;
           const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
