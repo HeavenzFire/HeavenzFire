@@ -31,6 +31,9 @@ test('LocalOrchestrator launch-10k entrypoint runs 256 forked workers and exactl
   assert.equal(report.peakActiveWorkers, 256);
   assert.equal(report.killCount, 64);
   assert.equal(report.recoveries, 64);
+  assert.ok(report.heartbeatCount > 0);
+  assert.equal(report.leaseTimeoutKills, 0);
+  assert.equal(report.staleResultMessages, 0);
   assert.equal(report.errors, 0);
   assert.ok(report.distinctPids >= 320);
   assert.ok(report.latencyMs.p50 > 0);
