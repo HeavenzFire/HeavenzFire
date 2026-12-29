@@ -3,6 +3,8 @@ name: Post-merge canary rollback guard
 on:
   push:
     branches: [hardbake/local-orchestrator-dots]
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
   workflow_dispatch:
 
 permissions:
@@ -18,8 +20,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
       - name: Setup Node 22
-        uses: actions/setup-node@1e60f620b9541d942f3c3e1e3f5a6c9e0f4f2f1a
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
       - name: Syntax and deterministic canary tests
@@ -27,7 +31,7 @@ jobs:
           node --check UnifiedField/LocalOrchestrator/post-merge-canary/canary.cjs
           node --test UnifiedField/LocalOrchestrator/post-merge-canary/canary.test.cjs
       - name: Whitespace validation
-        run: git diff --check "${{ github.event.before }}" "${{ github.sha }}"
+        run: git diff --check HEAD^ HEAD
       - name: Secret-pattern scan
         shell: bash
         run: |
