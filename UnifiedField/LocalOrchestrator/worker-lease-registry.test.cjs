@@ -131,8 +131,7 @@ test('worker process crash expires its lease, fences stale completion, and rejec
       "const r=createWorkerLeaseRegistry({eventLogPath:process.argv[2],leaseMs:5000,workerStaleMs:15000,now:()=>1000000});",
       "const c=r.claimTask({workerId:'crashed-worker'});",
       "if(!c.task) process.exit(2);",
-      "process.stdout.write(JSON.stringify({taskId:c.task.taskId,fenceGeneration:c.task.fenceGeneration,leaseToken:c.leaseToken}));",
-      "process.exit(0);"
+      "process.stdout.write(JSON.stringify({taskId:c.task.taskId,fenceGeneration:c.task.fenceGeneration,leaseToken:c.leaseToken}),()=>process.exit(0));"
     ].join('');
     const crashedClaim = await new Promise((resolve, reject) => {
       const child = require('node:child_process').spawn(process.execPath, [
