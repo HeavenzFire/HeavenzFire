@@ -189,14 +189,34 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare w public.swarm_workers%rowtype; t public.swarm_tasks%rowtype; l public.swarm_leases%rowtype; e public.swarm_inference_counters%rowtype;
 begin
   select * into w from public.swarm_workers where worker_id=p_event->>'worker_id';
+  if not found or w.worker_kind<>'dots' or w.brain is distinct from p_event->>'brain' then raise exception 'INFERENCE_BRAIN_REJECTED' using errcode='42501'; end if;
   select * into t from public.swarm_tasks where task_id=(p_event->>'task_id')::uuid for update;
+  if not found or t.status<>'leased' or t.assigned_worker_id<>w.worker_id then raise exception 'INFERENCE_TASK_REJECTED' using errcode='42501'; end if;
   select * into l from public.swarm_leases where task_id=t.task_id and worker_id=w.worker_id and released_at is null for update;
-  if w.worker_kind<>'dots' or w.brain<>p_event->>'brain' or l.fencing_token<>(p_event->>'fencing_token')::bigint or l.lease_until<=now() then raise exception 'INFERENCE_FENCE_REJECTED' using errcode='42501'; end if;
+  if not found or l.fencing_token<>(p_event->>'fencing_token')::bigint or l.lease_until<=now() then raise exception 'INFERENCE_FENCE_REJECTED' using errcode='42501'; end if;
   insert into public.swarm_inference_counters(event_id,worker_id,task_id,fencing_token,brain,provider,model,input_tokens,output_tokens,output_sha256)
   values(p_event->>'event_id',w.worker_id,t.task_id,l.fencing_token,w.brain,p_event->>'provider',p_event->>'model',
     (p_event->>'input_tokens')::bigint,(p_event->>'output_tokens')::bigint,p_event->>'output_sha256') returning * into e;
   return jsonb_build_object('event_id',e.event_id,'calls',1,'brain',e.brain,'model',e.model,'provider',e.provider);
 end $$;
+
+create or replace function public.complete_swarm_task(p_task_id uuid,p_worker_id text,p_fencing_token bigint,p_receipt_hash text default null)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare t public.swarm_tasks%rowtype; l public.swarm_leases%rowtype; w public.swarm_workers%rowtype;
+begin
+  select * into t from public.swarm_tasks where task_id=p_task_id for update;
+  select * into l from public.swarm_leases where task_id=p_task_id and worker_id=p_worker_id and released_at is null for update;
+  select * into w from public.swarm_workers where worker_id=p_worker_id for update;
+  if not found or t.status<>'leased' or t.assigned_worker_id<>p_worker_id or l.fencing_token<>p_fencing_token or l.lease_until<=now() then raise exception 'TASK_FENCE_REJECTED' using errcode='42501'; end if;
+  if w.worker_kind='dots' and not exists(select 1 from public.swarm_inference_counters where task_id=p_task_id and worker_id=p_worker_id and fencing_token=p_fencing_token) then raise exception 'NAMED_INFERENCE_REQUIRED' using errcode='42501'; end if;
+  update public.swarm_tasks set status='completed',completed_at=now() where task_id=p_task_id;
+  update public.swarm_leases set released_at=now() where task_id=p_task_id and fencing_token=p_fencing_token;
+  update public.swarm_workers set status='idle' where worker_id=p_worker_id and status not in ('blocked','disabled');
+  if p_receipt_hash is not null then
+    insert into public.swarm_receipt_links(receipt_hash,task_id,worker_id,fencing_token) values(p_receipt_hash,p_task_id,p_worker_id,p_fencing_token) on conflict(receipt_hash) do nothing;
+  end if;
+  return jsonb_build_object('task_id',p_task_id,'status','completed','fencing_token',p_fencing_token,'receipt_hash',p_receipt_hash);
+end $;
 
 create or replace function public.link_swarm_receipt(p_link jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
@@ -211,7 +231,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['register_swarm_worker(jsonb)','heartbeat_swarm_worker(text,timestamptz,jsonb)','create_swarm_task(jsonb)','claim_swarm_task(text,integer)','reclaim_stale_swarm(integer)','record_swarm_inference(jsonb)','link_swarm_receipt(jsonb)'] loop
+  foreach f in array array['register_swarm_worker(jsonb)','heartbeat_swarm_worker(text,timestamptz,jsonb)','create_swarm_task(jsonb)','claim_swarm_task(text,integer)','reclaim_stale_swarm(integer)','record_swarm_inference(jsonb)','complete_swarm_task(uuid,text,bigint,text)','link_swarm_receipt(jsonb)'] loop
     execute 'revoke all on function public.'||f||' from public,anon,authenticated';
     execute 'grant execute on function public.'||f||' to service_role';
   end loop;
