@@ -84,3 +84,38 @@ and nonce consumption is not yet atomically coupled to task-intent persistence.
 Acceptance remains blocked on cross-process and Windows/NTFS crash/recovery tests,
 independent restore/rollback drills, key lifecycle governance, service-level integration,
 and independent review. Do not treat local-thread contention tests as multi-host proof.
+
+
+## Signed-anchor verifier integration
+
+The file UnifiedField/FieldCore/signed-evidence-anchor-authority.cjs now provides
+verifySignedEvidenceAnchorWithAuthority. It reads the trusted head from the
+checkpoint authority, supplies that head's hash as the only acceptable signed
+predecessor, performs the existing Ed25519, manifest, ledger, repository, branch,
+commit and timestamp checks, and only then attempts a compare-and-swap authority
+advance. The authority sequence is a separate checkpoint counter; it is not
+conflated with the evidence ledger's event sequence. A concurrent verifier that
+read the same predecessor loses the compare-and-swap and fails closed.
+
+createSQLiteCheckpointAuthority connects the Node verifier to
+pediatric-oncology-fund/checkpoint_authority_cli.py. The bridge accepts only
+current and advance, uses an argument array with shell=false, communicates over JSON
+stdin/stdout, requires an absolute database path, bounds execution time, and does
+not echo request contents or exception details. The authority database must be
+provisioned outside the repository and outside the evidence-ledger backup/restore
+domain. The CLI bridge is a same-host local adapter, not a network service or
+multi-host consensus protocol.
+
+The exact integration tests cover first-anchor genesis, replay rejection after
+advancement, no advancement on invalid signature, chained second anchor, and a
+real Node-to-Python-to-SQLite persistence round trip. The workflow now runs those
+tests with Node 22 and Python 3.12.
+
+Important limitations remain: the SQLite authority is only as trustworthy as its
+host, filesystem, OS permissions, and independent backup/restore controls; WAL
+requires all database users to be on the same host. It cannot resist an administrator
+who can rewrite or restore the authority database. Key enrollment/rotation/revocation,
+cross-process and Windows/NTFS crash tests, authority restore drills, and distributed
+multi-host replay remain outstanding. The Node/Python bridge uses synchronous child
+process execution and should be benchmarked and supervised before high-throughput
+production use. No production readiness claim is made from unit tests alone.
