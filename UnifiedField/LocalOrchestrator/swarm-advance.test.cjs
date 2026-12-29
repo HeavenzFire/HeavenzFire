@@ -16,3 +16,29 @@ test('breaker permits one half-open probe and resets on success',()=>{let now=10
 test('failover advances only on retryable failures',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'local'},{id:'approved-online'}],invoke:async route=>{calls.push(route.id);if(route.id==='local')throw Object.assign(new Error('offline_timeout'),{retryable:true});return {ok:true,value:'accepted'};}});assert.deepEqual(calls,['local','approved-online']);assert.equal(r.ok,true);assert.equal(r.route,'approved-online');assert.equal(r.attempts.length,1);});
 test('policy denial stops without dispatching a second route',async()=>{const calls=[];const r=await executeWithFailover({routes:[{id:'first'},{id:'second'}],invoke:async route=>{calls.push(route.id);throw new Error('policy_denied');}});assert.deepEqual(calls,['first']);assert.equal(r.code,'ALL_ROUTES_FAILED');});
 test('failed half-open probe restarts cooldown before another probe',()=>{let now=100;const b=createCircuitBreaker({failureThreshold:1,cooldownMs:10,now:()=>now});b.recordFailure();now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true});b.recordFailure();assert.equal(b.snapshot().state,'OPEN');assert.equal(b.snapshot().openedAt,111);assert.equal(b.acquire().allowed,false);now+=11;assert.deepEqual(b.acquire(),{allowed:true,probe:true});});
+
+test('offline providers are restricted to loopback and reject URL credentials or routing suffixes', () => {
+  const unsafe = [
+    { ...providers[1], id: 'public-http', endpoint: 'http://192.0.2.10:11434' },
+    { ...providers[1], id: 'credential-url', endpoint: 'http://user:pass@127.0.0.1:11434' },
+    { ...providers[1], id: 'query-url', endpoint: 'http://127.0.0.1:11434?token=secret' },
+    { ...providers[1], id: 'fragment-url', endpoint: 'http://127.0.0.1:11434#route' }
+  ];
+  const result = negotiateRoute({ task: { sensitivity: 'private' }, providers: unsafe });
+  assert.equal(result.code, 'NO_ELIGIBLE_ROUTE');
+  assert.deepEqual(result.candidates, []);
+});
+
+test('online providers require HTTPS plus explicit approval and public-data clearance', () => {
+  const remoteHttp = { ...providers[0], endpoint: 'http://inference.example/v1' };
+  const remoteWithCredentials = { ...providers[0], endpoint: 'https://user:pass@inference.example/v1' };
+  const policy = { allowOnline: true, humanApproved: true };
+  const publicTask = { sensitivity: 'public', externalDataAllowed: true };
+  assert.equal(negotiateRoute({ task: publicTask, providers: [remoteHttp], policy }).code, 'NO_ELIGIBLE_ROUTE');
+  assert.equal(negotiateRoute({ task: publicTask, providers: [remoteWithCredentials], policy }).code, 'NO_ELIGIBLE_ROUTE');
+  assert.equal(negotiateRoute({ task: publicTask, providers: [providers[0]], policy: { allowOnline: true } }).code, 'NO_ELIGIBLE_ROUTE');
+  assert.equal(negotiateRoute({ task: { sensitivity: 'private', externalDataAllowed: true }, providers: [providers[0]], policy }).code, 'NO_ELIGIBLE_ROUTE');
+  const approved = negotiateRoute({ task: publicTask, providers: [providers[0]], policy });
+  assert.equal(approved.ok, true);
+  assert.equal(approved.selected, 'remote-fast');
+});
