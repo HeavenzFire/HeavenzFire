@@ -20,7 +20,8 @@ test('requires heartbeat before claim and expires stale leases back to queue',()
  swarm.createTask({taskId:'task-1',idempotencyKey:'idem-1',targetKind:'dots',payloadSha256:hash('payload'),requiredCapabilities:['read']});
  assert.throws(()=>swarm.claimTask({workerId:'dot-a',taskId:'task-1'}),{code:'worker_not_live'});
  swarm.heartbeat({workerId:'dot-a'});swarm.claimTask({workerId:'dot-a',taskId:'task-1'});
- advance(91000);assert.equal(swarm.expireStale().expiredTasks,1);assert.equal(swarm.snapshot().taskCounts.queued,1);
+ swarm.beginInference({slotId:'slot-stale',workerId:'dot-a',taskId:'task-1'});
+ advance(91000);assert.equal(swarm.expireStale().expiredTasks,1);assert.equal(swarm.snapshot().taskCounts.queued,1);assert.equal(swarm.snapshot().activeInference,0);
 });
 test('counts only completed inference attributed to registered brain and lease',()=>{
  const {swarm}=fixture();swarm.register({workerId:'dot-a',kind:'dots',role:'analyst',backend:'ollama',brain:'qwen2.5:0.5b'});
@@ -45,6 +46,14 @@ test('enforces concurrency-one inference admission before model work starts',()=
  const event=swarm.recordInference({eventId:'e-a',slotId:'slot-a',workerId:'a',taskId:'t-a',brain:'brain-a',model:'qwen2.5:0.5b',provider:'ollama',status:'completed',inputTokens:1,outputTokens:1,outputSha256:hash('a')});
  assert.equal(event.calls,1);assert.equal(swarm.snapshot().activeInference,0);
  swarm.beginInference({slotId:'slot-b',workerId:'b',taskId:'t-b'});
+});
+test('aborts failed inference without incrementing completed-call counters',()=>{
+ const {swarm}=fixture();swarm.register({workerId:'dot-a',kind:'dots',role:'analyst',backend:'ollama',brain:'brain-a'});
+ swarm.heartbeat({workerId:'dot-a'});swarm.createTask({taskId:'t',idempotencyKey:'k',targetKind:'dots',payloadSha256:hash('p')});swarm.claimTask({workerId:'dot-a',taskId:'t'});
+ swarm.beginInference({slotId:'slot-abort',workerId:'dot-a',taskId:'t'});
+ assert.equal(swarm.snapshot().activeInference,1);
+ swarm.abortInference({slotId:'slot-abort',workerId:'dot-a',taskId:'t'});
+ assert.equal(swarm.snapshot().activeInference,0);assert.equal(swarm.snapshot().inferenceCalls,0);
 });
 test('service workers complete service work but never count inference',()=>{
  const {swarm}=fixture();swarm.register({workerId:'edge-1',kind:'service',role:'edge-router',capabilities:['route']});
