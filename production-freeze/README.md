@@ -28,3 +28,7 @@ The cutover code is adapter-driven and synthetic-test scoped. It does not perfor
 ## Exact-checkout signed green receipt
 
 The production-freeze workflow now runs the repository's Ed25519 receipt generator after the freeze/regression/secret-scan steps, independently verifies the signature, test-group totals, tamper rejection, wrong-key rejection, and signed commit/tree, then compares the receipt commit and tree to the workflow's exact checked-out HEAD. It uploads `exact-checkout-signed-green-receipt` only after all checks pass. A queued, cancelled, failed, or artifact-less run is not a receipt. The artifact proves only the exact checkout recorded in its signed payload; it does not by itself authorize production cutover.
+
+## Swarm advance allowlist amendment
+
+The `swarm-advance` amendment adds the offline-first parity/routing module, its deterministic test suite, operator notes, and the Local Orchestrator CI workflow invocation. The freeze guard continues to reject all other unlisted paths. The amendment is recorded in `manifest.json`; its hosted freeze, full regression, secret-scan, and receipt gates remain pending until the exact-head workflow completes.
