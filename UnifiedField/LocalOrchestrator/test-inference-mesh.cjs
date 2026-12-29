@@ -77,9 +77,12 @@ test('quota exhaustion skips an engine and ledger tampering is detected', async 
   assert.equal(mesh.verifyLedger(), true);
   const altered = mesh.snapshot().signedLedger;
   altered[0].event.type = 'tampered';
-  assert.equal(mesh.verifyLedger(), true);
   const { verifySignedLedger } = require('./inference-mesh.cjs');
   assert.equal(verifySignedLedger(altered), false);
+  const badSignature = mesh.snapshot().signedLedger;
+  badSignature[0].signature = Buffer.alloc(64).toString('base64');
+  assert.equal(verifySignedLedger(badSignature), false);
+  assert.equal(mesh.verifyLedger(), true);
 });
 
 test('remote endpoints are rejected before any fetch', () => {
