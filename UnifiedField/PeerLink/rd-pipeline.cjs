@@ -110,18 +110,21 @@ const NINE_SEATS = [
 ];
 async function nineMindsGate(transport, task, opts = {}) {
   const taskHash = sha(canonicalPrompt(task));
-  const seats = await Promise.all(NINE_SEATS.map(async seat => {
+  // Sequential by design: one live inference at a time on constrained hosts.
+  // Keep every seat's independent role, vote, and evidence hash.
+  const seats = [];
+  for (const seat of NINE_SEATS) {
     try {
       const v = await askBrain(transport,
         `[seat ${seat.id} role ${seat.role} task_hash ${taskHash.slice(0, 16)}] ` + task);
-      return { seat: seat.id, role: seat.role, family: seat.family,
+      seats.push({ seat: seat.id, role: seat.role, family: seat.family,
         vote: v.vote, inferences: v.inferences, reason: v.reason || null,
-        evidence_hash: sha(v.claim + '|' + v.evidence) };
+        evidence_hash: sha(v.claim + '|' + v.evidence) });
     } catch (e) {
-      return { seat: seat.id, role: seat.role, family: seat.family, vote: 0,
-        inferences: 0, reason: String(e.message || e).slice(0, 160), evidence_hash: sha('') };
+      seats.push({ seat: seat.id, role: seat.role, family: seat.family, vote: 0,
+        inferences: 0, reason: String(e.message || e).slice(0, 160), evidence_hash: sha('') });
     }
-  }));
+  }
   const votes = seats.map(s => s.vote);
   const pos = votes.filter(v => v === 1).length;
   const neg = votes.filter(v => v === -1).length;
