@@ -13,7 +13,7 @@ test('committed evidence manifest verifies with its detached Ed25519 signature',
  const manifest=JSON.parse(data.toString('utf8'));
  assert.equal(crypto.verify(null,data,key,sig),true);
  assert.equal(manifest.verdict,'HOLD');
- assert.equal(manifest.baseline.commit,'337ff7170d734e3a5efe65bc253ea62022d145a2');
+ assert.equal(manifest.baseline.commit,'3ba7f9816195ba017d40893f5acf4cdea37fd8de');
 });
 
 test('hosted receipt is commit-bound and inference/exact-restart remain separate HOLD gates',()=>{
