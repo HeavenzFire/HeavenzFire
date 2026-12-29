@@ -130,7 +130,7 @@ function createInferenceMesh(options = {}) {
     const preferred = Array.isArray(input.prefer) ? input.prefer : ['ollama', 'openai-compatible'];
     const localOrder = [...new Set(preferred)].filter(id => ['ollama', 'openai-compatible'].includes(id));
     const locals = registry.filter(item => localOrder.includes(item.id)).sort((a, b) => localOrder.indexOf(a.id) - localOrder.indexOf(b.id));
-    if (!registry.some(item => item.available)) await probe();
+    if (!registry.some(item => item.kind === 'local' && item.available)) await probe();
 
     for (const engine of locals) {
       if (!engine.available || engine.used >= engine.quotaLimit) continue;
@@ -202,7 +202,7 @@ function createInferenceMesh(options = {}) {
       assignments: assignments.map(item => ({ ...item })),
       requests: requests.map(item => ({ ...item })),
       events: events.map(item => ({ ...item })),
-      signedLedger: signedLedger.map(item => ({ ...item })),
+      signedLedger: signedLedger.map(item => ({ ...item, event: { ...item.event } })),
       ledgerValid: verifySignedLedger(signedLedger)
     };
   }
