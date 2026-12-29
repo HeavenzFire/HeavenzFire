@@ -13,5 +13,23 @@ test('committed evidence manifest verifies with its detached Ed25519 signature',
  const manifest=JSON.parse(data.toString('utf8'));
  assert.equal(crypto.verify(null,data,key,sig),true);
  assert.equal(manifest.verdict,'HOLD');
- assert.equal(manifest.baseline.commit,'3ba7f9816195ba017d40893f5acf4cdea37fd8de');
+ assert.equal(manifest.baseline.commit,'337ff7170d734e3a5efe65bc253ea62022d145a2');
+});
+
+test('hosted receipt is commit-bound and inference/exact-restart remain separate HOLD gates',()=>{
+ const root=path.resolve(__dirname,'../..');
+ const snapshot=JSON.parse(fs.readFileSync(path.join(root,'tools/readiness/hosted-runs.json'),'utf8'));
+ const launch=snapshot.runs.find(x=>x.id===52527517835);
+ const inference=snapshot.runs.find(x=>x.id===52600923071);
+ const exact=snapshot.runs.find(x=>x.id===52600923112);
+ const cascade=snapshot.runs.find(x=>x.id===52151447337);
+ assert.equal(launch.status,'completed'); assert.equal(launch.conclusion,'success');
+ assert.equal(launch.head_sha,'4e38131166666c4699fbf701e2b31ee4fa8449bf');
+ assert.equal(launch.signedProofVerified,true);
+ assert.equal(launch.artifact.dotsProcessed,10000); assert.equal(launch.artifact.votesCast,30000);
+ assert.equal(launch.artifact.errors,0); assert.equal(launch.artifact.inferenceEvents,0);
+ assert.notEqual(launch.head_sha,snapshot.currentHead);
+ assert.equal(inference.status,'queued'); assert.equal(exact.status,'pending');
+ assert.equal(cascade.artifacts,70); assert.equal(cascade.jobStatus.completedSuccess,10);
+ assert.equal(cascade.jobStatus.queued,10);
 });
