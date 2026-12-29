@@ -212,17 +212,17 @@ function main(argv) {
   try {
     const args = parseArgs(argv);
     if (args.help) {
-      process.stdout.write('node wave-parity-ledger.cjs --input receipts.json [--output ledger.json]\\n');
+      process.stdout.write('node wave-parity-ledger.cjs --input receipts.json [--output ledger.json]\n');
       return EXIT.PARITY;
     }
     const input = JSON.parse(fs.readFileSync(args.input, 'utf8'));
     const result = createWaveParityLedger(input);
-    const output = JSON.stringify(result, null, 2) + '\\n';
+    const output = JSON.stringify(result, null, 2) + '\n';
     if (args.output) fs.writeFileSync(args.output, output, { flag: 'wx', mode: 0o600 });
     process.stdout.write(output);
     return result.exitCode;
   } catch (error) {
-    process.stderr.write(String(error.message || error) + '\\n');
+    process.stderr.write(String(error.message || error) + '\n');
     return String(error.message || error).startsWith('usage') ? EXIT.USAGE : EXIT.OPERATIONAL;
   }
 }
