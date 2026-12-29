@@ -408,7 +408,9 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
       // This adapter accepts ordinary HTTPS responses only; never hand an
       // upgraded or CONNECT tunnel socket to a caller outside the framing guard.
       const rejectProtocolTransition = (code, response, socket, fallbackStatus) => {
-        finish({ ok:false, code, statusCode:response && statusCode || fallbackStatus });
+        let transitionStatus = fallbackStatus;
+        try { const candidateStatus = response && response.statusCode; if (candidateStatus) transitionStatus = candidateStatus; } catch {}
+        finish({ ok:false, code, statusCode:transitionStatus });
         if (response && typeof response.destroy === 'function') response.destroy();
         if (socket && typeof socket.destroy === 'function') socket.destroy();
         if (typeof request.destroy === 'function') request.destroy();
