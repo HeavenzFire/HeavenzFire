@@ -34,3 +34,5 @@ The production-freeze workflow now runs the repository's Ed25519 receipt generat
 The merged-slice inventory remains #440-#468 (26 merged, three superseded). PR #472 is a separate 10,000-item single-process logical Dots proof and inference-ledger audit. It is closed unmerged; its latest-head Actions runs are queued/pending and its artifact has not been retrieved. No measured P95, throughput, memory, or distributed-agent capacity is claimed. The fail-closed signoff pack records the exact PR head, workflow IDs, artifact status, and Zach-only evidence/approval steps.
 
 Production remains NO-GO until exact-head CI, secret scan, artifact attestations, exact-base signed green receipt, production restore/burn-in/rollback evidence, and explicit operator approval are complete.
+
+PR #475 has merged the exact-checkout Ed25519 signed-green-receipt generator and verifier. Its Actions runs are still queued; no receipt artifact is verified yet. The receipt must bind to the exact workflow HEAD and tree and is not production approval by itself.
