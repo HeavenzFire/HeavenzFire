@@ -336,3 +336,72 @@ test('pinned HTTPS settles and tears down when response listener registration th
   assert.equal(responseDestroyCalls, 1);
   assert.equal(requestDestroyCalls, 1);
 });
+
+
+test('pinned HTTPS rejects hostile raw response-header array reflection', async () => {
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = {};
+  response.complete = true;
+  response.rawHeaders = new Proxy(['content-length', '2'], {
+    ownKeys() { throw new Error('hostile raw header ownKeys'); }
+  });
+  const { result, requestDestroyed } = await runResponse(() => response);
+  assert.deepEqual(result, {
+    ok:false, code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID', statusCode:200
+  });
+  assert.equal(response.destroyed, true);
+  assert.equal(requestDestroyed, true);
+});
+
+test('pinned HTTPS rejects accessor-backed raw response-header slots without invoking them', async () => {
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = {};
+  response.complete = true;
+  let reads = 0;
+  const rawHeaders = [];
+  Object.defineProperty(rawHeaders, '0', {
+    enumerable:true,
+    get() { reads++; return 'content-length'; }
+  });
+  rawHeaders[1] = '2';
+  response.rawHeaders = rawHeaders;
+  const { result, requestDestroyed } = await runResponse(() => response);
+  assert.deepEqual(result, {
+    ok:false, code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID', statusCode:200
+  });
+  assert.equal(reads, 0);
+  assert.equal(response.destroyed, true);
+  assert.equal(requestDestroyed, true);
+});
+
+test('pinned HTTPS rejects sparse raw response-header arrays before consuming a response', async () => {
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = {};
+  response.complete = true;
+  const rawHeaders = [];
+  rawHeaders.length = 2;
+  rawHeaders[1] = '2';
+  response.rawHeaders = rawHeaders;
+  const { result, requestDestroyed } = await runResponse(() => response);
+  assert.deepEqual(result, {
+    ok:false, code:'PINNED_HTTPS_RESPONSE_FRAMING_INVALID', statusCode:200
+  });
+  assert.equal(response.destroyed, true);
+  assert.equal(requestDestroyed, true);
+});
+
+test('pinned HTTPS accepts a stable raw response-header snapshot', async () => {
+  const response = new EventEmitter();
+  response.statusCode = 200;
+  response.headers = { 'content-length':'2' };
+  response.rawHeaders = ['content-length', '2'];
+  response.complete = true;
+  const { result, requestDestroyed } = await runResponse(() => response);
+  assert.equal(result.ok, true);
+  assert.equal(result.code, 'PINNED_HTTPS_RESPONSE_RECEIVED');
+  assert.equal(result.body, 'ok');
+  assert.equal(requestDestroyed, false);
+});
