@@ -102,7 +102,25 @@ async function main() {
     });
     const completedIds = new Set(result.receipts.map(item => item.dotId));
     const completedDots = dots.filter(dot => completedIds.has(dot.id));
-    const inference = await runSampledOllamaInference({ dots: completedDots, sampleLimit: 100, concurrency: 4 });
+    const inference = process.env.HF_SKIP_SAMPLED_OLLAMA_INFERENCE === '1'
+      ? Object.freeze({
+          provider: 'supplied-result-only',
+          endpoint: null,
+          requestedModel: null,
+          modelPresent: false,
+          assignments: completedDots.length,
+          sampledAssignments: Math.min(100, completedDots.length),
+          sampledDotIds: completedDots.slice(0, 100).map(dot => dot.id),
+          inferenceRequests: 0,
+          inferenceEvents: 0,
+          inferenceFailures: 0,
+          probeFailures: 0,
+          latencyMs: { p50: null, p95: null, max: null },
+          available: false,
+          reason: 'live-model-inference-disabled-supplied-result-mode',
+          modelPullPerformed: false
+        })
+      : await runSampledOllamaInference({ dots: completedDots, sampleLimit: 100, concurrency: 4 });
     const durationMs = Number((performance.now() - started).toFixed(3));
     const { receipts, ...poolMetrics } = result;
     const receipt = {

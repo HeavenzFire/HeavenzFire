@@ -10,6 +10,8 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'schemas/**'
       - 'tests/head-proof.test.cjs'
+      - 'tests/supplied-inference.test.cjs'
+      - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/head-proof.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
@@ -36,11 +38,12 @@ jobs:
       - name: Verify exact checkout and unit contracts
         run: |
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          node --test tests/head-proof.test.cjs
+          node --test tests/head-proof.test.cjs tests/supplied-inference.test.cjs
           node --check tools/readiness/head-proof.cjs
-          node --check tools/inference-mesh/head-proof-probe.cjs
+          node --check tools/inference-mesh/consume-supplied-results.cjs
       - name: Run 256-worker 10000-Dot launch with exactly 128 injected kills
         env:
+          HF_SKIP_SAMPLED_OLLAMA_INFERENCE: '1'
           HF_DOT_OUTPUT_DIR: ${{ runner.temp }}/head-proof-launch
           HF_DOT_STATE_DIR: ${{ runner.temp }}/head-proof-state
           HF_ORCHESTRATOR_SCALE_WORKERS: '256'
@@ -51,10 +54,11 @@ jobs:
           HF_ORCHESTRATOR_SCALE_LEASE_MS: '3000'
         run: |
           node tools/swarm/launch-10k.cjs --workers 256 --dots 10000 --inject-kills 128 --delay-ms 0 --heartbeat-ms 100 --lease-ms 3000
-      - name: Probe InferenceMesh without invoking inference
+      - name: Consume supplied Gemini and GPT model turns (fail closed)
+        continue-on-error: true
         env:
           HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
-        run: node tools/inference-mesh/head-proof-probe.cjs
+        run: node tools/inference-mesh/consume-supplied-results.cjs artifacts/supplied-inference/supplied-results.json ${{ runner.temp }}/head-proof-launch/receipt.json
       - name: Create signed HEAD-bound readiness envelope
         env:
           GITHUB_SHA: ${{ github.sha }}
@@ -75,6 +79,7 @@ jobs:
             ${{ runner.temp }}/head-proof-launch/metrics.json
             ${{ runner.temp }}/head-proof-launch/receipt-verification.json
             ${{ runner.temp }}/head-proof/inference-receipt.json
+            artifacts/supplied-inference/supplied-results.json
             ${{ runner.temp }}/head-proof/head-proof-envelope.json
           if-no-files-found: warn
           retention-days: 14

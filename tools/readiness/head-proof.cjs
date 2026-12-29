@@ -56,8 +56,13 @@ function evaluate({headSha,gitHead,launch,inference}) {
   const killRestart = launchMetrics.killCount === 128 && launchMetrics.recoveries === 128 &&
     launchMetrics.errors === 0 && launchMetrics.staleResultMessages === 0;
   const inferencePass = !!inference && inference.schema === 'heavenzfire.inference-receipt.v1' &&
-    inference.counts && inference.counts.actualInference === 0 && inference.counts.modelPulls === 0 &&
+    inference.status === 'PASS' && inference.counts && inference.counts.actualInference === 2 &&
+    inference.counts.suppliedResult === 2 && inference.counts.inferenceEvents === 2 &&
+    inference.counts.dotAssignments === 200 && inference.counts.modelPulls === 0 &&
     inference.counts.externalNetworkCalls === 0 && inference.counts.spendUsd === 0 &&
+    Array.isArray(inference.sampledDotIds) && inference.sampledDotIds.length === 100 &&
+    Array.isArray(inference.assignments) && inference.assignments.length === 200 &&
+    Array.isArray(inference.events) && inference.events.length === 2 &&
     inference.ledgerValid === true && inference.failClosed === true && verifySignedDocument(inference);
   const evidenceSignatures = launchSignature.summarySignatureVerified === true &&
     launchSignature.workerReceiptsVerified === true && inferencePass;
