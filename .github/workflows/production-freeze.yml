@@ -6,8 +6,20 @@ concurrency:
 on:
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'production-freeze/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'tests/cutover/**'
+      - 'tools/green-receipt/**'
+      - '.github/workflows/production-freeze.yml'
   push:
     branches: [hardbake/local-orchestrator-dots, work/gpt-freeze-manifest]
+    paths:
+      - 'production-freeze/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'tests/cutover/**'
+      - 'tools/green-receipt/**'
+      - '.github/workflows/production-freeze.yml'
 permissions:
   contents: read
   id-token: write
