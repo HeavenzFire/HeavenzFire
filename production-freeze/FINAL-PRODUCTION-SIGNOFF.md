@@ -45,6 +45,7 @@ Superseded: #441 by #444; #443 and #445 by #446. Five unrelated PRs targeting `m
 
 - #470: cold-start restore/burn-in implementation; closed unmerged.
 - #471: freeze-manifest amendment and cutover reconciliation; closed unmerged.
+- #472: separate measured 10K logical-proof/inference-ledger PR; closed unmerged, not included in the freeze branch. Its six exact-head Actions runs were queued or pending.
 - This final integration branch carries forward recovered #471 head `00f90a11cc2058814f115ab51b8182a7980f9046`, based on exact #469 merge `36d16e9386e5fc56950b66de3c22db6dba7f57e8`.
 - The cutover implementation is adapter-driven and synthetic. It does **not** demonstrate live production restore, production load, infrastructure rollback, or deployment.
 - Cutover Actions runs #52473458429 and #52473458603 were observed queued. Signed artifact attestation remains pending until workflow success.
@@ -59,6 +60,9 @@ Superseded: #441 by #444; #443 and #445 by #446. Five unrelated PRs targeting `m
 | #459 | 10K compaction no-loss/no-duplicate and recovery tests | Merged; hosted results not verified |
 | #464 | 10,000-event replay throughput/P95 and quarantine | Merged; hosted results not verified |
 | #465 | 10,000-entry schema migration, 0 loss/0 duplicate acceptance case | Merged; hosted results not verified |
+| #472 | Exact 10,000-item single-process logical Dots proof; throughput, P50/P95/P99, heap/RSS, deterministic digest, Dots and legacy ledger audit | Closed unmerged; six Actions runs queued/pending; no report artifact or measured values verified; not in freeze base |
+
+PR #472 (`work/gpt-10k-proof-ledger`, head `be8637b97ba57e21c646b64d9c9c667cf061690f`) was closed unmerged because its exact-head checks had not executed. Its branch is preserved; the 10K implementation is not part of the freeze branch.
 
 **Measured result: NOT VERIFIED.** The repository contains reproducible benchmark/test definitions, but available GitHub run records are queued. No P95, throughput, memory, latency, or measured 10K fleet-performance number is asserted. "10K logical dots" is not evidence of 10,000 concurrently running distributed agents.
 
@@ -78,7 +82,8 @@ Superseded: #441 by #444; #443 and #445 by #446. Five unrelated PRs targeting `m
 | Live production restore/load/rollback | NOT PERFORMED |
 | Final production approval | NOT GRANTED |
 
-Workflow records observed queued:
+Workflow records observed queued/pending:
+- #472 10K proof: `52474087303`, `52474087378`, `52474087440` queued; `52474087326`, `52474087329`, `52474087299` pending.
 - #448 benchmark: `52464991494`, `52464991491`.
 - #468 parity/post-merge: `52472178111`, `52472178094`, `52472178099`, `52472178128`, `52472178182`, `52472178153`, `52472178168`, `52472178103`, `52472178197`, `52472178126`, `52472178092`, `52472178116`, `52472178184`.
 - #469 freeze: `52472774160`, `52472774210`, `52472774231`, `52472774167`.
