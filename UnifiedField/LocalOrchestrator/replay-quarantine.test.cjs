@@ -1,6 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { replay, createReplayQuarantine, replayFromDurableState, seededRandom, orderedEvents } = require('./replay-quarantine.cjs');
 const reducer = (state, event, ctx) => ({ total: (state.total || 0) + event.value, draws: [...(state.draws || []), ctx.random()], times: [...(state.times || []), ctx.now()] });
 const events = Array.from({ length: 25 }, (_, i) => ({ sequence: i + 1, type: 'increment', value: i + 1 }));
@@ -59,4 +62,21 @@ test('10k-event replay reports throughput and P95', () => {
   const throughputPerSecond = samples.length * 10000 / (totalMs / 1000);
   process.stdout.write(JSON.stringify({ gate: 'replay_10k_perf', runs: samples.length, throughputEventsPerSecond: Number(throughputPerSecond.toFixed(2)), p95Ms: Number(p95.toFixed(3)) }) + '\n');
   assert.ok(Number.isFinite(p95) && p95 >= 0); assert.ok(Number.isFinite(throughputPerSecond) && throughputPerSecond > 0);
+});
+
+test('quarantine WAL survives restart and deduplicates persisted records', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-quarantine-wal-'));
+  const filePath = path.join(dir, 'quarantine.jsonl');
+  try {
+    const first = createReplayQuarantine({ filePath });
+    const created = first.quarantine({ id: 'persisted-job', reason: 'state_hash_divergence', expectedHash: 'a', actualHash: 'b' });
+    assert.equal(created.state, 'quarantined');
+    const reopened = createReplayQuarantine({ filePath });
+    assert.equal(reopened.isQuarantined('persisted-job'), true);
+    assert.equal(reopened.size(), 1);
+    assert.equal(reopened.quarantine({ id: 'persisted-job', reason: 'other' }).duplicate, true);
+    assert.equal(fs.readFileSync(filePath, 'utf8').trim().split('\\n').length, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
