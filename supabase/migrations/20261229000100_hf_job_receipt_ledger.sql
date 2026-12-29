@@ -54,7 +54,7 @@ create table if not exists public.hf_inference_receipts (
   unique (job_id, inference_sequence),
   foreign key (job_id, owner_id) references public.hf_jobs(id, owner_id) on delete restrict,
   check (completed_at >= started_at),
-  check (evidence_class <> 'actual' or provider_request_id is not null)
+  check (evidence_class <> 'actual' or status <> 'succeeded' or provider_request_id is not null)
 );
 
 create index if not exists hf_receipts_owner_created_idx
