@@ -22,8 +22,8 @@ test('signoff remains fail-closed until every required evidence gate and operato
  assert.equal(manifest.signoff.approved, false);
 });
 test('signoff amendment is bound to the immediately prior freeze manifest', () => {
- assert.equal(amendment.priorManifestSha256, '5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4');
- assert.equal(amendment.baseCommit, '26e37265093fbf64cde284b78b9853e130ce241a');
+ assert.equal(amendment.priorManifestSha256, 'd80b9c00a62b8960be10f391338ec62c89c61da50a9645b461ebf265145a9f61');
+ assert.equal(amendment.baseCommit, '0ee964548a31f924f7811b98112c44de8a7d44f8');
  assert.deepEqual(amendment.paths, ['production-freeze/amendments/signoff-pack.v1.json','production-freeze/signoff/cutover-signoff.v1.json','production-freeze/signoff.test.cjs','production-freeze/README.md','production-freeze/manifest.json']);
 });
 
@@ -47,7 +47,7 @@ test('latest 10K Dots Core continuation is explicitly unmerged and unmeasured', 
  assert.equal(pack.tenKProof.pr477.state, 'CLOSED_UNMERGED');
  assert.equal(pack.tenKProof.pr477.measuredResult, 'NOT_VERIFIED');
  assert.ok(pack.blockers.some(x => x.includes('PR #477')));
- assert.equal(pack.currentSeparateOpenPRs[0].pr, 478);
+ assert.equal(pack.currentSeparateOpenPRs[0][0], 422);
 });
 
 test('final pack accounts for all post-freeze merged work and latest unmerged 10K proof', () => {
@@ -58,4 +58,6 @@ test('final pack accounts for all post-freeze merged work and latest unmerged 10
  assert.equal(pack.tenKProof.pr477.measuredResult, 'NOT_VERIFIED');
  assert.equal(pack.goNoGo, 'NO_GO');
  assert.ok(pack.blockers.some(x => x.includes('PR #478')));
+ assert.equal(pack.workflowEvidence.swarmAdvancePR478.runs.queued.length + pack.workflowEvidence.swarmAdvancePR478.runs.pending.length, 12);
+ assert.ok(pack.unmergedWork.some(x => x.pr === 477 && x.state === 'CLOSED_UNMERGED'));
 });
