@@ -41,7 +41,7 @@ jobs:
           node --check UnifiedField/Dots/dots-peerlink-worker.cjs
           node --check scripts/dots-service-arms.mjs
       - name: Dots core, inference ledger, and 10k proof tests
-        run: node --test UnifiedField/Dots/dots-core.test.cjs UnifiedField/Dots/dots-inference-ledger.test.cjs UnifiedField/Dots/dots-10k-proof.test.cjs UnifiedField/Dots/dots-server.test.cjs UnifiedField/Dots/dots-peerlink-worker.test.cjs
+        run: node --test UnifiedField/Dots/*.test.cjs scripts/dots-service-arms.test.mjs
       - name: Run measured 10k proof and ledger audit
         run: node UnifiedField/Dots/dots-10k-proof.cjs --out dots-10k-proof.json
       - name: Upload measured proof
@@ -50,5 +50,3 @@ jobs:
           name: dots-10k-proof
           path: dots-10k-proof.json
           if-no-files-found: error
-      - name: Dots service-arm evidence contract tests
-        run: node --test scripts/dots-service-arms.test.mjs
