@@ -72,3 +72,7 @@ test('stale in-flight completions cannot mutate a newer breaker generation',()=>
   assert.equal(b.snapshot().state,'CLOSED');
   assert.equal(b.snapshot().failures,0);
 });
+
+test('side-effecting failover rejects retries without an idempotency key before dispatch',async()=>{let calls=0;const r=await executeWithFailover({routes:[{id:'one'},{id:'two'}],sideEffecting:true,invoke:async()=>{calls++;return {ok:true};}});assert.equal(r.code,'IDEMPOTENCY_KEY_REQUIRED');assert.deepEqual(r.attempts,[]);assert.equal(calls,0);});
+test('side-effecting retries propagate one stable idempotency key and attempt numbers',async()=>{const seen=[];const r=await executeWithFailover({routes:[{id:'one'},{id:'two'}],sideEffecting:true,idempotencyKey:'task-42-operation-7',invoke:async(route,context)=>{seen.push({route:route.id,...context});if(route.id==='one')throw Object.assign(new Error('temporary'),{retryable:true});return {ok:true};}});assert.equal(r.ok,true);assert.deepEqual(seen,[{route:'one',attempt:1,idempotencyKey:'task-42-operation-7'},{route:'two',attempt:2,idempotencyKey:'task-42-operation-7'}]);});
+test('side-effecting single-attempt execution does not require retry idempotency',async()=>{const r=await executeWithFailover({routes:[{id:'one'}],maxAttempts:1,sideEffecting:true,invoke:async()=>({ok:true})});assert.equal(r.ok,true);});
