@@ -22,7 +22,10 @@ jobs:
           node --check UnifiedField/LocalOrchestrator/replay-quarantine.cjs
           node --check UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
       - name: Deterministic replay and quarantine gates
-        run: node --test UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
+        run: |
+          node --test UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs
+          node --test UnifiedField/Tasker/tasker.test.cjs
+          node --check UnifiedField/Tasker/tasker-server.cjs
       - name: Secret scan
         run: |
           if git grep -nE '(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})' -- UnifiedField/LocalOrchestrator/replay-quarantine.cjs UnifiedField/LocalOrchestrator/replay-quarantine.test.cjs; then
