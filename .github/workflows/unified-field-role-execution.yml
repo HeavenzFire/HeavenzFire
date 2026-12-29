@@ -31,16 +31,15 @@ jobs:
       - name: Wait for safe RAM headroom (manual Chrome relief only)
         shell: pwsh
         run: |
-          $minimumFreeMb = 2048
-          $deadline = (Get-Date).AddMinutes(20)
-          do {
-            $os = Get-CimInstance Win32_OperatingSystem
-            $freeMb = [math]::Floor($os.FreePhysicalMemory / 1024)
-            Write-Host "Available physical memory: $freeMb MB; required: $minimumFreeMb MB"
-            if ($freeMb -ge $minimumFreeMb) { break }
-            if ((Get-Date) -ge $deadline) { throw "RAM gate timed out. Zach must close Chrome/workload processes manually; no processes were terminated." }
-            Start-Sleep -Seconds 30
-          } while ($true)
+          $os = Get-CimInstance Win32_OperatingSystem
+          $totalMb = [math]::Round($os.TotalVisibleMemorySize / 1024)
+          $freeMb = [math]::Round($os.FreePhysicalMemory / 1024)
+          "ZDH_TOTAL_RAM_MB=$totalMb"
+          "ZDH_FREE_RAM_MB=$freeMb"
+          "ZDH_MIN_FREE_RAM_MB=2048"
+          if ($freeMb -lt 2048) {
+            throw "ZDH_RAM_GATE_BLOCKED: free RAM $($freeMb)MB is below 2048MB. Zach must relieve Chrome/workload pressure manually; no processes were terminated. Runner released for the next queued job."
+          }
 
 
       - name: Verify local Ollama and exact registered role models
@@ -85,11 +84,60 @@ jobs:
             exit $LASTEXITCODE
           }
 
-      - name: Retain exact-head inference receipts and role report
+      - name: Export redacted measured inference receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        shell: pwsh
+        run: |
+          $source = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
+          if (Test-Path $source) {
+            $r = Get-Content -Raw $source | ConvertFrom-Json
+            $safe = [ordered]@{
+              schema = 'heavenzfire.zdh-inference-evidence.v1'
+              runId = $r.runId
+              startedAt = $r.startedAt
+              finishedAt = $r.finishedAt
+              roleCount = $r.roleCount
+              counts = $r.counts
+              inferenceCounts = $r.inferenceCounts
+              qualityGate = $r.qualityGate
+              inferenceReceipts = @($r.inferenceReceipts | ForEach-Object {
+                [ordered]@{
+                  receiptId = $_.receiptId
+                  runId = $_.runId
+                  workerId = $_.workerId
+                  roleId = $_.roleId
+                  provider = $_.provider
+                  model = $_.model
+                  routePath = $_.routePath
+                  startedAt = $_.startedAt
+                  completedAt = $_.completedAt
+                  durationMs = $_.durationMs
+                  evidenceClass = $_.evidenceClass
+                  status = $_.status
+                  providerModel = $_.providerModel
+                  outputBytes = $_.outputBytes
+                  responseSha256 = $_.responseSha256
+                }
+              })
+            }
+            New-Item -ItemType Directory -Force -Path 'zdh-evidence' | Out-Null
+            $safe | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 'zdh-evidence/inference-receipts.json'
+            @(
+              '# ZDH inference evidence'
+              ''
+              "- Run: $($r.runId)"
+              "- Roles: $($r.roleCount)"
+              "- Actual provider receipts: $($r.inferenceCounts.actualSuccessful)"
+              "- Simulated test receipts: $($r.inferenceCounts.simulatedSuccessful)"
+              "- Failed provider invocations: $($r.inferenceCounts.failedInvocations)"
+              "- Quality gate: $($r.qualityGate.passed)"
+            ) | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Upload redacted inference receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: zdh-sixteen-role-evidence-${{ github.run_id }}
-          path: UnifiedField/QuantumLab/reports/
+          path: zdh-evidence/inference-receipts.json
           if-no-files-found: warn
-          retention-days: 1
+          retention-days: 14
