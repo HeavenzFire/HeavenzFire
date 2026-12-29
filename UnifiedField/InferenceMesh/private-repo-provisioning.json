@@ -20,32 +20,40 @@
       "sourceId": "llama-cpp"
     },
     {
-      "name": "heavenzfire-inference-vllm",
+      "name": "hf-inference-vllm",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "vllm"
+      "sourceId": "vllm",
+      "existingRepo": "HeavenzFire/hf-inference-vllm",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
-      "name": "heavenzfire-inference-sglang",
+      "name": "hf-inference-sglang",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "sglang"
+      "sourceId": "sglang",
+      "existingRepo": "HeavenzFire/hf-inference-sglang",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
-      "name": "heavenzfire-inference-tgi",
+      "name": "hf-inference-tgi",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "tgi"
+      "sourceId": "tgi",
+      "existingRepo": "HeavenzFire/hf-inference-tgi",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
-      "name": "heavenzfire-inference-localai",
+      "name": "hf-inference-localai",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "localai"
+      "sourceId": "localai",
+      "existingRepo": "HeavenzFire/hf-inference-localai",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "name": "heavenzfire-inference-openai-compat",
@@ -55,18 +63,22 @@
       "sourceId": "openai-compat"
     },
     {
-      "name": "heavenzfire-inference-transformers",
+      "name": "hf-inference-transformers",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "transformers"
+      "sourceId": "transformers",
+      "existingRepo": "HeavenzFire/hf-inference-transformers",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
-      "name": "heavenzfire-inference-onnx-runtime",
+      "name": "hf-inference-onnx",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "onnx-runtime"
+      "sourceId": "onnx-runtime",
+      "existingRepo": "HeavenzFire/hf-inference-onnx",
+      "adapterStatus": "branch-committed-pending-merge"
     },
     {
       "name": "heavenzfire-inference-whisper",
@@ -102,6 +114,51 @@
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "muse"
+    }
+  ],
+  "existingPrivateRepositories": [
+    {
+      "repository": "HeavenzFire/hf-inference-vllm",
+      "visibility": "private",
+      "status": "existing",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-sglang",
+      "visibility": "private",
+      "status": "existing",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-tgi",
+      "visibility": "private",
+      "status": "existing",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-localai",
+      "visibility": "private",
+      "status": "existing",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-transformers",
+      "visibility": "private",
+      "status": "existing",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-onnx",
+      "visibility": "private",
+      "status": "existing",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
+    },
+    {
+      "repository": "HeavenzFire/OpenSourceAIHub",
+      "visibility": "private",
+      "status": "existing",
+      "role": "model-discovery-hub",
+      "adapterBranch": "hardbake/inferencemesh-adapter-20261229"
     }
   ]
 }
