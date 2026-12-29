@@ -178,6 +178,12 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
   if (body !== undefined && (typeof body === 'string' ? Buffer.byteLength(body, 'utf8') : body.length) > maxRequestBytes) {
     return { ok:false, code:'PINNED_HTTPS_REQUEST_TOO_LARGE' };
   }
+  const requestBytes = body === undefined ? 0 : (typeof body === 'string' ? Buffer.byteLength(body, 'utf8') : body.length);
+  const contentLengthEntry = Object.entries(prepared.options.headers).find(([name]) => name.toLowerCase() === 'content-length');
+  const transferEncodingEntry = Object.entries(prepared.options.headers).find(([name]) => name.toLowerCase() === 'transfer-encoding');
+  if (transferEncodingEntry || (contentLengthEntry && (!/^(0|[1-9][0-9]*)$/.test(contentLengthEntry[1]) || Number(contentLengthEntry[1]) !== requestBytes))) {
+    return { ok:false, code:'PINNED_HTTPS_REQUEST_FRAMING_INVALID' };
+  }
   return new Promise(resolve => {
     let settled = false;
     const finish = value => { if (!settled) { settled = true; resolve(value); } };
