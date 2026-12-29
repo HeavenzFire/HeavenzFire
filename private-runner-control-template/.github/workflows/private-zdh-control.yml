@@ -26,7 +26,7 @@ jobs:
         run: |
           if ($env:GITHUB_REPOSITORY -ne 'HeavenzFire/runner-control') { throw 'Repository guard rejected execution.' }
           if ($env:GITHUB_REF -ne 'refs/heads/feat/owned-floor-contracts') { throw 'Ref guard rejected execution.' }
-          $policy = Get-Content './runner-policy.json' -Raw | ConvertFrom-Json
+          $policy = Get-Content './runner-policy.example.json' -Raw | ConvertFrom-Json
           if ($policy.admission.max_concurrent_inferences -ne 1 -or $policy.admission.queue_enabled) { throw 'Runner policy rejected execution.' }
       - name: Execute approved bounded operation
         shell: powershell
