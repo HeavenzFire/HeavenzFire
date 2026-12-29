@@ -1,16 +1,18 @@
 {
   "schema": "heavenzfire.production-freeze.amendment.v1",
-  "id": "cutover-signoff-pack",
+  "id": "cutover-signoff-pack-evidence-update",
   "repository": "HeavenzFire/HeavenzFire",
   "targetBranch": "hardbake/local-orchestrator-dots",
-  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
-  "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
+  "baseCommit": "26e37265093fbf64cde284b78b9853e130ce241a",
+  "priorManifestSha256": "5f749b2ae981b10d157e2ea0fa045febdf4482d9e7f825574d6f33f9265614a4",
   "paths": [
     "production-freeze/amendments/signoff-pack.v1.json",
     "production-freeze/signoff/cutover-signoff.v1.json",
-    "production-freeze/signoff.test.cjs"
+    "production-freeze/signoff.test.cjs",
+    "production-freeze/README.md",
+    "production-freeze/manifest.json"
   ],
-  "intent": "Add a deterministic, fail-closed cutover signoff pack and regression test without asserting production approval.",
+  "intent": "Reconcile the merged-slice inventory, closed-unmerged 10K proof disposition, current CI/receipt blockers, and Zach-only production approval steps in the final signoff pack.",
   "attestation": {
     "scheme": "GitHub Artifact Attestation (Sigstore keyless)",
     "subjectPath": "production-freeze/signoff/cutover-signoff.v1.json",
@@ -21,5 +23,5 @@
     "capital": "zero"
   },
   "signoffPackSha256": "5d5e2b6839c8ba7110e0b35f6743653e4bfe08c1c8e730cfcae67db48f99c7a2",
-  "amendmentSha256": "1c91febca62ffc07a0942354942412a5fe666deb8834019fcedbd60f6c1251f9"
+  "amendmentSha256": "29a26c54f935212c693fec557e3ac15d1bf4e12d2e01e09b57ee959a77f22395"
 }
