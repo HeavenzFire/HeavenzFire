@@ -1,0 +1,32 @@
+name: Final Production Signoff Packet
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/signoff-packet.js'
+      - 'tools/release/signoff.cjs'
+      - 'tools/release/signoff.test.cjs'
+      - '.github/workflows/signoff-packet.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/signoff-packet.js'
+      - 'tools/release/signoff.cjs'
+      - 'tools/release/signoff.test.cjs'
+      - '.github/workflows/signoff-packet.yml'
+
+jobs:
+  signoff-packet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/signoff-packet.js
+          node --check tools/release/signoff.cjs
+          node --check tools/release/signoff.test.cjs
+      - name: Signoff packet tests
+        run: node --test tools/release/signoff.test.cjs
