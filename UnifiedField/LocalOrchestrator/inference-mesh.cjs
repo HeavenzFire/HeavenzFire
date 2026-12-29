@@ -110,7 +110,7 @@ function createInferenceMesh(options = {}) {
   }
 
   async function probe(selectedIds) {
-    const selected = selectedIds ? registry.filter(item => selectedIds.includes(item.id) && item.kind === 'local-runtime') : registry.filter(item => item.kind === 'local');
+    const selected = selectedIds ? registry.filter(item => selectedIds.includes(item.id) && item.kind === 'local-runtime') : registry.filter(item => item.kind === 'local-runtime');
     for (const engine of selected) {
       engine.available = false;
       engine.cachedModels = [];
