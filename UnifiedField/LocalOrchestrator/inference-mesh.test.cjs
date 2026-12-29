@@ -63,6 +63,47 @@ test('GPT, Gemini, and Muse only count signed supplied receipts', async () => {
   await assert.rejects(mesh.infer({ engine: 'muse-supplied', receipt: { ...receipt, output: 'tampered' } }), /inference_receipt_hash_mismatch/);
 });
 
+test('explicit failover probes the selected runtime kind and records one successful inference', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const target = String(url);
+    calls.push({ target, method: init.method || 'GET' });
+    if ((init.method || 'GET') === 'GET') {
+      return target.includes(':11434')
+        ? { ok: true, json: async () => ({ models: [{ name: 'ollama-model' }] }) }
+        : { ok: true, json: async () => ({ data: [{ id: 'vllm-model' }] }) };
+    }
+    if (target.includes(':11434')) return { ok: false, status: 503, json: async () => ({}) };
+    return { ok: true, json: async () => ({ model: 'vllm-model', choices: [{ message: { content: 'recovered' } }] }) };
+  };
+  const mesh = createInferenceMesh({
+    env: { HF_INFER_VLLM_URL: 'http://127.0.0.1:8000' },
+    ollamaUrl: 'http://127.0.0.1:11434',
+    fetchImpl
+  });
+  const result = await mesh.infer({ engine: 'ollama', prompt: 'hello', allowFailover: true });
+  assert.equal(result.inference, true);
+  assert.equal(result.output, 'recovered');
+  assert.deepEqual(result.failover, { from: 'ollama', to: 'vllm', originalRequestId: result.failover.originalRequestId });
+  assert.equal(mesh.health().inferenceCount, 1);
+  assert.equal(mesh.snapshot().ledgerValid, true);
+  assert.ok(calls.some(call => call.target === 'http://127.0.0.1:11434/api/tags'));
+  assert.ok(calls.some(call => call.target === 'http://127.0.0.1:8000/v1/models'));
+});
+
+test('health exposes all locally discovered models without claiming their weight licenses', async () => {
+  const mesh = createInferenceMesh({
+    env: {},
+    ollamaUrl: 'http://127.0.0.1:11434',
+    fetchImpl: async () => ({ ok: true, json: async () => ({ models: [{ name: 'cached-open-model' }] }) })
+  });
+  await mesh.probe(['ollama']);
+  const model = mesh.health().modelCatalog.find(item => item.engineId === 'ollama' && item.model === 'cached-open-model');
+  assert.ok(model);
+  assert.equal(model.openSourceVerified, false);
+  assert.equal(model.downloadable, false);
+});
+
 test('catalog lists every requested engine family without claiming repo or model installation', () => {
   const mesh = createInferenceMesh({ env: {} });
   const ids = mesh.health().engines.map(item => item.id);
