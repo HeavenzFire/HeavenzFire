@@ -1,0 +1,61 @@
+name: Post-merge canary rollback guard
+
+on:
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: post-merge-canary-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  canary-rollback-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Syntax and deterministic canary tests
+        run: |
+          node --check UnifiedField/LocalOrchestrator/post-merge-canary/canary.cjs
+          node --test UnifiedField/LocalOrchestrator/post-merge-canary/canary.test.cjs
+      - name: Whitespace validation
+        run: git diff --check HEAD^ HEAD
+      - name: Secret-pattern scan
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib, re, sys
+          paths = [
+              pathlib.Path("UnifiedField/LocalOrchestrator/post-merge-canary/canary.cjs"),
+              pathlib.Path("UnifiedField/LocalOrchestrator/post-merge-canary/canary.test.cjs"),
+              pathlib.Path("UnifiedField/LocalOrchestrator/post-merge-canary/README.md"),
+              pathlib.Path(".github/workflows/post-merge-canary.yml"),
+          ]
+          patterns = [
+              re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+              re.compile(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"),
+              re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret)\s*[:=]\s*['\"][^'\"]{12,}['\"]"),
+          ]
+          findings = []
+          for path in paths:
+              content = path.read_text(encoding="utf-8")
+              for pattern in patterns:
+                  if pattern.search(content):
+                      findings.append(str(path))
+          if findings:
+              print("Secret-pattern scan failed:", ", ".join(sorted(set(findings))))
+              sys.exit(1)
+          print("Secret-pattern scan passed.")
+          PY
