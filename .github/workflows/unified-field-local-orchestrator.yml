@@ -1,6 +1,7 @@
 name: Unified Field Local Orchestrator
 on:
   push:
+    branches: [fix/hive-orchestrator-ready]
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'shared/runtime/**'
@@ -8,6 +9,7 @@ on:
       - 'UnifiedField/PeerLink/peerlink.test.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
       - 'UnifiedField/QuantumLab/coordination/**'
@@ -15,35 +17,54 @@ on:
       - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'shared/runtime/**'
       - 'UnifiedField/PeerLink/peerlink-client.cjs'
+      - 'UnifiedField/PeerLink/peerlink.test.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
       - 'UnifiedField/QuantumLab/coordination/**'
       - 'UnifiedField/QuantumLab/quantum/**'
       - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: 'Inference goal for the 16 explicit local role brains'
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: zdh-unified-field-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   node-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Fail closed: never execute repository code on ZDH while this repository is public,
+    # or for a pull request whose head repository is not this repository.
+    if: ${{ github.event.repository.private == true && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/fix/hive-orchestrator-ready') }}
+    runs-on: [self-hosted, Windows, X64, zdh, heavenzfire]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+      - name: Verify exact checked-out commit
+        shell: pwsh
+        run: if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'checked_out_sha_mismatch' }
       - run: node --check shared/runtime/atomic-token-budget.cjs
       - run: node --check shared/runtime/benchmarks/exact-input-cache-benchmark.cjs
       - run: node --test --test-timeout=120000 shared/runtime/atomic-token-budget.test.cjs
@@ -56,6 +77,7 @@ jobs:
       - run: node --test --test-timeout=120000 UnifiedField/SensoryEngine/sensory-engine.test.cjs
       - run: node --check UnifiedField/PeerLink/peerlink-client.cjs
       - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - run: node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
       - run: node --check UnifiedField/QuantumLab/nodlink-network.cjs
       - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/orchestrator.test.cjs
       - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
@@ -73,3 +95,58 @@ jobs:
         env:
           PYTHONPATH: UnifiedField/QuantumLab
         run: python -m unittest discover -s UnifiedField/QuantumLab/quantum/tests -v
+      - name: Execute all 16 explicitly mapped Ollama brains on ZDH
+        shell: pwsh
+        env:
+          HF_UNIFIED_FIELD_GOAL: ${{ inputs.goal || format('PR #436 branch inference proof at {0}', github.sha) }}
+        run: |
+          $runId = "zdh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "$env:HF_UNIFIED_FIELD_GOAL" "--run-id=$runId" --max-parallel=2 --timeout-ms=90000
+          if ($LASTEXITCODE -ne 0) { throw "sixteen_role_inference_failed_exit_$LASTEXITCODE" }
+      - name: Export redacted inference receipts only
+        if: always()
+        shell: pwsh
+        run: |
+          $source = 'UnifiedField/QuantumLab/reports/latest-sixteen-role-run.json'
+          if (Test-Path $source) {
+            $r = Get-Content -Raw $source | ConvertFrom-Json
+            $safe = [ordered]@{
+              schema = 'heavenzfire.zdh-inference-evidence.v1'
+              runId = $r.runId
+              startedAt = $r.startedAt
+              finishedAt = $r.finishedAt
+              roleCount = $r.roleCount
+              counts = $r.counts
+              inferenceCounts = $r.inferenceCounts
+              qualityGate = $r.qualityGate
+              inferenceReceipts = @($r.inferenceReceipts | ForEach-Object {
+                [ordered]@{
+                  receiptId = $_.receiptId
+                  runId = $_.runId
+                  workerId = $_.workerId
+                  roleId = $_.roleId
+                  provider = $_.provider
+                  model = $_.model
+                  routePath = $_.routePath
+                  startedAt = $_.startedAt
+                  completedAt = $_.completedAt
+                  durationMs = $_.durationMs
+                  evidenceClass = $_.evidenceClass
+                  status = $_.status
+                  providerModel = $_.providerModel
+                  outputBytes = $_.outputBytes
+                  responseSha256 = $_.responseSha256
+                }
+              })
+            }
+            New-Item -ItemType Directory -Force -Path 'zdh-evidence' | Out-Null
+            $safe | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 'zdh-evidence/inference-receipts.json'
+          }
+      - name: Upload redacted inference receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zdh-inference-receipts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: zdh-evidence/inference-receipts.json
+          if-no-files-found: warn
+          retention-days: 14
