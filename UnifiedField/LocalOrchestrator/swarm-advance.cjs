@@ -44,7 +44,7 @@ function createCircuitBreaker({ failureThreshold=3, cooldownMs=30000, now=Date.n
   const snapshot=()=>({ state:openedAt===0?'CLOSED':now()-openedAt>=cooldownMs?'HALF_OPEN':'OPEN', failures, openedAt:openedAt||null, probeInFlight });
   return Object.freeze({
     recordSuccess(){ failures=0; openedAt=0; probeInFlight=false; },
-    recordFailure(){ failures++; if(failures>=failureThreshold && openedAt===0) openedAt=Math.max(1,now()); probeInFlight=false; return snapshot(); },
+    recordFailure(){ failures++; if(failures>=failureThreshold && (openedAt===0 || probeInFlight)) openedAt=Math.max(1,now()); probeInFlight=false; return snapshot(); },
     acquire(){ if(openedAt===0)return {allowed:true,probe:false}; if(now()-openedAt<cooldownMs || probeInFlight)return {allowed:false,probe:false}; probeInFlight=true; return {allowed:true,probe:true}; },
     snapshot
   });
