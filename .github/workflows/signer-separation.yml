@@ -14,7 +14,6 @@ on:
       - 'src/core/artifact-links.js'
       - 'tools/release/signer-separation.cjs'
       - 'tools/release/signer-separation.test.cjs'
-      - '.github/workflows/signer-separation.yml'
 permissions:
   contents: read
 concurrency:
