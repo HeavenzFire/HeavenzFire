@@ -1,3 +1,7 @@
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 name: Deterministic snapshot restore gates
 on:
   pull_request:
@@ -8,6 +12,10 @@ on:
       - '.github/workflows/snapshot-restore.yml'
   push:
     branches: [work/gpt-snapshot-restore]
+    paths:
+      - 'UnifiedField/LocalOrchestrator/snapshot-restore.cjs'
+      - 'UnifiedField/LocalOrchestrator/snapshot-restore.test.cjs'
+      - '.github/workflows/snapshot-restore.yml'
 permissions:
   contents: read
 jobs:
