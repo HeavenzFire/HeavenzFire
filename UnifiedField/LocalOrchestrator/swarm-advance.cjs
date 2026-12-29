@@ -288,7 +288,10 @@ async function dispatchPinnedHttpsRequest(provider, resolution, { method='GET', 
           if (request && typeof request.destroy === 'function') request.destroy();
         });
         response.on('close', () => {
-          if (!settled) finish({ ok:false, code:response.complete === true ? 'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END' : 'PINNED_HTTPS_RESPONSE_CLOSED_EARLY' });
+          if (!settled) {
+            finish({ ok:false, code:response.complete === true ? 'PINNED_HTTPS_RESPONSE_CLOSED_BEFORE_END' : 'PINNED_HTTPS_RESPONSE_CLOSED_EARLY', statusCode:response.statusCode || null });
+            if (request && typeof request.destroy === 'function') request.destroy();
+          }
         });
         response.on('error', () => finish({ ok:false, code:'PINNED_HTTPS_RESPONSE_FAILED' }));
       });
