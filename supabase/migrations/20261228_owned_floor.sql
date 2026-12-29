@@ -27,7 +27,7 @@ alter table public.owned_floor_inference_receipts enable row level security;
 revoke all on public.owned_floor_dispatch_requests from anon, authenticated;
 revoke all on public.owned_floor_inference_receipts from anon, authenticated;
 grant select, insert on public.owned_floor_dispatch_requests to service_role;
-grant select, insert on public.owned_floor_inference_receipts to service_role;
+grant select, insert, update on public.owned_floor_inference_receipts to service_role;
 
 create or replace function public.claim_dispatch(p_request_id uuid)
 returns boolean language plpgsql security definer set search_path = public
