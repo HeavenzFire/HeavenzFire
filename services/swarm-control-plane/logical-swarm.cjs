@@ -15,7 +15,8 @@ function createLogicalSwarm(options={}) {
   const heartbeatTtlMs=integer(options.heartbeatTtlMs??90000,'heartbeatTtlMs',1000,3600000);
   const maxConcurrentInference=integer(options.maxConcurrentInference??1,'maxConcurrentInference',1,1024);
   const now=typeof options.now==='function'?options.now:Date.now;
-  const workers=new Map(), tasks=new Map(), idempotency=new Map(), inferenceEvents=new Map();
+  const workers=new Map(), tasks=new Map(), idempotency=new Map(), inferenceEvents=new Map(), inferenceSlots=new Map();
+  let activeInference=0;
   function snapWorker(w){ return {...w,capabilities:[...w.capabilities]}; }
   function register(input) {
     if (!input || typeof input!=='object') throw fail('invalid_worker','worker payload required');
@@ -63,8 +64,23 @@ function createLogicalSwarm(options={}) {
     w.currentTaskId=t.taskId;w.status='running';
     return {taskId:t.taskId,workerId:w.workerId,leaseToken:token,leaseUntil:t.leaseUntil};
   }
+  function beginInference(input) {
+    const w=workers.get(text(input?.workerId,'workerId',128)), t=tasks.get(text(input?.taskId,'taskId',128));
+    if(!w||!t||t.status!=='leased'||t.assignedWorkerId!==w.workerId) throw fail('inference_without_lease','inference requires task lease');
+    if(w.kind!=='dots') throw fail('service_worker_cannot_infer','service worker is not a model brain');
+    if(activeInference>=maxConcurrentInference) throw fail('inference_capacity','concurrent inference ceiling reached');
+    const slotId=text(input.slotId,'slotId',128);
+    if(inferenceSlots.has(slotId)) throw fail('duplicate_inference_slot','inference slot already exists');
+    inferenceSlots.set(slotId,{workerId:w.workerId,taskId:t.taskId,brain:w.brain});
+    activeInference++;
+    return {slotId,activeInference,maxConcurrentInference};
+  }
   function recordInference(input) {
     const eventId=text(input?.eventId,'eventId',128); if(inferenceEvents.has(eventId)) throw fail('duplicate_inference_event','event already counted');
+    const slotId=text(input.slotId,'slotId',128), slot=inferenceSlots.get(slotId);
+    if(!slot) throw fail('missing_inference_slot','completed inference requires a prior active inference slot');
+    const w=workers.get(text(input.workerId,'workerId',128)), t=tasks.get(text(input.taskId,'taskId',128));
+    if(slot.workerId!==input.workerId||slot.taskId!==input.taskId) throw fail('inference_slot_mismatch','inference slot owner mismatch');
     const w=workers.get(text(input.workerId,'workerId',128)), t=tasks.get(text(input.taskId,'taskId',128));
     if(!w||!t||t.status!=='leased'||t.assignedWorkerId!==w.workerId) throw fail('inference_without_lease','inference requires task lease');
     if(w.kind!=='dots') throw fail('service_worker_cannot_infer','service worker is not a model brain');
@@ -75,7 +91,7 @@ function createLogicalSwarm(options={}) {
     integer(input.inputTokens,'inputTokens',0,100000000);integer(input.outputTokens,'outputTokens',0,100000000);
     if(!/^[a-f0-9]{64}$/.test(outputSha256)) throw fail('invalid_output_hash','output hash invalid');
     const event={eventId,workerId:w.workerId,taskId:t.taskId,brain,model,provider,status:'completed',calls:1,inputTokens:input.inputTokens,outputTokens:input.outputTokens,outputSha256,completedAt:new Date(now()).toISOString()};
-    inferenceEvents.set(eventId,event);t.inferenceEventId=eventId;w.lastInferenceAt=event.completedAt;return {...event};
+    inferenceEvents.set(eventId,event);t.inferenceEventId=eventId;w.lastInferenceAt=event.completedAt;inferenceSlots.delete(slotId);activeInference--;return {...event};
   }
   function completeTask(input) {
     const t=tasks.get(text(input?.taskId,'taskId',128)), w=workers.get(text(input?.workerId,'workerId',128));
@@ -103,9 +119,9 @@ function createLogicalSwarm(options={}) {
     for(const t of tasks.values())taskCounts[t.status]++;
     for(const e of inferenceEvents.values()){const k=e.brain+'/'+e.provider+'/'+e.model;inferenceByBrain[k]=(inferenceByBrain[k]||0)+1;}
     return {logicalWorkersRegistered:workers.size,logicalWorkerLimit:maxLogicalWorkers,shardCount,workerCounts,workerKinds,taskCounts,
-      inferenceCalls:inferenceEvents.size,inferenceByBrain,activeInferenceConcurrencyLimit:maxConcurrentInference,
+      inferenceCalls:inferenceEvents.size,inferenceByBrain,activeInferenceConcurrencyLimit:maxConcurrentInference,activeInference,
       semantics:{registeredIsNotRunning:true,heartbeatIsNotInference:true,serviceWorkersAreNotInference:true}};
   }
-  return Object.freeze({register,heartbeat,createTask,claimTask,recordInference,completeTask,expireStale,snapshot});
+  return Object.freeze({register,heartbeat,createTask,claimTask,beginInference,recordInference,completeTask,expireStale,snapshot});
 }
 module.exports={createLogicalSwarm,stableShard,WORKER_KINDS,WORKER_STATES,TASK_STATES};
