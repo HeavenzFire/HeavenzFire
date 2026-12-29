@@ -130,9 +130,10 @@ async function runForkedDotBatch(options = {}) {
     entry.currentDot = job.dotId;
     active++;
     peakActive = Math.max(peakActive, active);
-    try { entry.child.send({ type: 'run', job: { dotId: job.dotId, value: job.value, delayMs: job.delayMs, leaseToken, fencingToken } }); }
+    const injectThisKill = killCount < injectKills && job.attempts === 1 && job.index < injectKills;
+    try { entry.child.send({ type: 'run', job: { dotId: job.dotId, value: job.value, delayMs: injectThisKill ? Math.max(job.delayMs, 1000) : job.delayMs, leaseToken, fencingToken } }); }
     catch { leases.delete(job.dotId); entry.busy = false; entry.currentDot = null; active = Math.max(0, active - 1); queue.unshift(job); try { entry.child.kill('SIGKILL'); } catch {} }
-    if (killCount < injectKills && job.attempts === 1 && job.index < injectKills) lease.injectKill = true;
+    if (injectThisKill) lease.injectKill = true;
   }
   function spawn() {
     if (stopped) return;
