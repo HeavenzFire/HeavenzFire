@@ -6,6 +6,8 @@ name: Inference mesh hosted verification
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - 'UnifiedField/InferenceMesh/supplied-receipt.cjs'
+      - 'UnifiedField/InferenceMesh/nonce-store.cjs'
+      - 'UnifiedField/InferenceMesh/nonce-store.test.cjs'
       - 'UnifiedField/InferenceMesh/supplied-receipt-v2.schema.json'
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'tools/inference-mesh/**'
@@ -43,8 +45,9 @@ jobs:
         run: |
           node --check UnifiedField/LocalOrchestrator/inference-mesh.cjs
           node --check UnifiedField/InferenceMesh/supplied-receipt.cjs
+          node --check UnifiedField/InferenceMesh/nonce-store.cjs
           node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
-          node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs
+          node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs UnifiedField/InferenceMesh/nonce-store.test.cjs
       - name: Probe only cached loopback engines and write signed acceptance receipt
         run: node tools/inference-mesh/hosted-probe.cjs
         env:
