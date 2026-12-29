@@ -46,6 +46,7 @@ async function main() {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', { mode: 0o600 });
   process.stdout.write(JSON.stringify({ status, actualInference: receipt.counts.actualInference, modelPulls: 0, spendUsd: 0, artifact: output }) + '\n');
+  if (status !== 'PASS') process.exitCode = 2;
 }
 
 main().catch(error => {
