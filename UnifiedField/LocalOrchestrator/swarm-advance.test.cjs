@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'); const assert=require('node:assert/strict');
-const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost}=require('./swarm-advance.cjs');
+const {validateRoleParity,negotiateRoute,createCircuitBreaker,executeWithFailover,isPublicOnlineHost,resolvePublicOnlineEndpoint}=require('./swarm-advance.cjs');
 const ids=['architect','planner','researcher','requirements','designer','builder','integrator','test-engineer','security-reviewer','adversarial-verifier','reliability-engineer','performance-analyst','documentation','evidence-auditor','release-manager','synthesis'];
 const roles=ids.map((id,i)=>({id,dependsOn:i===0?[]:[ids[i-1]]}));
 const providers=[
@@ -179,4 +179,47 @@ test('online host classifier rejects IPv6 literals including mapped and scoped f
   for (const host of ['::1', '::', 'fc00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1', '2001:db8::1', 'fe80::1%eth0']) {
     assert.equal(isPublicOnlineHost(host), false, host);
   }
+});
+
+test('DNS guard rejects a hostname when any resolved answer is private or non-IPv4', async () => {
+  const provider = { ...providers[0], endpoint:'https://inference.example.com/v1' };
+  for (const records of [
+    [{address:'8.8.8.8',family:4},{address:'127.0.0.1',family:4}],
+    [{address:'8.8.8.8',family:4},{address:'::1',family:6}],
+    [{address:'169.254.169.254',family:4}],
+    []
+  ]) {
+    const result = await resolvePublicOnlineEndpoint(provider, { lookup:async()=>records });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.addresses, []);
+  }
+});
+test('DNS guard rejects resolution errors and unsafe provider policy before lookup', async () => {
+  let calls=0;
+  const lookup=async()=>{calls++;throw new Error('resolver detail must not escape');};
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  assert.equal((await resolvePublicOnlineEndpoint(provider,{lookup})).code,'DNS_RESOLUTION_FAILED');
+  assert.equal((await resolvePublicOnlineEndpoint({...provider,endpoint:'http://inference.example.com/v1'},{lookup})).code,'UNSAFE_ONLINE_ENDPOINT');
+  assert.equal(calls,1);
+});
+test('DNS guard returns only validated public addresses and pins the hostname lookup', async () => {
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const result=await resolvePublicOnlineEndpoint(provider,{lookup:async(host,options)=>{
+    assert.equal(host,'inference.example.com');
+    assert.deepEqual(options,{all:true,verbatim:true});
+    return [{address:'8.8.8.8',family:4},{address:'1.1.1.1',family:4},{address:'8.8.8.8',family:4}];
+  }});
+  assert.equal(result.ok,true);
+  assert.deepEqual(result.addresses,[{address:'8.8.8.8',family:4},{address:'1.1.1.1',family:4}]);
+  const first=await new Promise((resolve,reject)=>result.lookup('inference.example.com',{},(err,address,family)=>err?reject(err):resolve({address,family})));
+  const second=await new Promise((resolve,reject)=>result.lookup('inference.example.com',{},(err,address,family)=>err?reject(err):resolve({address,family})));
+  assert.deepEqual(first,{address:'8.8.8.8',family:4});
+  assert.deepEqual(second,{address:'1.1.1.1',family:4});
+  const all=await new Promise((resolve,reject)=>result.lookup('inference.example.com',{all:true},(err,records)=>err?reject(err):resolve(records)));
+  assert.deepEqual(all,result.addresses);
+});
+test('pinned DNS lookup refuses a different hostname instead of resolving it', async () => {
+  const result=await resolvePublicOnlineEndpoint({...providers[0],endpoint:'https://inference.example.com/v1'},{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const error=await new Promise(resolve=>result.lookup('attacker.example.com',{},err=>resolve(err)));
+  assert.equal(error.code,'ENOTFOUND');
 });
