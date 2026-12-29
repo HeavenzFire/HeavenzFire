@@ -240,14 +240,26 @@ class SQLiteCheckpointAuthority:
     def current(self) -> TrustedCheckpoint:
         connection = self._connect()
         try:
-            row = connection.execute("""
+            rows = connection.execute("""
                 SELECT sequence, previous_anchor_hash, anchor_hash, repository,
                        branch, commit_sha, key_id, recorded_at
-                FROM trusted_checkpoint_history ORDER BY sequence DESC LIMIT 1
-            """).fetchone()
-            if row is None:
+                FROM trusted_checkpoint_history ORDER BY sequence ASC
+            """).fetchall()
+            if not rows:
                 raise RuntimeError("checkpoint authority history missing")
-            sequence, previous, anchor_hash, repository, branch, commit_sha, key_id, recorded_at = row
+            expected_previous = self.ZERO_HASH
+            for expected_sequence, row in enumerate(rows):
+                sequence, previous, anchor_hash = row[0], row[1], row[2]
+                if sequence != expected_sequence or previous != expected_previous:
+                    raise RuntimeError("checkpoint authority history chain invalid")
+                self._hash(anchor_hash, "stored_anchor_hash")
+                expected_previous = anchor_hash
+            sequence, previous, anchor_hash, repository, branch, commit_sha, key_id, recorded_at = rows[-1]
+            head = connection.execute("""
+                SELECT sequence, anchor_hash FROM trusted_checkpoint WHERE singleton = 1
+            """).fetchone()
+            if head != (sequence, anchor_hash):
+                raise RuntimeError("checkpoint authority head/history mismatch")
             return TrustedCheckpoint(
                 sequence, anchor_hash, previous, repository, branch, commit_sha,
                 key_id, datetime.fromisoformat(recorded_at)
@@ -510,6 +522,18 @@ if __name__ == "__main__":
                     branch="fix/hive-orchestrator-ready", commit_sha="b" * 40,
                     key_id="c" * 64, recorded_at=self.now,
                 )
+
+
+        def test_truncated_history_is_detected_against_authority_head(self):
+            self.advance_one()
+            connection = sqlite3.connect(self.database)
+            try:
+                connection.execute("DELETE FROM trusted_checkpoint_history WHERE sequence = 1")
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "history chain invalid|head/history mismatch"):
+                self.authority.current()
 
         def test_authority_database_uses_full_synchronous_mode(self):
             connection = self.authority._connect()
