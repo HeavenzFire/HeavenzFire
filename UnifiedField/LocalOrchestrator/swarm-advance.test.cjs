@@ -837,3 +837,49 @@ test('pinned HTTPS dispatch detaches abort listeners after success and ignores l
   assert.equal(responseDestroyed,false);
   assert.equal(listeners.size,0);
 });
+
+
+test('pinned HTTPS dispatch detaches abort listeners after every terminal failure', async () => {
+  const { EventEmitter } = require('node:events');
+  const provider={...providers[0],endpoint:'https://inference.example.com/v1'};
+  const resolution=await resolvePublicOnlineEndpoint(provider,{lookup:async()=>[{address:'8.8.8.8',family:4}]});
+  const scenarios=[
+    {code:'PINNED_HTTPS_REQUEST_FAILED',emit(request){queueMicrotask(()=>request.emit('error',new Error('private transport detail')));}},
+    {code:'PINNED_HTTPS_TIMEOUT',timeout:true},
+    {code:'PINNED_HTTPS_RESPONSE_ABORTED',response:true}
+  ];
+  for(const scenario of scenarios){
+    const listeners=new Set();
+    const signal={
+      aborted:false,
+      addEventListener(type,listener){if(type==='abort')listeners.add(listener);},
+      removeEventListener(type,listener){if(type==='abort')listeners.delete(listener);},
+      abort(){this.aborted=true;for(const listener of [...listeners])listener();}
+    };
+    let requestDestroyed=false,responseDestroyed=false;
+    const httpsClient={request(options,callback){
+      const request=new EventEmitter();
+      request.write=()=>{};
+      request.end=()=>{
+        if(scenario.emit)scenario.emit(request);
+        if(scenario.response){
+          const response=new EventEmitter();
+          response.statusCode=200;response.headers={};response.complete=false;
+          response.destroy=()=>{responseDestroyed=true;};
+          callback(response);
+          queueMicrotask(()=>response.emit('aborted'));
+        }
+      };
+      request.destroy=()=>{requestDestroyed=true;};
+      request.setTimeout=(ms,handler)=>{if(scenario.timeout)queueMicrotask(handler);};
+      return request;
+    }};
+    const result=await dispatchPinnedHttpsRequest(provider,resolution,{signal,httpsClient});
+    assert.equal(result.code,scenario.code);
+    assert.equal(listeners.size,0,scenario.code);
+    signal.abort();
+    assert.equal(listeners.size,0,scenario.code);
+    if(scenario.code!=='PINNED_HTTPS_TIMEOUT')assert.equal(requestDestroyed,false,scenario.code);
+    if(scenario.response)assert.equal(responseDestroyed,false,scenario.code);
+  }
+});
