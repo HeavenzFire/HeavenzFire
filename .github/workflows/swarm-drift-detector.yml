@@ -1,0 +1,35 @@
+name: Swarm observability drift detector
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/drift-detector.js'
+      - 'tools/swarm/check-drift.cjs'
+      - 'tools/swarm/drift-detector.test.cjs'
+      - '.github/workflows/swarm-drift-detector.yml'
+  push:
+    branches:
+      - hardbake/local-orchestrator-dots
+    paths:
+      - 'src/core/drift-detector.js'
+      - 'tools/swarm/check-drift.cjs'
+      - 'tools/swarm/drift-detector.test.cjs'
+      - '.github/workflows/swarm-drift-detector.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  drift-detector:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check src/core/drift-detector.js
+          node --check tools/swarm/check-drift.cjs
+      - name: Drift detector regression tests
+        run: node --test tools/swarm/drift-detector.test.cjs
