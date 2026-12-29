@@ -22,6 +22,14 @@ async function runForkedDotBatch(options = {}) {
   const leaseMs = Math.max(250, Math.min(60000, Number(options.leaseMs || 3000)));
   const heartbeatMs = Math.max(25, Math.min(leaseMs / 3, Number(options.heartbeatMs || 100)));
   const maxAttempts = Math.max(2, Math.min(10, Number(options.maxAttempts || 4)));
+  const spawnWaveSize = Math.max(1, Math.min(64, Math.floor(Number(options.spawnWaveSize || 16))));
+  const spawnWaveIntervalMs = Math.max(0, Math.min(5000, Number(options.spawnWaveIntervalMs ?? 50)));
+  const startupTimeoutMs = Math.max(1000, Math.min(300000, Number(options.startupTimeoutMs || 120000)));
+  const rssGuardBytes = Math.max(256 * 1024 * 1024, Number(options.rssGuardBytes || Math.floor(3.5 * 1024 * 1024 * 1024)));
+  if (!Number.isInteger(spawnWaveSize) || spawnWaveSize < 1) throw new Error('scale_spawn_wave_size_invalid');
+  if (!Number.isInteger(spawnWaveIntervalMs) || spawnWaveIntervalMs < 0) throw new Error('scale_spawn_wave_interval_invalid');
+  if (!Number.isInteger(startupTimeoutMs) || startupTimeoutMs < 1000) throw new Error('scale_startup_timeout_invalid');
+  if (!Number.isSafeInteger(rssGuardBytes) || rssGuardBytes < 256 * 1024 * 1024) throw new Error('scale_rss_guard_invalid');
   let cgroupMemoryChecked = false;
   if (process.platform === 'linux') {
     try {
@@ -70,6 +78,13 @@ async function runForkedDotBatch(options = {}) {
   let nextWorkerId = 0;
   let spawnFailures = 0;
   let stopped = false;
+  let startupReady = 0;
+  let startupCompletedAt = null;
+  let spawnWaveCount = 0;
+  let queuedSpawns = 0;
+  let currentWave = null;
+  let waveDelayTimer = null;
+  let startupTimer = null;
   let resolveDone;
   let rejectDone;
   const done = new Promise((resolve, reject) => { resolveDone = resolve; rejectDone = reject; });
@@ -98,6 +113,13 @@ async function runForkedDotBatch(options = {}) {
     peakTotalRssBytes = Math.max(peakTotalRssBytes, total + process.memoryUsage().rss);
     try { peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0); } catch {}
     peakLiveWorkers = Math.max(peakLiveWorkers, workersById.size);
+    const observed = Math.max(total + process.memoryUsage().rss, peakCgroupMemoryBytes);
+    if (observed > rssGuardBytes && !stopped) {
+      stopped = true;
+      errors++;
+      rejectDone(new Error('scale_pool_rss_guard_exceeded'));
+      for (const entry of workersById.values()) { try { entry.child.kill('SIGKILL'); } catch {} }
+    }
   }
   function maybeFinish() {
     if (completed === dots.length && active === 0 && queue.length === 0 && leases.size === 0 && !stopped) {
@@ -115,6 +137,9 @@ async function runForkedDotBatch(options = {}) {
         peakActiveWorkers: peakActive, killCount, recoveries, heartbeatCount, staleResultMessages, leaseTimeoutKills, errors,
         latencyMs: { p50: percentile(latencies, 0.50), p95: percentile(latencies, 0.95), max: latencies.length ? Math.max(...latencies) : null },
         elapsedMs, dotsPerSecond: Number((dots.length / Math.max(elapsedMs / 1000, 0.001)).toFixed(2)),
+        startupDurationMs: startupCompletedAt === null ? null : startupCompletedAt - startedAt,
+        startupReadyWorkers: startupReady, spawnWaveCount,
+        startupTimeoutMs, spawnWaveSize, spawnWaveIntervalMs, rssGuardBytes,
         peakWorkerRssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
         receipts
       };
@@ -144,8 +169,32 @@ async function runForkedDotBatch(options = {}) {
     catch { leases.delete(job.dotId); entry.busy = false; entry.currentDot = null; active = Math.max(0, active - 1); queue.unshift(job); try { entry.child.kill('SIGKILL'); } catch {} }
     if (injectThisKill) lease.injectKill = true;
   }
-  function spawn() {
+  function markWaveSettled(entry) {
+    if (!entry.wave || entry.waveSettled) return;
+    entry.waveSettled = true;
+    entry.wave.remaining--;
+    if (entry.wave.remaining === 0 && currentWave === entry.wave) {
+      currentWave = null;
+      waveDelayTimer = setTimeout(pumpSpawnWaves, spawnWaveIntervalMs);
+      waveDelayTimer.unref();
+    }
+  }
+  function pumpSpawnWaves() {
+    if (stopped || currentWave || queuedSpawns < 1) return;
+    const count = Math.min(spawnWaveSize, queuedSpawns);
+    queuedSpawns -= count;
+    spawnWaveCount++;
+    const wave = { remaining: count };
+    currentWave = wave;
+    for (let i = 0; i < count; i++) spawnOne(wave);
+  }
+  function queueSpawn() {
     if (stopped) return;
+    queuedSpawns++;
+    pumpSpawnWaves();
+  }
+  function spawnOne(wave) {
+    if (stopped) { wave.remaining--; return; }
     const workerId = 'dot-worker-' + (++nextWorkerId);
     let child;
     try { child = fork(WORKER_PATH, [], {
@@ -154,17 +203,37 @@ async function runForkedDotBatch(options = {}) {
       execArgv: ['--max-old-space-size=16', '--v8-pool-size=1']
     }); } catch (error) {
       spawnFailures++; errors++;
-      if (spawnFailures >= 8) { stopped = true; rejectDone(new Error('scale_pool_worker_spawn_failed:' + String(error.code || error.message))); }
-      else setTimeout(spawn, 50 * spawnFailures).unref();
+      wave.remaining--;
+      if (wave.remaining === 0 && currentWave === wave) {
+        currentWave = null;
+        waveDelayTimer = setTimeout(pumpSpawnWaves, spawnWaveIntervalMs);
+        waveDelayTimer.unref();
+      }
+      if (spawnFailures >= 8) {
+        stopped = true;
+        rejectDone(new Error('scale_pool_worker_spawn_failed:' + String(error.code || error.message)));
+      } else {
+        setTimeout(queueSpawn, 50 * spawnFailures).unref();
+      }
       return;
     }
-    const entry = { workerId, child, ready: false, busy: false, dead: false, currentDot: null };
+    const entry = { workerId, child, ready: false, busy: false, dead: false, currentDot: null, wave, waveSettled: false };
     workersById.set(workerId, entry);
     if (child.pid) seenPids.add(child.pid);
     child.on('error', () => { entry.dead = true; });
     child.on('message', message => {
       if (!message || message.workerId !== workerId) return;
-      if (message.type === 'ready') { entry.ready = true; schedule(entry); return; }
+      if (message.type === 'ready') {
+        entry.ready = true;
+        startupReady++;
+        markWaveSettled(entry);
+        if (startupReady >= workers && startupCompletedAt === null) {
+          startupCompletedAt = Date.now();
+          if (startupTimer) clearTimeout(startupTimer);
+        }
+        schedule(entry);
+        return;
+      }
       if (message.type === 'heartbeat') {
         const lease = leases.get(message.dotId);
         if (lease && lease.leaseToken === message.leaseToken && lease.fencingToken === message.fencingToken && lease.workerId === workerId) { lease.heartbeatAt = Date.now(); heartbeatCount++; }
@@ -195,6 +264,7 @@ async function runForkedDotBatch(options = {}) {
     });
     child.on('exit', () => {
       entry.dead = true;
+      markWaveSettled(entry);
       if (entry.busy && entry.currentDot) {
         const lease = leases.get(entry.currentDot);
         if (lease && lease.workerId === workerId) {
@@ -204,11 +274,11 @@ async function runForkedDotBatch(options = {}) {
         }
       }
       workersById.delete(workerId);
-      if (!stopped && (completed < dots.length || queue.length || leases.size)) spawn();
+      if (!stopped && (completed < dots.length || queue.length || leases.size)) queueSpawn();
       maybeFinish();
     });
   }
-  const rssTimer = setInterval(sampleRss, 250);
+  const rssTimer = setInterval(sampleRss, 100);
   const leaseTimer = setInterval(() => {
     const now = Date.now();
     for (const [dotId, lease] of leases) {
@@ -218,11 +288,23 @@ async function runForkedDotBatch(options = {}) {
     }
   }, Math.max(50, Math.floor(leaseMs / 3)));
   leaseTimer.unref();
-  for (let i = 0; i < workers; i++) spawn();
+  startupTimer = setTimeout(() => {
+    if (startupReady < workers && !stopped) {
+      stopped = true;
+      errors++;
+      rejectDone(new Error('scale_pool_startup_timeout'));
+      for (const entry of workersById.values()) { try { entry.child.kill('SIGKILL'); } catch {} }
+    }
+  }, startupTimeoutMs);
+  startupTimer.unref();
+  queuedSpawns = workers;
+  pumpSpawnWaves();
   try {
     const result = await done;
     clearInterval(leaseTimer);
     clearInterval(rssTimer);
+    if (startupTimer) clearTimeout(startupTimer);
+    if (waveDelayTimer) clearTimeout(waveDelayTimer);
     sampleRss();
     await Promise.all([...workersById.values()].map(entry => new Promise(resolve => {
       if (entry.dead || entry.child.exitCode !== null) return resolve();
@@ -233,6 +315,8 @@ async function runForkedDotBatch(options = {}) {
   } catch (error) {
     clearInterval(leaseTimer);
     clearInterval(rssTimer);
+    if (startupTimer) clearTimeout(startupTimer);
+    if (waveDelayTimer) clearTimeout(waveDelayTimer);
     for (const entry of workersById.values()) { try { entry.child.kill('SIGKILL'); } catch {} }
     throw error;
   }

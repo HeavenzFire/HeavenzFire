@@ -27,6 +27,17 @@ test('tools/swarm launch-10k entrypoint runs 256 forked workers and persists sig
     assert.equal(receipt.entrypoint, 'tools/swarm/launch-10k.cjs');
     assert.equal(receipt.invocation.workers, 256);
     assert.equal(receipt.invocation.dots, 10000);
+    assert.equal(receipt.invocation.spawnWaveSize, 16);
+    assert.equal(receipt.invocation.spawnWaveIntervalMs, 50);
+    assert.equal(receipt.invocation.startupTimeoutMs, 120000);
+    assert.equal(receipt.invocation.rssGuardBytes, Math.floor(3.5 * 1024 * 1024 * 1024));
+    assert.equal(receipt.metrics.spawnWaveSize, 16);
+    assert.equal(receipt.metrics.spawnWaveIntervalMs, 50);
+    assert.equal(receipt.metrics.startupTimeoutMs, 120000);
+    assert.equal(receipt.metrics.rssGuardBytes, Math.floor(3.5 * 1024 * 1024 * 1024));
+    assert.ok(receipt.metrics.startupReadyWorkers >= 256);
+    assert.ok(receipt.metrics.spawnWaveCount >= 16);
+    assert.ok(receipt.metrics.startupDurationMs > 0);
     assert.equal(receipt.metrics.completed, 10000);
     assert.equal(receipt.metrics.uniqueReceipts, 10000);
     assert.equal(receipt.metrics.verifiedReceipts, 10000);

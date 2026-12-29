@@ -71,6 +71,10 @@ async function main() {
     admissionJournalPath: path.join(dataDir, 'admission.jsonl')
   });
 
+  const spawnWaveSize = 16;
+  const spawnWaveIntervalMs = 50;
+  const startupTimeoutMs = 120000;
+  const rssGuardBytes = Math.floor(3.5 * 1024 * 1024 * 1024);
   const started = performance.now();
   try {
     const dots = Array.from({ length: dotCount }, (_, index) => ({
@@ -79,7 +83,8 @@ async function main() {
       delayMs
     }));
     const result = await app.runScaleDots({
-      dots, workers, injectKills, heartbeatMs, leaseMs, maxAttempts: 4
+      dots, workers, injectKills, heartbeatMs, leaseMs, maxAttempts: 4,
+      spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes
     });
     const durationMs = Number((performance.now() - started).toFixed(3));
     const { receipts, ...poolMetrics } = result;
@@ -93,6 +98,7 @@ async function main() {
       invocation: {
         argv: process.argv,
         workers, dots: dotCount, injectKills, delayMs, heartbeatMs, leaseMs,
+        spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes,
         environment: {
           HF_ORCHESTRATOR_SCALE_WORKERS: process.env.HF_ORCHESTRATOR_SCALE_WORKERS || null,
           HF_ORCHESTRATOR_SCALE_DOTS: process.env.HF_ORCHESTRATOR_SCALE_DOTS || null,
