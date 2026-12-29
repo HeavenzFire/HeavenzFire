@@ -125,7 +125,13 @@ test('144A browser-run API executes approved scoped Edge task and rejects unsafe
     });
     assert.equal(writeAction.status, 400);
   } finally {
-    bridge.kill();
+    if (bridge.exitCode === null) {
+      await new Promise(resolve => {
+        const timer = setTimeout(resolve, 5000);
+        bridge.once('exit', () => { clearTimeout(timer); resolve(); });
+        bridge.kill();
+      });
+    }
     await new Promise(resolve => fixture.close(resolve));
     fs.rmSync(root, { recursive: true, force: true });
   }

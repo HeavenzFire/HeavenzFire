@@ -12,6 +12,15 @@ const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
 const { createPeerLinkAgent } = require('../PeerLink/peerlink-agent.cjs');
 const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
+function testCapacityOptions() {
+  return {
+    resourceProvider: () => ({
+      cpuCount: 16,
+      totalMemoryBytes: 16 * 1024 * 1024 * 1024,
+      availableMemoryBytes: 8 * 1024 * 1024 * 1024
+    })
+  };
+}
 
 function roleOutputFor(roleId) {
   const responses = {
@@ -502,6 +511,7 @@ test('task scheduler dispatches all 16 roles through the local llama.cpp adapter
     port: 0,
     ledgerPath: path.join(directory, 'tasks.jsonl'),
     approvalVerifier: testApprovalVerifier,
+    capacityOptions: testCapacityOptions(),
     provider: 'llama-cpp',
     llamaCppUrl: 'http://127.0.0.1:18080',
     model: 'qwen2.5-0.5b-instruct-q4_k_m.gguf',
@@ -708,6 +718,7 @@ test('task scheduler dispatches all role calls through the authenticated Heavenz
     port: 0,
     ledgerPath: path.join(directory, 'tasks.jsonl'),
     approvalVerifier: testApprovalVerifier,
+    capacityOptions: testCapacityOptions(),
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://127.0.0.1:18796',
     gatewayToken: 'local-bearer-token-12345678901234567890',
@@ -769,6 +780,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-llama-dag-test-'));
   const app = createOrchestrator({
     port: 0, ledgerPath: path.join(directory, 'tasks.jsonl'), approvalVerifier: testApprovalVerifier, runtimeEvidence: TEST_RUNTIME_EVIDENCE,
+    capacityOptions: testCapacityOptions(),
     provider: 'llama-cpp', executionModel: 'dependency-dag',
     llamaCppUrl: 'http://127.0.0.1:11800', model: 'heavenzfire-qwen-0.5b',
     invoke: async ({ agent }) => ({ agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id), model: 'heavenzfire-qwen-0.5b' })
@@ -920,6 +932,7 @@ test('approved dependency-DAG run persists role checkpoints before inference and
     ledgerPath,
     approvalVerifier: testApprovalVerifier,
     runtimeEvidence: TEST_RUNTIME_EVIDENCE,
+    capacityOptions: testCapacityOptions(),
     invoke: async ({ agent }) => {
       const saved = ledger.load().find(task => task.goal === goal);
       if (saved && saved.state === 'running' && saved.results.some(item => item.agentId === agent.id && item.state === 'running')) observedRunningCheckpoint = true;
@@ -956,6 +969,7 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     port: 0,
     ledgerPath: path.join(dispatchDir, 'tasks.jsonl'),
     approvalVerifier: testApprovalVerifier,
+    capacityOptions: testCapacityOptions(),
     runtimeEvidence: TEST_RUNTIME_EVIDENCE,
     invoke: async ({ agent }) => {
       if (agent.id === 'architect') {

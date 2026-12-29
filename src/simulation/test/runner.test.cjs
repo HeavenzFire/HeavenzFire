@@ -5,8 +5,9 @@ const { executeRun, replay, detectFlakes } = require('../runner.cjs');
 
 function makeAdapter() {
   return {
+    dispatched: [],
     async create({ seed }) { return { seed, position: 0, events: [] }; },
-    async dispatch(world, event) { world.events.push(event.type); if (event.type === 'impulse') world.position += event.payload.amount; },
+    async dispatch(world, event) { this.dispatched.push(event.type); world.events.push(event.type); if (event.type === 'impulse') world.position += event.payload.amount; },
     async step(world, { dt, rng }) { world.position += rng.next() * dt; },
     async snapshot(world) { return { position: world.position, events: world.events.slice() }; },
     async dispose() {}
@@ -14,9 +15,11 @@ function makeAdapter() {
 }
 
 test('headless run applies events and emits deterministic checkpoints', async () => {
-  const result = await executeRun({ adapter: makeAdapter(), seed: 35, ticks: 20, events: [{ tick: 3, type: 'impulse', payload: { amount: 4 } }] });
+  const adapter = makeAdapter();
+  const result = await executeRun({ adapter, seed: 35, ticks: 20, events: [{ tick: 3, type: 'impulse', payload: { amount: 4 } }] });
   assert.equal(result.status, 'passed');
   assert.equal(result.eventsApplied, 1);
+  assert.deepEqual(adapter.dispatched, ['impulse']);
   assert.equal(result.checkpoints.length, 20);
   assert.match(result.finalHash, /^[a-f0-9]{64}$/);
 });

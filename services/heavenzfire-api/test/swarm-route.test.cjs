@@ -30,6 +30,7 @@ test('authenticated swarm route fans out through the configured provider and per
     await new Promise(resolve => setTimeout(resolve, 8));
     active -= 1;
     const userInput = request.input.find(item => item.role === 'user').content;
+    assert.match(userInput, /Rules:\n/);
     const agent = /Agent: ([a-z0-9-]+)/.exec(userInput);
     return new Response(JSON.stringify({ output_text: 'SWARM_OK_' + (agent ? agent[1] : 'UNKNOWN') }), {
       status: 200,
@@ -37,7 +38,7 @@ test('authenticated swarm route fans out through the configured provider and per
     });
   };
 
-  const server = createServer();
+  const server = createServer({ capacityOptions: { resourceProvider: () => ({ cpuCount: 16, totalMemoryBytes: 16 * 1024 * 1024 * 1024, availableMemoryBytes: 8 * 1024 * 1024 * 1024 }) } });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     global.fetch = oldFetch;
@@ -77,6 +78,7 @@ test('authenticated swarm route fans out through the configured provider and per
   assert.equal(report.status, 'completed');
   assert.equal(report.plannedAgents, 16);
   assert.equal(report.completedAgents, 16);
+  assert.equal(report.effectiveConcurrency, 16);
   assert.equal(report.peakConcurrency, 16);
   assert.equal(peak, 16);
   assert.ok(report.evidenceFile);
@@ -86,7 +88,7 @@ test('authenticated swarm route fans out through the configured provider and per
 test('swarm endpoint rejects null JSON instead of throwing an internal error', async t => {
   const oldKeys = process.env.HF_API_KEYS;
   process.env.HF_API_KEYS = 'swarm-null-test-token';
-  const server = createServer();
+  const server = createServer({ capacityOptions: { resourceProvider: () => ({ cpuCount: 16, totalMemoryBytes: 16 * 1024 * 1024 * 1024, availableMemoryBytes: 8 * 1024 * 1024 * 1024 }) } });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => {
     if (oldKeys === undefined) delete process.env.HF_API_KEYS;

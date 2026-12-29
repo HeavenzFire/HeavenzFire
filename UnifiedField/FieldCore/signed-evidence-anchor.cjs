@@ -95,13 +95,13 @@ function createSignedEvidenceAnchor({ manifest, ledgerPath, repository, branch, 
 }
 
 function verifySignedEvidenceAnchor(envelope, { publicKey, manifest, ledgerPath, expectedRepository, expectedBranch,
-  expectedCommitSha, minimumSequence, expectedPreviousAnchorHash, now = Date.now(),
+  expectedCommitSha, minimumSequence, expectedPreviousAnchorHash, now,
   maxClockSkewMs = MAX_CLOCK_SKEW_MS } = {}) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('anchor_envelope_invalid');
   if (!publicKey || !manifest || typeof ledgerPath !== 'string' || !ledgerPath.trim() || typeof expectedRepository !== 'string' ||
       typeof expectedBranch !== 'string' || typeof expectedCommitSha !== 'string' ||
       !Number.isSafeInteger(minimumSequence) || minimumSequence < 1 ||
-      expectedPreviousAnchorHash === undefined) {
+      expectedPreviousAnchorHash === undefined || !Number.isFinite(now)) {
     throw new Error('anchor_trust_context_required');
   }
   if (!COMMIT_RE.test(expectedCommitSha)) throw new Error('anchor_expected_commit_invalid');

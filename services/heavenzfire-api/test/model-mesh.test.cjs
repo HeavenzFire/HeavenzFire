@@ -99,5 +99,7 @@ test('collapse-consensus synthesizes ranked independent outputs', async () => {
   assert.match(result.collapsedOutput, /reliable audit/);
   assert.equal(calls.length, 3);
   assert.equal(calls[2].model, 'synth');
+  assert.match(calls[2].messages[1].content, /Original prompt:\n/);
+  assert.match(calls[2].messages[1].content, /Independent model responses:\n/);
   assert.equal(result.states.length, 2);
 });

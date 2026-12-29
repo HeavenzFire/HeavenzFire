@@ -42,7 +42,7 @@ function verify(anchor, overrides = {}) {
     publicKey: keys.publicKey, manifest, ledgerPath,
     expectedRepository: base.repository, expectedBranch: base.branch,
     expectedCommitSha: base.commitSha, minimumSequence: 1,
-    expectedPreviousAnchorHash: null, ...overrides
+    expectedPreviousAnchorHash: null, now, ...overrides
   });
 }
 

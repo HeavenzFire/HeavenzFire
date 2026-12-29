@@ -22,6 +22,7 @@ test('runs bounded parallel workers and persists hash-verifiable evidence', asyn
   const swarm = createAgentSwarm({
     maxAgents: 16,
     maxConcurrency: 3,
+    capacityOptions: { reserveMemoryBytes: 0, memoryPerWorkerBytes: 1 },
     stateDir,
     dispatch: async ({ agent }) => {
       active += 1;
@@ -81,6 +82,7 @@ test('isolates individual agent failures and reports partial completion', async 
   const swarm = createAgentSwarm({
     maxAgents: 4,
     maxConcurrency: 2,
+    capacityOptions: { reserveMemoryBytes: 0, memoryPerWorkerBytes: 1 },
     dispatch: async ({ agent }) => {
       if (agent.id === 'architecture') throw new Error('fixture failure');
       return 'OK_' + agent.id;
