@@ -117,3 +117,39 @@ Do not infer another workstream's completion from its assignment, a workflow fil
 - The branch protection endpoint reported protection disabled. Treat that as a governance gap to resolve through owner-approved repository administration, not as permission to change settings here.
 
 This document records the inspected state and proposed sequencing only. It does not certify enterprise production readiness, deployment, or completion of the other 47 workstreams.
+
+## Continuous refresh — latest branch observation
+
+**Observed source HEAD:** `bb11b12e65f6aabcda1f25b77d6d54dc17ce6524`  
+**Branch:** `fix/hive-orchestrator-ready`  
+**Recursive tree:** 1942 entries; truncated=false.  
+**Workflow definitions:** 137.  
+**Component registry:** 25 component records; 21 canonical repository identities; 25 accountable owners explicitly unassigned.
+
+The ownership reconciliation metadata is present in the registry: every record has a stable `repositoryGroupId`, relationship classification, and accountability state. Distinct components sharing a repository remain separate where their roles differ; no record was silently dropped. Repository namespace ownership is not substituted for human accountability.
+
+### Exact-SHA CI status at this refresh
+
+Commit status for `bb11b12e65f6aabcda1f25b77d6d54dc17ce6524`: **pending** (0 status contexts).  
+Push-triggered workflow runs returned for this exact SHA:
+
+```
+Instance 31 Integrity Evidence #52413383676: queued/no conclusion (head undefined)
+```
+
+This is not a green CI result. Pending/queued runs, missing status contexts, cancelled runs, and runs attached to earlier SHAs are not passes.
+
+The dedicated Instance 31 workflow is configured to test Node 22 signed-anchor/manifest/approval code, Python 3.12 SQLite nonce durability, and a Chromium page-realm harness. Its concurrency policy was changed to cancel stale runs on the same branch; consequently, rapid commits from parallel workstreams can supersede earlier runs. The run must finish on the final source SHA before CI is called green.
+
+### Scope limitation — account-wide repository refresh
+
+The source tree and component registry are refreshed to the observed branch revision. The 276-entry repository discovery snapshot remains dated 2026-10-20. The connected GitHub interface rejected account-wide repository-list/search endpoint requests during this pass; no current repository count is asserted. A full discovery refresh remains blocked on an authorized paginated listing/search result. Preserve the 276 historical rows and their original query metadata until a new complete result set can be reconciled.
+
+### Current disposition
+
+- Inventory tree freshness: refreshed to the observed branch SHA above.
+- Component grouping: reconciled across 25 registry records and 21 canonical repository identities.
+- Accountable ownership: **unassigned for all 25 components**, pending explicit owner evidence.
+- Signed-anchor test refinement: three new negative/edge-case tests are present in branch history.
+- Exact-SHA CI: **PENDING**, not a pass unless all required jobs finish successfully on the exact same SHA.
+- Production readiness: **ABSTAIN (0)** while the listed runtime, security, provenance, ownership, and operational exit criteria remain open.
