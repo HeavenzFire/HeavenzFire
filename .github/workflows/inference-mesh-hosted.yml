@@ -19,9 +19,8 @@ name: Inference mesh hosted verification
 permissions:
   contents: read
 
-# Re-trigger the hosted inference proof on the latest hardbake commit.
-# Inference verification is independent of head-proof; only newer inference
-# runs cancel stale inference runs, never exact-kill or cascade verification.
+# Keep the hosted inference proof aligned with the HEAD-bound readiness proof commit.
+# Inference verification has its own latest-wins group and cannot cancel other proof workflows.
 concurrency:
   group: inference-mesh-hosted-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
