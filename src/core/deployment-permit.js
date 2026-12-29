@@ -38,8 +38,10 @@ function keyId(value) {
   return crypto.createHash('sha256').update(pub.export({type:'spki',format:'der'})).digest('hex');
 }
 function validContext(c) {
-  return !!c && REPO.test(c.repository || '') && HASH.test(c.releaseSha256 || '') &&
-    ENV.test(c.environment || '') && ID.test(c.deploymentId || '');
+  return !!c && typeof c.repository === 'string' && REPO.test(c.repository) &&
+    typeof c.releaseSha256 === 'string' && HASH.test(c.releaseSha256) &&
+    typeof c.environment === 'string' && ENV.test(c.environment) &&
+    typeof c.deploymentId === 'string' && ID.test(c.deploymentId);
 }
 function payload(record) { const {signature, ...unsigned} = record; return Buffer.from(FORMAT + '\0' + canonical(unsigned)); }
 function build(request, privateKey) {
