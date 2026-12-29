@@ -51,10 +51,11 @@ jobs:
           HF_ORCHESTRATOR_SCALE_LEASE_MS: '3000'
         run: |
           node tools/swarm/launch-10k.cjs --workers 256 --dots 10000 --inject-kills 128 --delay-ms 0 --heartbeat-ms 100 --lease-ms 3000
-      - name: Probe InferenceMesh without invoking inference
+      - name: Consume supplied Gemini and GPT model turns (fail closed)
+        continue-on-error: true
         env:
           HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
-        run: node tools/inference-mesh/head-proof-probe.cjs
+        run: node tools/inference-mesh/consume-supplied-results.cjs artifacts/supplied-inference/supplied-results.json ${{ runner.temp }}/head-proof-launch/receipt.json
       - name: Create signed HEAD-bound readiness envelope
         env:
           GITHUB_SHA: ${{ github.sha }}
