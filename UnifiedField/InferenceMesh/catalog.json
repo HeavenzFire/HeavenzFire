@@ -7,7 +7,16 @@
     "autoDownload": false,
     "autoInstall": false,
     "modelWeightsVendored": false,
-    "externalInference": "supplied-result-only"
+    "externalInference": "supplied-result-only",
+    "modelCatalog": {
+      "mode": "runtime-inventory",
+      "scope": "all model identifiers reported by configured loopback engine inventory endpoints",
+      "networkDiscovery": false,
+      "modelDownloads": false,
+      "weightLicense": "unverified-until-model-attestation",
+      "openSourceStatus": "must-be-verified-per-exact-model-revision",
+      "note": "A runtime inventory is not a complete index of every publicly obtainable model and does not grant redistribution or use rights."
+    }
   },
   "engines": [
     {
@@ -299,7 +308,7 @@
       "role": "engine-adapter",
       "sourceLicense": "Apache-2.0",
       "status": "existing",
-      "notes": "Private InferenceMesh adapter repository; implementation committed on hardbake/inferencemesh-adapter-20261229, awaiting PR merge."
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     },
     {
       "repository": "HeavenzFire/hf-inference-sglang",
@@ -307,7 +316,7 @@
       "role": "engine-adapter",
       "sourceLicense": "Apache-2.0",
       "status": "existing",
-      "notes": "Private InferenceMesh adapter repository; implementation committed on hardbake/inferencemesh-adapter-20261229, awaiting PR merge."
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     },
     {
       "repository": "HeavenzFire/hf-inference-tgi",
@@ -315,7 +324,7 @@
       "role": "engine-adapter",
       "sourceLicense": "Apache-2.0",
       "status": "existing",
-      "notes": "Private InferenceMesh adapter repository; implementation committed on hardbake/inferencemesh-adapter-20261229, awaiting PR merge."
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     },
     {
       "repository": "HeavenzFire/hf-inference-localai",
@@ -323,7 +332,7 @@
       "role": "engine-adapter",
       "sourceLicense": "MIT",
       "status": "existing",
-      "notes": "Private InferenceMesh adapter repository; implementation committed on hardbake/inferencemesh-adapter-20261229, awaiting PR merge."
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     },
     {
       "repository": "HeavenzFire/hf-inference-transformers",
@@ -331,7 +340,7 @@
       "role": "engine-adapter",
       "sourceLicense": "Apache-2.0",
       "status": "existing",
-      "notes": "Private InferenceMesh adapter repository; implementation committed on hardbake/inferencemesh-adapter-20261229, awaiting PR merge."
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     },
     {
       "repository": "HeavenzFire/hf-inference-onnx",
@@ -339,7 +348,7 @@
       "role": "engine-adapter",
       "sourceLicense": "MIT",
       "status": "existing",
-      "notes": "Private InferenceMesh adapter repository; implementation committed on hardbake/inferencemesh-adapter-20261229, awaiting PR merge."
+      "notes": "Private InferenceMesh adapter repository; isolated adapter branch and PR opened, pending merge."
     }
   ]
 }
