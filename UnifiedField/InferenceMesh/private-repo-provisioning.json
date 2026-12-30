@@ -3,12 +3,12 @@
   "owner": "HeavenzFire",
   "connectorRepositoryCreationSupported": false,
   "executionPerformed": false,
-  "policy": "Owner-created private repositories were independently verified in GitHub. Adapter code, offline contract tests, and license-policy notices are committed only to hardbake/adapters-license-20261229 branches; changes target non-main hardbake/integration-20261229. No main writes, upstream source copies, model pulls, secret reads, provider calls, or spend.",
+  "policy": "All eight owner-created private repositories are verified private. Provider adapters, offline tests, and fail-closed license-policy notices passed exact-head adapter-contract CI and were merged into hardbake/integration-20261229. No main branch writes, upstream source copies, model pulls, secret reads, provider calls, or spend. License use remains blocked pending authoritative evidence.",
   "repositories": [
     {
       "name": "hf-inference-ollama",
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "ollama",
       "licenseRequirements": {
@@ -35,21 +35,23 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-ollama",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "7aa124fbf6217fd886ef4b33ff21f94a5f955405",
+      "adapterPR": 2
     },
     {
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
       "name": "hf-inference-llama-cpp",
@@ -77,17 +79,19 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-llama-cpp",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "50b1c150bb52ee6d73e53d88e2724a2952293bd6",
+      "adapterPR": 2
     },
     {
       "name": "hf-inference-vllm",
@@ -131,7 +135,7 @@
     },
     {
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
       "name": "hf-inference-openai-compat",
@@ -159,17 +163,19 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-openai-compat",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
-      "adapterCI": "QUEUED",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
+      "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "0b5f63943f08116f5d44a7e5ea07270a6d65fc42",
+      "adapterPR": 2
     },
     {
       "name": "hf-inference-transformers",
@@ -194,7 +200,7 @@
     {
       "name": "hf-inference-whisper",
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "whisper",
       "licenseRequirements": {
@@ -221,22 +227,24 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-whisper",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "035e37e2d5eb39dad7f0053943ab1feb8b070d5c",
+      "adapterPR": 2
     },
     {
       "name": "hf-inference-embeddings",
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "embeddings",
       "licenseRequirements": {
@@ -263,22 +271,24 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-embeddings",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "9329e8dbda353c2ec5205874544d79066c359ec1",
+      "adapterPR": 2
     },
     {
       "name": "hf-inference-supplied-gpt",
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gpt",
       "licenseRequirements": {
@@ -302,22 +312,24 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-supplied-gpt",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
-      "adapterCI": "QUEUED",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
+      "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "39f309abe162696561fda90a57f8adca7b8feefd",
+      "adapterPR": 2
     },
     {
       "name": "hf-inference-supplied-gemini",
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gemini",
       "licenseRequirements": {
@@ -341,22 +353,24 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-supplied-gemini",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
-      "adapterCI": "QUEUED",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
+      "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "9171b4170ec679db9ec3b959615330053092b237",
+      "adapterPR": 2
     },
     {
       "name": "hf-inference-supplied-muse",
       "visibility": "private",
-      "status": "existing-private-adapter-branch-committed",
+      "status": "existing-private-adapter-merged-to-hardbake-integration",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "muse",
       "licenseRequirements": {
@@ -380,17 +394,19 @@
       },
       "existingRepo": "HeavenzFire/hf-inference-supplied-muse",
       "visibilityVerified": true,
-      "adapterStatus": "branch-committed-merge-pending",
+      "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
       "adapterBranch": "hardbake/adapters-license-20261229",
       "mergeTargetBranch": "hardbake/integration-20261229",
-      "mergeStatus": "PENDING",
+      "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
         "adapter.test.cjs",
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
-      ]
+      ],
+      "integrationCommitSha": "326ec4e41ac15f99f5f92ff8c8786e1406262832",
+      "adapterPR": 2
     }
   ],
   "existingPrivateRepositories": [
@@ -446,22 +462,24 @@
     }
   ],
   "provisioningRouteRequested": "owner-created-existing-private-repositories",
-  "provisioningBlocker": "All eight target repositories now exist and are verified private. Adapter branches and PRs target a non-main integration branch; exact-head merges are pending. All eight license attestations remain pending and useAllowed=false.",
+  "provisioningBlocker": "Repository creation is complete and verified. Adapter/test/license-policy changes are merged into non-main hardbake/integration-20261229 branches. All eight license attestations remain PENDING with useAllowed=false until authoritative source, exact model/provider, dataset/tokenizer, retention, and redistribution evidence is reviewed.",
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
   "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
   "provisioningRouteStatus": "existing-private-repositories-verified",
   "provisioningAttempted": false,
   "licensePolicy": "Catalog source-license claims are not completed attestations. Each runtime requires authoritative source-license evidence and exact model, revision, dataset, tokenizer, use, and redistribution review. GPT/Gemini/Muse targets store supplied-result receipts only and require provider-terms, provenance, retention, and redistribution review. No model weights are pulled or vendored.",
-  "status": "GAP_PRIVATE_REPOS_VERIFIED_ADAPTERS_PENDING_MERGE_LICENSE",
+  "status": "GAP_LICENSE_ATTESTATIONS_PENDING",
   "ownerCreatedRepositoriesVerified": true,
   "adapterBranch": "hardbake/adapters-license-20261229",
   "adapterMergeTarget": "hardbake/integration-20261229",
-  "provisioningStatus": "GAP_PRIVATE_REPOS_VERIFIED_ADAPTERS_PENDING_MERGE_LICENSE",
+  "provisioningStatus": "EXISTING_PRIVATE_REPOSITORIES_VERIFIED_ADAPTERS_MERGED_LICENSE_GAP",
   "licenseAttestationSummary": {
     "targets": 8,
     "pending": 8,
     "completed": 0,
     "weightsPulled": 0,
     "weightsVendored": 0
-  }
+  },
+  "adapterStatus": "MERGED_TO_NON_MAIN_INTEGRATION_BRANCH",
+  "adapterCIStatus": "PASS_8_OF_8"
 }
