@@ -121,7 +121,7 @@ function main() {
   const receipt = {
     ...signedPayload,
     signing: { algorithm: 'Ed25519', publicKey: verificationKey,
-      signature: receiptSignature, signatureVerified }
+      signature: receiptSignature, verified: signatureVerified }
   };
   const output = path.join(process.cwd(), 'artifacts', 'inference-mesh-hosted-receipt.json');
   fs.mkdirSync(path.dirname(output), { recursive: true });
