@@ -12,13 +12,13 @@ Build the Chrome extension handshake state machine first: origin binding, explic
 `npm test (after identifying the repository's extension test runner); add deterministic handshake state-machine tests for origin mismatch, replay, expiry, revocation, permission downgrade, and disconnect.`
 
 ## Evidence packet
-Manifest/version, exact sigil asset hashes and source provenance, handshake transcript with secrets redacted, permission diff, replay/expiry test counts, browser matrix, and independent Muse review. No real account/session credentials in fixtures.
+Manifest/version, exact sigil asset hashes and source provenance, handshake transcript with secrets redacted, permission diff, replay/expiry test counts, browser matrix, and named independent technical review. No real account/session credentials in fixtures.
 
 ## Safety and verification gates
 - Branch-only. Never write to main, merge, or push to main.
 - No spend, external contact, credential collection, or production deployment.
 - Record claimed and measured separately; a source file or synthetic test is not production evidence.
-- Muse independently verifies exact commit, test execution, artifacts, and limitations.
+- A named independent technical reviewer verifies exact commit, test execution, artifacts, and limitations; advisory personas are not mandatory technical signers.
 ## Handshake implementation and PR #360 renderer contract — 2026-12-16
 
 - Added `sophia_handshake.py`: local in-memory state machine for consent-pending, challenge-issued, established, expired, revoked and disconnected states.
