@@ -54,7 +54,7 @@ The OpenAI adapter uses the Responses API and wraps the text response in the loc
 The mesh endpoint defaults to four independent branches:
 
 - Qwen: local Ollama model `qwen2.5:0.5b` (override with `QWEN_LOCAL_MODEL`).
-- Muse: a creative-response role implemented using local Ollama `gemma3:1b` (override with `MUSE_MODEL`). Muse is a workflow persona/model alias, not a separately verified external service.
+- Muse: a creative-response role implemented using local Ollama `gemma3:1b` (override with `MUSE_MODEL`). Muse is a workflow persona/model alias, not a separately verified external service. This local alias is separate from any legacy Muse avatar identity/prompts and from Zachary Dakota Hulse's digital mirror; it has no owner-approval or technical-signoff authority.
 - Gemini: Gemini API using `GEMINI_API_KEY` and `GEMINI_MODEL`.
 - GPT: OpenAI Responses API using `OPENAI_API_KEY` and `GPT_MODEL` or `OPENAI_MODEL`.
 
