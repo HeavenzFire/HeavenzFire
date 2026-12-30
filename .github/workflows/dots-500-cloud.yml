@@ -44,7 +44,9 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  group: dots-cascade-${{ github.ref }}
+  # A branch-wide group lets GitHub replace a pending cascade with a newer pending run.
+  # Key by exact commit so every hardbake HEAD gets its own complete six-wave proof.
+  group: dots-cascade-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   wave1:
