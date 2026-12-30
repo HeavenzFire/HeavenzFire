@@ -77,4 +77,4 @@ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({payload,signature
 fs.writeFileSync(path.join(out,'receipt-public.pem'),pair.publicKey.export({type:'spki',format:'pem'}));
 const receiptSha256=crypto.createHash('sha256').update(fs.readFileSync(path.join(out,'receipt.json'))).digest('hex');
 fs.writeFileSync(path.join(out,'receipt-verification.json'),JSON.stringify({verified,tamperRejected,receiptSha256},null,2)+'\n');
-process.stdout.write(JSON.stringify({commit,tree,totals,verified,tamperRejected,receiptSha256,envelope})+'\n');
+process.stdout.write(JSON.stringify({commit,tree,testedHead,totals,verified,tamperRejected,receiptSha256,envelope,swarmLifecycle:{status:swarmLifecycleEvidence.status,reason:swarmLifecycleEvidence.reason,sourceCommitSha:swarmLifecycleEvidence.sourceCommitSha,testedCommit:swarmLifecycleEvidence.proof&&swarmLifecycleEvidence.proof.testedCommit,entrypointReceiptVerified:swarmLifecycleEvidence.entrypointReceiptVerified}})+'\n');
