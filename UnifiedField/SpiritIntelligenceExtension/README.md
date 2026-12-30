@@ -64,7 +64,7 @@ The selector exposes **Sophia** and **Azazel** as form/reference labels only. Re
 - Only read-only tools and named inference tools are allowlisted.
 - Hosted fallback disabled by default and requires per-turn consent.
 - No automatic browser page reading or content script.
-- Audit receipts are HMAC-SHA256 sealed with a key generated and stored locally in this Chrome profile. They are installation-local integrity receipts, NOT a GitHub attestation, not a Zach identity signature, and not independent proof.
+- Build and test receipts are HMAC-SHA256 sealed by `scripts/validate.mjs` with a key generated under the user's local HeavenzFire state directory; the launch receipt is sealed in extension-local Chrome storage. All are machine/installation-local integrity receipts, NOT GitHub attestations, not a Zach identity signature, and not independent proof.
 - Memory can be inspected/exported/wiped and expires after 30 days.
 - The extension does not merge or mutate GitHub repositories.
 
