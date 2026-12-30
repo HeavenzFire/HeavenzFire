@@ -48,7 +48,9 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
         (p.inferenceEvidence.status === 'BLOCKED' && (gate.status !== 'gap' || gate.metric !== null))) return fail('inference_evidence_gate_mismatch');
   }
   if (p.schema === 'heavenzfire.local-green-receipt.v1') {
-    const swarm = verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.commit);
+    const lifecycleHead = p.testedHead || p.commit;
+    if (!COMMIT.test(lifecycleHead || '')) return fail('swarm_lifecycle_tested_head_invalid');
+    const swarm = verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, lifecycleHead);
     if (!swarm.valid) return fail('swarm_lifecycle_evidence_invalid');
     const gate = e.gates.find(item => item && item.name === 'swarmLifecycle');
     if (!gate || (swarm.status === 'PASS' && (gate.status !== 'pass' || canonical(gate.metric) !== canonical(swarm.metric))) ||
@@ -61,7 +63,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
-    else if (gate.name === 'swarmLifecycle') passes = !!gate.metric && gate.metric.completedAgents === 10000 && gate.metric.uniqueAgents === 10000 && gate.metric.waves === 6 && gate.metric.shards === 120 && gate.metric.launchWorkers >= 128 && gate.metric.launchDots === 10000 && gate.metric.launchCompleted === 10000 && gate.metric.launchUniqueReceipts === 10000 && gate.metric.launchVerifiedReceipts === 10000 && Number.isSafeInteger(gate.metric.killCount) && gate.metric.killCount > 0 && Number.isSafeInteger(gate.metric.recoveries) && gate.metric.recoveries > 0;
+    else if (gate.name === 'swarmLifecycle') passes = !!gate.metric && gate.metric.launchDots === 10000 && gate.metric.launchCompleted === 10000 && gate.metric.launchUniqueReceipts === 10000 && gate.metric.launchVerifiedReceipts === 10000 && Number.isSafeInteger(gate.metric.launchWorkers) && gate.metric.launchWorkers >= 128 && Number.isSafeInteger(gate.metric.killCount) && gate.metric.killCount > 0 && Number.isSafeInteger(gate.metric.recoveries) && gate.metric.recoveries > 0 && (gate.metric.source === 'exact-entrypoint-kill-restart' ? gate.metric.completedDots === 10000 && gate.metric.uniqueDots === 10000 && /^[a-f0-9]{64}$/.test(gate.metric.launchReceiptSha256 || '') && /^[a-f0-9]{64}$/.test(gate.metric.restartProofSha256 || '') : gate.metric.completedAgents === 10000 && gate.metric.uniqueAgents === 10000 && gate.metric.waves === 6 && gate.metric.shards === 120 && /^[a-f0-9]{64}$/.test(gate.metric.launchReceiptSha256 || '') && /^[a-f0-9]{64}$/.test(gate.metric.cascadeProofSha256 || ''));
     else if (gate.name === 'controlCharacters') passes = Number.isSafeInteger(gate.metric) && gate.metric === 0;
     else if (gate.name === 'tests') passes = !!gate.metric && Number.isSafeInteger(gate.metric.passed) && gate.metric.passed > 0 && Number.isSafeInteger(gate.metric.failed) && gate.metric.failed === 0;
     if (gate.status !== 'pass' || !passes) return fail('gate_failed:' + gate.name);
