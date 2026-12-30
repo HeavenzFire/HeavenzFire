@@ -35,6 +35,7 @@ on:
       - '.github/workflows/live-inference-benchmark.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
