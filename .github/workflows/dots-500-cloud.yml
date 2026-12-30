@@ -38,8 +38,8 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  group: dots-cascade
-  cancel-in-progress: false
+  group: dots-cascade-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   wave1:
     runs-on: ubuntu-latest
