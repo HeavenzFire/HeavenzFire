@@ -53,8 +53,12 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
       const expectedZdhStatus = zdh.valid ? 'PASS' : 'HOLD';
       if (!zdh.valid || p.hostedInferenceStatus !== expectedHostedStatus || p.zdhEvidenceStatus !== expectedZdhStatus ||
           !gate || gate.status !== 'pass' || gate.metric !== zdh.metric) return fail('zdh_or_hosted_inference_evidence_mismatch');
-    } else if (!gate || (p.inferenceEvidence.status === 'PASS' && (gate.status !== 'pass' || gate.metric !== p.inferenceEvidence.metric)) ||
-        (p.inferenceEvidence.status === 'BLOCKED' && (gate.status !== 'gap' || gate.metric !== null))) return fail('inference_evidence_gate_mismatch');
+    } else {
+      const expectedHostedStatus = p.inferenceEvidence.reason === 'LIVE_INFERENCE_PROBE_GAP' ? 'GAP' : (p.inferenceEvidence.status === 'PASS' ? 'PASS' : 'GAP');
+      if (p.hostedInferenceStatus !== expectedHostedStatus || p.zdhEvidenceStatus !== 'HOLD' || !gate ||
+          (p.inferenceEvidence.status === 'PASS' && (gate.status !== 'pass' || gate.metric !== p.inferenceEvidence.metric)) ||
+          (p.inferenceEvidence.status === 'BLOCKED' && (gate.status !== 'gap' || gate.metric !== null))) return fail('inference_evidence_gate_mismatch');
+    }
   }
   if (p.schema === 'heavenzfire.local-green-receipt.v1') {
     const lifecycleSourceHead = p.sourceHead || p.testedHead || p.commit;
@@ -81,11 +85,12 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   const zdhVerified = p.schema === 'heavenzfire.local-green-receipt.v1' && !!zdhVerification && zdhVerification.valid === true;
   const lifecycleVerified = p.schema === 'heavenzfire.local-green-receipt.v1' &&
     verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.sourceHead || p.testedHead || p.commit, p.testedHead || p.commit).status === 'PASS';
-  const productionEligible = gapGates.length === 0 && zdhVerified && lifecycleVerified;
+  const hostedInferenceVerified = p.hostedInferenceStatus === 'PASS';
+  const productionEligible = gapGates.length === 0 && zdhVerified && lifecycleVerified && hostedInferenceVerified;
   return { ok: true, readiness: productionEligible ? 'PASS' : 'HOLD', offlineEligible: gapGates.length === 0,
     productionEligible, hostedInferenceStatus: p.hostedInferenceStatus || (p.inferenceEvidence && p.inferenceEvidence.status === 'BLOCKED' ? 'GAP' : 'PASS'),
     zdhEvidenceVerified: zdhVerified, lifecycleEvidenceVerified: lifecycleVerified,
-    gapGates, reason: productionEligible ? null : (gapGates.length ? 'gate_gap:' + gapGates.join(',') : 'production_evidence_incomplete'), commitSha: e.commitSha, ageMs: age };
+    gapGates, reason: productionEligible ? null : (gapGates.length ? 'gate_gap:' + gapGates.join(',') : (!hostedInferenceVerified ? 'hosted_inference_gap' : 'production_evidence_incomplete')), commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
   if (argv.length !== 4 || argv[2] !== '--commit' || !COMMIT.test(argv[3])) {
