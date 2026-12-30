@@ -1,24 +1,24 @@
 {
   "payload": {
     "schema": "heavenzfire.live-inference-receipt.v1",
-    "source_head": "22f7d646358366b357534eca9a3fb2d63bdc7c3a",
+    "source_head": "7c5e54e8fdda22c351bf762fe2df838b55286638",
     "model": "qwen2.5:0.5b",
     "model_blob_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
     "engine": "llama-server (Ollama-bundled llama.cpp)",
     "endpoint": "127.0.0.1:18080/completion",
     "tokens_predicted": 100,
     "tokens_evaluated": 16,
-    "predicted_per_second": 23.19075780369,
-    "predicted_ms": 4268.942,
-    "wall_ms": 5146,
+    "predicted_per_second": 28.124480655896978,
+    "predicted_ms": 3520.065,
+    "wall_ms": 4350,
     "network": "loopback-only",
     "spend_usd": 0,
-    "bound_at": "2026-12-30T18:09:32.915Z",
+    "bound_at": "2026-12-30T18:32:36.793Z",
     "signer": "ZDH evidence key"
   },
   "canonicalization": "Node JSON.stringify(payload) insertion order, Ed25519 over UTF-8 bytes",
-  "canonical_sha256": "197302c41091be18d8f78d635f7cd1c188e280ce87d8f896b02969af71dbee73",
-  "signature_base64": "ekvIQY+6ITjh4lTFgJ5E5pJT4ZGeFvvrenoXIVFGObZGmbg7ONB+rdw6plp6sfZ4Wa3Ig1BIqjty25a8uimtDw==",
+  "canonical_sha256": "574665e12abdfc2433a527897ff30e6eda055e1b6682d195035ef83910047598",
+  "signature_base64": "6XJh4ciMKVDn1GsmWcmmdY0p3KaGkhCTXri/MCeqXycivILWZezZF2yckagiA4Kcdd7pnYl/PGBmBEqXURQbDg==",
   "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\n-----END PUBLIC KEY-----\n",
   "verify": true
 }
