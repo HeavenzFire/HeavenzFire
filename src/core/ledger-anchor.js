@@ -48,7 +48,8 @@ function unsignedPayload(anchor) {
 }
 
 function canonicalPayload(anchor) {
-  return Buffer.from(canonical({ version: VERSION, ...unsignedPayload(anchor) }), 'utf8');
+  const sorted = canonical(unsignedPayload(anchor));
+  return Buffer.from('{"version":' + JSON.stringify(VERSION) + ',' + sorted.slice(1), 'utf8');
 }
 
 function validMetadata(input) {
