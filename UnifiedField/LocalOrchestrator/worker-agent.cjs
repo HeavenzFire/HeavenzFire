@@ -62,6 +62,9 @@ function createWorkerAgent(options = {}) {
   if (!ID_RE.test(workerId)) throw new Error('worker_id_invalid');
   const role = required(options.role || process.env.HF_WORKER_ROLE || 'generalist', 'worker_role', 100);
   const backend = required(options.backend || 'ollama-local', 'worker_backend', 100);
+  const provider = required(options.provider || 'ollama', 'worker_provider', 100);
+  if (provider !== 'ollama') throw new Error('worker_provider_unsupported');
+  const endpoint = ollamaUrl.origin;
   const capabilities = Array.isArray(options.capabilities) ? [...new Set(options.capabilities)] : ['analysis', 'review'];
   if (capabilities.length > 32 || capabilities.some(v => typeof v !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(v))) throw new Error('worker_capabilities_invalid');
   const model = required(options.model || process.env.HF_WORKER_MODEL || 'qwen2.5:0.5b', 'worker_model', 160);
@@ -101,8 +104,8 @@ function createWorkerAgent(options = {}) {
 
   async function register() {
     const result = await request(apiUrl, '/api/worker-fleet/register', 'POST', {
-      workerId, role, backend, capabilities,
-      metadata: { runtime: 'node-worker-agent.v1', model, toolAccess: false }
+      workerId, role, backend, provider, endpoint, capabilities,
+      metadata: { runtime: 'node-worker-agent.v1', model, provider, endpoint, toolAccess: false }
     });
     registered = true;
     return result.worker;
@@ -166,7 +169,8 @@ function createWorkerAgent(options = {}) {
       const completedAt = new Date().toISOString();
       const record = {
         schema: 'heavenzfire.worker-output.v1', taskId: task.taskId,
-        workerId, role, backend, model: inference.model, attempt: task.attempts || 1,
+        workerId, role, backend, provider, endpoint, model: inference.model, attempt: task.attempts || 1,
+        evidenceRef: 'task-' + task.taskId + '-attempt-' + (Number.isSafeInteger(task.attempts) && task.attempts > 0 ? task.attempts : 1) + '.json',
         startedAt, completedAt, status: 'review_required',
         output: inference.output, outputSha256: sha256(inference.output),
         note: 'Model output is untrusted analysis; no tools were available and no actions were executed.'
@@ -177,7 +181,7 @@ function createWorkerAgent(options = {}) {
         workerId, taskId: task.taskId, leaseToken,
         outputSha256: artifact.outputSha256, evidenceRef: artifact.evidenceRef
       });
-      return { state: 'completed', taskId: task.taskId, evidenceRef: artifact.evidenceRef, outputSha256: artifact.outputSha256 };
+      return { state: 'completed', taskId: task.taskId, workerId, role, backend, provider, endpoint, model: inference.model, evidencePath: artifact.path, evidenceRef: artifact.evidenceRef, outputSha256: artifact.outputSha256 };
     } catch (error) {
       if (leaseLost || stopping) return { state: 'lease_lost', taskId: task.taskId };
       const reason = String(error.message || error).slice(0, 400);
@@ -218,7 +222,7 @@ function createWorkerAgent(options = {}) {
     if (currentController) currentController.abort();
   }
 
-  return Object.freeze({ register, heartbeatWorker, runOnce, start, stop, workerId, role, backend, model });
+  return Object.freeze({ register, heartbeatWorker, runOnce, start, stop, workerId, role, backend, provider, endpoint, model });
 }
 
 if (require.main === module) {
