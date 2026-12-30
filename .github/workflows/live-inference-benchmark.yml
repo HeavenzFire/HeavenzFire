@@ -120,3 +120,5 @@ jobs:
           node --check tools/inference-mesh/live-throughput-probe.cjs
           node --check tools/inference-mesh/verify-live-throughput-receipt.cjs
           node --test tools/inference-mesh/verify-live-throughput-receipt.test.cjs
+
+# exact-head seven-gate evidence refresh; comment-only, no behavior change.
