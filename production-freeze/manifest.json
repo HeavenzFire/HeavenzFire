@@ -369,6 +369,15 @@
     "tools/inference-mesh/verify-live-throughput-receipt.test.cjs",
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
+    "tools/swarm/anchor.test.cjs",
+    "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/heartbeat.test.cjs",
+    "tools/swarm/merge-quorum.test.cjs",
+    "tools/swarm/parity-attest.test.cjs",
+    "tools/swarm/probe.test.cjs",
+    "tools/swarm/retention.test.cjs",
+    "tools/swarm/sentinel.test.cjs",
+    "tools/swarm/tombstone.test.cjs",
     "tools/swarm/window-guard.test.cjs"
   ],
   "accounting": {
@@ -424,5 +433,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "8646d169e686f38a83e7d849aea7c13b8597b04c428f976a361629ff3f8e4f9b"
+  "manifestSha256": "41fca24b4b031d32cc80758e9e46d347fc580d2dead2efe388830f0b81c0da4f"
 }
