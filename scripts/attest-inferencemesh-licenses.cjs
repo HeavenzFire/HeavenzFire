@@ -2,9 +2,12 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const file = path.resolve(__dirname, '../artifacts/inference-mesh/license-attestations.json');
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+const captureIndexFile = path.resolve(__dirname, '../artifacts/inference-mesh/legal-capture-index.json');
+const captureIndex = JSON.parse(fs.readFileSync(captureIndexFile, 'utf8'));
 const expected = [
   'hf-inference-whisper',
   'hf-inference-embeddings',
@@ -72,6 +75,27 @@ for (const entry of attestations) {
     errors.push(entry.repository + ': runtime target must require per-model license evidence');
   }
   if (entry.useAllowed !== true) errors.push(entry.repository + ': useAllowed must be explicitly true');
+  if (entry.modelLicenseClass === 'provider-terms') {
+    const terms = (captureIndex.providerTerms || []).find(item => item.repository === entry.repository);
+    if (!terms || terms.status !== 'CAPTURED_BYTES' || terms.approved !== true ||
+        typeof terms.provider !== 'string' || !terms.provider.trim() ||
+        typeof terms.storedAt !== 'string' || !terms.storedAt.trim() ||
+        !Number.isSafeInteger(terms.bytes) || terms.bytes < 1 ||
+        typeof terms.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(terms.sha256) ||
+        typeof terms.reviewedBy !== 'string' || !terms.reviewedBy.trim()) {
+      errors.push(entry.repository + ': provider terms require identified provider, reviewed exact-byte capture, SHA-256, and explicit approval');
+    } else {
+      const termsPath = path.resolve(__dirname, '..', terms.storedAt);
+      try {
+        const bytes = fs.readFileSync(termsPath);
+        if (bytes.length !== terms.bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== terms.sha256) {
+          errors.push(entry.repository + ': provider terms capture byte count or SHA-256 mismatch');
+        }
+      } catch {
+        errors.push(entry.repository + ': provider terms capture file is missing or unreadable');
+      }
+    }
+  }
 }
 const result = {
   schema: 'heavenzfire.inferencemesh.license-validation.v2',
