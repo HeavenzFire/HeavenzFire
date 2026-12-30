@@ -37,8 +37,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -46,8 +46,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "7aa124fbf6217fd886ef4b33ff21f94a5f955405",
-      "adapterPR": 2
+      "integrationCommitSha": "feadfefe423e9e92908d03ef930d01ebd6502378",
+      "adapterPR": 1
     },
     {
       "visibility": "private",
@@ -81,8 +81,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -90,8 +90,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "50b1c150bb52ee6d73e53d88e2724a2952293bd6",
-      "adapterPR": 2
+      "integrationCommitSha": "09900a72a04f40e467c7429e021599096348f616",
+      "adapterPR": 1
     },
     {
       "name": "hf-inference-vllm",
@@ -165,8 +165,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -174,8 +174,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "0b5f63943f08116f5d44a7e5ea07270a6d65fc42",
-      "adapterPR": 2
+      "integrationCommitSha": "5857fa0c9507db895ef07c203ec43a8542aad36e",
+      "adapterPR": 1
     },
     {
       "name": "hf-inference-transformers",
@@ -229,8 +229,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -238,8 +238,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "035e37e2d5eb39dad7f0053943ab1feb8b070d5c",
-      "adapterPR": 2
+      "integrationCommitSha": "4d3478d6453f239c8c460fd023273d21348c35e4",
+      "adapterPR": 1
     },
     {
       "name": "hf-inference-embeddings",
@@ -273,8 +273,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -282,8 +282,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "9329e8dbda353c2ec5205874544d79066c359ec1",
-      "adapterPR": 2
+      "integrationCommitSha": "74686c541b128dd1d872e001d55d02814241f21f",
+      "adapterPR": 1
     },
     {
       "name": "hf-inference-supplied-gpt",
@@ -314,8 +314,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -323,8 +323,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "39f309abe162696561fda90a57f8adca7b8feefd",
-      "adapterPR": 2
+      "integrationCommitSha": "70de6ed6a789a79edb4c5be0ac22c1181fa7e033",
+      "adapterPR": 1
     },
     {
       "name": "hf-inference-supplied-gemini",
@@ -355,8 +355,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -364,8 +364,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "9171b4170ec679db9ec3b959615330053092b237",
-      "adapterPR": 2
+      "integrationCommitSha": "e266313f654634abcda70b1d70c36d285c266506",
+      "adapterPR": 1
     },
     {
       "name": "hf-inference-supplied-muse",
@@ -396,8 +396,8 @@
       "visibilityVerified": true,
       "adapterStatus": "merged-to-hardbake-integration-branch",
       "adapterCI": "PASS",
-      "adapterBranch": "hardbake/adapters-license-20261229",
-      "mergeTargetBranch": "hardbake/integration-20261229",
+      "adapterBranch": "hardbake/adapter-license-20261229",
+      "mergeTargetBranch": "hardbake/adapter-license-integration-20261229",
       "mergeStatus": "MERGED",
       "adapterFiles": [
         "adapter.cjs",
@@ -405,8 +405,8 @@
         "LICENSE-POLICY.md",
         ".github/workflows/adapter-contract.yml"
       ],
-      "integrationCommitSha": "326ec4e41ac15f99f5f92ff8c8786e1406262832",
-      "adapterPR": 2
+      "integrationCommitSha": "e1d598a5ab197a8923149a35c5f016bbfce98c01",
+      "adapterPR": 1
     }
   ],
   "existingPrivateRepositories": [
