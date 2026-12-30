@@ -39,5 +39,7 @@ jobs:
           node -e "const m=require('./artifacts/inference-mesh/license-attestations.json'); if(m.attestations.length!==8) process.exit(1)"
       - name: Report private repository provisioning status (GAP is explicit)
         run: node scripts/validate-inferencemesh-provisioning.cjs
-      - name: Report license evidence gate (pending evidence remains BLOCKED)
-        run: node scripts/attest-inferencemesh-licenses.cjs --report-only
+      - name: Verify license gate remains BLOCKED until genuine per-repository evidence exists
+        run: |
+          node scripts/attest-inferencemesh-licenses.cjs --report-only > license-validation.json
+          node -e "const r=require('./license-validation.json'); if(r.status!=='BLOCKED' || r.checked!==8 || !r.errors.length) process.exit(1)"
