@@ -37,11 +37,14 @@ function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function rssGuardBudgetBytes() {
+function rssGuardBudgetBytes(maxMemoryMb = 4096) {
+  const reserveBytes = 512 * 1024 * 1024;
+  const minimumBytes = 256 * 1024 * 1024;
+  const configuredBudget = Math.max(minimumBytes, Math.floor(maxMemoryMb * 1024 * 1024 - reserveBytes));
   const configured = process.env.HF_ORCHESTRATOR_SCALE_RSS_GUARD_BYTES;
   if (configured !== undefined) {
     const value = Number(configured);
-    if (!Number.isSafeInteger(value) || value < 256 * 1024 * 1024) throw new Error('scale_rss_guard_invalid');
+    if (!Number.isSafeInteger(value) || value < minimumBytes) throw new Error('scale_rss_guard_invalid');
     return value;
   }
   if (process.platform === 'linux') {
@@ -51,11 +54,11 @@ function rssGuardBudgetBytes() {
       const limit = limitText === 'max' ? Infinity : Number(limitText);
       if (Number.isFinite(limit) && Number.isFinite(current)) {
         const available = Math.max(0, limit - current);
-        return Math.max(256 * 1024 * 1024, Math.floor(available - 512 * 1024 * 1024));
+        return Math.max(minimumBytes, Math.min(configuredBudget, Math.floor(available - reserveBytes)));
       }
     } catch {}
   }
-  return Math.max(256 * 1024 * 1024, Math.floor(os.totalmem() * 0.9 - 512 * 1024 * 1024));
+  return configuredBudget;
 }
 
 function verifyWorkerReceipt(receipt) {
@@ -93,11 +96,12 @@ async function main() {
   const durableStateDir = path.resolve(stateRoot, serviceId);
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(durableStateDir, { recursive: true });
+  const maxMemoryMb = 4096;
   const app = createOrchestrator({
     provider: 'llama-cpp',
     host: '127.0.0.1',
     port: 18797,
-    maxMemoryMb: 4096,
+    maxMemoryMb,
     scaleMaxWorkers: workers,
     ledgerPath: path.join(dataDir, 'tasks.jsonl'),
     workerLeaseLogPath: path.join(dataDir, 'worker-leases.jsonl'),
@@ -107,7 +111,7 @@ async function main() {
   const spawnWaveSize = 16;
   const spawnWaveIntervalMs = 50;
   const startupTimeoutMs = 120000;
-  const rssGuardBytes = rssGuardBudgetBytes();
+  const rssGuardBytes = rssGuardBudgetBytes(maxMemoryMb);
   const started = performance.now();
   try {
     const dots = Array.from({ length: dotCount }, (_, index) => ({
