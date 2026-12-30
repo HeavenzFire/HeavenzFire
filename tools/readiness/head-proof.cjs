@@ -83,7 +83,20 @@ function evaluate({headSha,gitHead,gitTree,launch,inference,liveInference,cascad
     /^[a-f0-9]{64}$/.test(liveInference.outputSha256 || '') &&
     liveInference.modelPulls === 0 && liveInference.externalNetworkCalls === 0 &&
     liveInference.spendUsd === 0 && verifySignedDocument(liveInference);
-  const cascadePass = !!cascade && cascade.schema === 'heavenzfire.cascade-proof.v1' && cascade.commitSha === gitHead && cascade.agentsCompleted === 10000 && cascade.uniqueAgents === 10000 && cascade.waves === 6 && cascade.shards === 120 && cascade.allCompleted === true && cascade.signing && cascade.signing.algorithm === 'Ed25519' && cascade.signing.verified === true && (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
+  // v2 validates the 120 logical shard records. It is deliberately NOT agent-execution evidence.
+  // Independent worker lifecycle is established separately by the signed forked-process launch receipt.
+  const cascadePass = !!cascade && cascade.schema === 'heavenzfire.cascade-proof.v2' &&
+    cascade.status === 'PASS' && cascade.commitSha === gitHead &&
+    cascade.expectedLogicalRecords === 10000 && cascade.logicalRecordsValidated === 10000 &&
+    cascade.uniqueLogicalRecords === 10000 && cascade.waves === 6 && cascade.shards === 120 &&
+    cascade.expectedShards === 120 && cascade.allRecordsValid === true &&
+    Array.isArray(cascade.missingShards) && cascade.missingShards.length === 0 &&
+    Array.isArray(cascade.invalidShards) && cascade.invalidShards.length === 0 &&
+    Array.isArray(cascade.invalidAgents) && cascade.invalidAgents.length === 0 &&
+    cascade.executionKind === 'logical_shard_file_audit_not_agent_execution' &&
+    cascade.independentWorkerExecutionVerified === false && cascade.liveModelInference === false &&
+    cascade.signing && cascade.signing.algorithm === 'Ed25519' && cascade.signing.verified === true &&
+    (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
   const evidenceSignatures = launchSignature.summarySignatureVerified === true &&
     launchSignature.workerReceiptsVerified === true && suppliedPass && !!liveInference && verifySignedDocument(liveInference) && verifySignedDocument(cascade);
   const swarmLifecycle = launchPass && killRestart && cascadePass && commitBinding &&
