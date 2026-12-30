@@ -65,6 +65,7 @@ jobs:
             artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-public-key.pem
             artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-verification.json
             artifacts/launch-10k-restart-proof/resumed-entrypoint/metrics.json
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/worker-receipts.jsonl
           if-no-files-found: error
           retention-days: 30
 
