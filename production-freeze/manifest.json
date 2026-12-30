@@ -372,6 +372,8 @@
     "tools/green-receipt/inference-evidence.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
     "tools/green-receipt/receipt-envelope.test.cjs",
+    "tools/green-receipt/swarm-lifecycle-evidence.cjs",
+    "tools/green-receipt/swarm-lifecycle-evidence.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
     "tools/green-receipt/verify-receipt.test.cjs",
     "tools/green-receipt/verify-zdh-external-evidence.cjs",
@@ -447,5 +449,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "e48af7bf5acca9200d8b9c13ea10965d94927a7476b3104d34a1f22dc9330aef"
+  "manifestSha256": "f11801fab04469bc98d09ba25b8837b30f753f0c93aa711ad2fad0f5131de034"
 }
