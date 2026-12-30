@@ -18,8 +18,8 @@ if ollama:
     listed=run([ollama,"list"])
     if listed and listed.returncode==0:
         models=[line.split()[0] for line in listed.stdout.splitlines()[1:] if line.split()]
-llama=shutil.which("llama-cli")
-python_exe=shutil.which("python3") or sys.executable
+llama=shutil.which("llama-cli") or shutil.which("llama.cpp") or shutil.which("llama")
+python_exe=shutil.which("python") or shutil.which("python3") or sys.executable
 try:
     import onnxruntime
     ort=True
@@ -40,7 +40,7 @@ ggufs=cached_files({".gguf"})
 onnx_files=cached_files({".onnx"})
 evidence={
  "ollama":{"path":ollama or "","models":models},
- "llamaCli":{"path":llama or "","cachedGgufCount":len(ggufs)},
+ "llamaCli":{"path":shutil.which("llama-cli") or "","cachedGgufCount":len(ggufs)},\n "llamaCpp":{"path":llama or "","cachedGgufCount":len(ggufs)},
  "python":{"path":python_exe or "","available":bool(python_exe)},
  "onnxruntime":{"available":ort,"cachedOnnxCount":len(onnx_files)},
  "cacheRoots":[str(root) for root in cache_roots],
