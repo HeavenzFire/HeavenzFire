@@ -79,6 +79,24 @@
         },
         "deterministicFallback": {
           "const": 0
+        },
+        "assignments": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "uniqueSampledDots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "secretsPersisted": {
+          "const": 0
         }
       }
     },
@@ -217,6 +235,49 @@
           "type": "string"
         }
       }
+    },
+    "mode": {
+      "type": "string"
+    },
+    "sourceCommitSha": {
+      "type": "string"
+    },
+    "sourceCommitSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifestSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifestSignatureVerified": {
+      "type": "boolean"
+    },
+    "providerIdentityAttested": {
+      "type": "boolean"
+    },
+    "attestationNote": {
+      "type": "string"
+    },
+    "modelPulls": {
+      "const": 0
+    },
+    "externalNetworkCalls": {
+      "const": 0
+    },
+    "spendUsd": {
+      "const": 0
+    },
+    "provenancePolicy": {
+      "type": [
+        "object",
+        "string",
+        "null"
+      ]
+    },
+    "receiptSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   }
-}\n
+}
