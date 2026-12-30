@@ -182,8 +182,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\n\n' +
             (status === 'HOLD' ? 'The loopback live-inference probe returned GAP. Receipt is signed but is not a production PASS; offline bypass is unavailable.\n' : 'Live loopback inference receipt verified for this exact commit.\n'));
-          const hostedInferenceStatus = hostedGap ? 'GAP' : (gate.status === 'pass' ? 'PASS' : gate.status.toUpperCase());
-          console.log(JSON.stringify({status,zdhReceiptStatus:process.env.ZDH_RECEIPT_STATUS,zdhEvidenceVerified:result.zdhEvidenceVerified,lifecycleEvidenceVerified:result.lifecycleEvidenceVerified,productionEligible:result.productionEligible&&status==='PASS',hostedInferenceStatus,hostedInferenceReason:payload.inferenceEvidence.reason||null,commit:head,tree,throughput:gate.metric}));
+          const hostedInferenceStatus = payload.hostedInferenceStatus;
+          console.log(JSON.stringify({status,zdhReceiptStatus:process.env.ZDH_RECEIPT_STATUS,zdhEvidenceStatus:payload.zdhEvidenceStatus,zdhEvidenceVerified:result.zdhEvidenceVerified,lifecycleEvidenceVerified:result.lifecycleEvidenceVerified,productionEligible:result.productionEligible&&status==='PASS',hostedInferenceStatus,hostedInferenceReason:payload.inferenceEvidence.reason||null,commit:head,tree,throughput:gate.metric}));
           NODE
       - name: Upload exact-checkout signed receipt (PASS or HOLD)
         if: success()
