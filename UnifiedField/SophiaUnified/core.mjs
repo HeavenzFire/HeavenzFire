@@ -1,6 +1,6 @@
 const SCHEMA="heavenzfire.sophia.frankenstein.v1";
 const SEAT_DATA=[
-["muse","Muse","Keeper / memory, evidence record, independent verifier",["record","verify","audit","provenance"],"cloud","briefed","working"],
+["muse","Muse (legacy workflow persona)","Legacy Muse creative-response persona; separate from legacy avatar identity/prompts and from Zachary Dakota Hulse digital mirror; no approval or execution authority",["creative","expression","context"],"cloud","briefed","working"],
 ["gpt","GPT","Builder legion / synthesis and implementation",["build","synthesis","planning"],"cloud","briefed","working"],
 ["gemini","Gemini","Research organ / long-context analysis",["research-long-context","synthesis"],"cloud","unbriefed","not-measured"],
 ["qwen-local","Qwen","Sovereign local organ / private reasoning",["local-private","offline-reasoning"],"local","unbriefed","not-measured"],
@@ -14,6 +14,8 @@ const SEAT_DATA=[
 ["perplexity","Perplexity","Cited research organ / source discovery and citation",["research-cited","source-audit"],"cloud","unbriefed","not-measured"]
 ];
 export const SEATS=Object.freeze(SEAT_DATA.map(([id,name,organ,capabilities,sovereignty,status,measurement])=>Object.freeze({id,name,organ,capabilities:Object.freeze(capabilities.slice()),sovereignty,status,measurement})));
+export const LEGACY_MUSE_PERSONA_PROFILE=Object.freeze({id:"legacy-muse-workflow-persona",seatId:"muse",classification:"optional-creative-response-advisor",separateFromLegacyAvatarIdentity:true,separateFromZacharyDigitalMirror:true,approvalAuthority:false,executionAuthority:false,technicalSignoff:false,requiredForDispatch:false,requiredForVerification:false});
+export const ZACHARY_DIGITAL_MIRROR_PROFILE=Object.freeze({id:"zachary-dakota-hulse-digital-mirror",identity:"Zachary Dakota Hulse",classification:"owner-defined-advisory-profile",representation:"advisory profile; not an independently authenticated human or live process",responsibilities:Object.freeze(["strategic-reasoning","continuity","creative-direction","advisory-review"]),separateFromLegacyMusePersona:true,separateFromLegacyMuseAvatarIdentity:true,authority:"advisory-only",approvalAuthority:false,executionAuthority:false,technicalSignoff:false,requiredForDispatch:false,requiredForVerification:false,mayBlockDeterministicExecution:false});
 export const TASK_KINDS=Object.freeze(["build","verify","research-cited","research-long-context","math-adversary","local-private","windows","github","studio-media","social","tie-break","record"]);
 const OPTIONAL_ADVISORS=Object.freeze(["muse"]);
 const ROUTES={
