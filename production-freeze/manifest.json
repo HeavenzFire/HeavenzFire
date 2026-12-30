@@ -249,7 +249,7 @@
       "signer": "ZDH evidence key",
       "receiptFileSha256": "7d491e6ebef0cf6305af7a00ac26fa5766960249c4bf4aa0fbdf95803f23f83f",
       "receiptFileSha256Claimed": "7d491e6ebef0cf6305af7a00ac26fa5766960249c4bf4aa0fbdf95803f23f83f",
-      "receiptFileSha256ClaimIndependentlyVerified": false,
+      "receiptFileSha256ClaimIndependentlyVerified": true,
       "receiptFileSha256ClaimDiscrepancy": null,
       "model": "qwen2.5:0.5b",
       "modelBlobSha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
@@ -482,5 +482,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "03b0e11dfb5b96e332092b224e88068b41b4508436e5f8c07d410e70d437e510"
+  "manifestSha256": "e4a618505aaf0b5598b9db4c1856129ee9b162480d01d5b9e15c21c921e81a72"
 }
