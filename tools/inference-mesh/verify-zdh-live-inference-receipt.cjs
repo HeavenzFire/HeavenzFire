@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
 const TRUSTED_SIGNER='ZDH evidence key';
-const TRUSTED_PUBLIC_KEY_PEM='-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\\n-----END PUBLIC KEY-----\\n';
+const TRUSTED_PUBLIC_KEY_PEM='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\n-----END PUBLIC KEY-----\n';
 const EVIDENCE_ONLY_PATHS=['production-freeze/evidence/zdh-live-inference-receipt.v1.json','production-freeze/manifest.json'].sort();
 function fail(reason,extra={}){return{valid:false,status:'FAIL',reason,...extra};}
 function validateThroughput(p){
@@ -33,7 +33,7 @@ function validateEvidenceOnlyPaths(changedPaths){
 function verifyBinding(r,bindingCommit,codeAncestorHead){
  if(!/^[a-f0-9]{40}$/.test(bindingCommit||'')||!/^[a-f0-9]{40}$/.test(codeAncestorHead||''))return fail('binding_commit_or_code_ancestor_invalid');
  try{execFileSync('git',['merge-base','--is-ancestor',codeAncestorHead,bindingCommit],{stdio:'ignore'});}catch{return fail('code_ancestor_not_in_binding_history');}
- let changedPaths;try{changedPaths=execFileSync('git',['diff','--name-only',codeAncestorHead,bindingCommit],{encoding:'utf8'}).trim().split(/\\r?\\n/).filter(Boolean);}catch{return fail('git_diff_derivation_failed');}
+ let changedPaths;try{changedPaths=execFileSync('git',['diff','--name-only',codeAncestorHead,bindingCommit],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean);}catch{return fail('git_diff_derivation_failed');}
  const pathCheck=validateEvidenceOnlyPaths(changedPaths);if(!pathCheck.valid)return pathCheck;
  if(!r?.payload||r.payload.source_head!==codeAncestorHead)return fail('source_head_not_immediate_code_ancestor');
  const checked=verify(r,codeAncestorHead);if(!checked.valid||checked.status!=='PASS')return checked;
