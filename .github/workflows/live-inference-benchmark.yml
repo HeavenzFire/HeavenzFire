@@ -9,6 +9,7 @@ on:
       - ".github/workflows/live-inference-benchmark.yml"
       - "scripts/live-inference-benchmark.py"
 
+ # This workflow intentionally uses only runner-local model caches.
 permissions:
   contents: read
 
