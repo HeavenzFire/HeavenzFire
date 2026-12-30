@@ -30,8 +30,8 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
 jobs:
   native-core-tests:
     runs-on: ${{ fromJSON(vars.NATIVE_CORE_RUNNER || '"ubuntu-latest"') }}
