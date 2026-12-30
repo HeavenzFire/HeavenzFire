@@ -1,8 +1,8 @@
 {
   "schema": "heavenzfire.inferencemesh.private-repo-provisioning.v1",
-  "branch": "hardbake/local-orchestrator-dots",
+  "branch": "hardbake/inference-throughput-provisioning-20261229",
   "purpose": "Track the eight explicitly requested private inference repositories without creating duplicates or changing visibility of existing public repositories.",
-  "status": "PROVISIONING_BLOCKED",
+  "status": "PLAN_ONLY_LICENSE_ATTESTATIONS_RECORDED",
   "repositoryCreation": {
     "connectorCapability": "unavailable",
     "repositoryCreateActionExposed": false,
@@ -32,7 +32,25 @@
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
       "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-inference-embeddings",
@@ -42,7 +60,25 @@
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
       "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "Apache-2.0",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-inference-ollama",
@@ -52,7 +88,25 @@
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
       "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-inference-llama-cpp",
@@ -62,7 +116,25 @@
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
       "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "MIT",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-inference-openai-compat",
@@ -72,7 +144,24 @@
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
       "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "adapter-original",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_PROJECT_AND_MODEL_EVIDENCE",
+        "requiredEvidence": [
+          "projectSourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-brain-samples-gpt",
@@ -82,7 +171,22 @@
       "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
       "loopbackFailClosed": "NOT_APPLICABLE_SUPPLIED_RESULT_ONLY",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "not-applicable",
+      "modelLicense": "provider-terms",
+      "licenseAttestation": {
+        "status": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnProvenance",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-brain-samples-gemini",
@@ -92,7 +196,22 @@
       "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
       "loopbackFailClosed": "NOT_APPLICABLE_SUPPLIED_RESULT_ONLY",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "not-applicable",
+      "modelLicense": "provider-terms",
+      "licenseAttestation": {
+        "status": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnProvenance",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "repository": "heavenzfire-brain-samples-muse",
@@ -102,23 +221,41 @@
       "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "PENDING",
       "loopbackFailClosed": "NOT_APPLICABLE_SUPPLIED_RESULT_ONLY",
-      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO",
+      "sourceLicense": "not-applicable",
+      "modelLicense": "provider-terms",
+      "licenseAttestation": {
+        "status": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnProvenance",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     }
   ],
   "hostedProof": {
-    "inferenceRun": 52626750401,
-    "headRun": 52626750485,
-    "adapterRun": 52626750302,
-    "headCommit": "60d57853b1c8d3e31498d97bd98b171012f3a1db",
+    "workflow": "Dots Cascade 10000",
+    "runId": 52651018852,
+    "commit": "244e138d3b74093d1ff2296dce19d8d93f2b7baa",
+    "status": "success",
+    "cascadeProofArtifact": "cascade-proof-244e138d3b74093d1ff2296dce19d8d93f2b7baa",
+    "finalHeadProofArtifact": "final-head-proof-244e138d3b74093d1ff2296dce19d8d93f2b7baa",
+    "inferenceThroughput": "GAP_ZERO_LIVE_RECEIPTS",
     "suppliedResultAccounting": {
-      "assignments": 200,
+      "suppliedResults": 2,
       "events": 2,
+      "assignments": 200,
+      "liveInference": 0,
       "modelPulls": 0,
       "externalNetworkCalls": 0,
       "spendUsd": 0
-    },
-    "providerIdentityAttested": false,
-    "liveProviderCalls": false
+    }
   },
   "constraints": {
     "mainBranchTouched": false,
@@ -129,7 +266,7 @@
     "repositoryPulls": false,
     "existingPublicRepositoriesRemainPublic": true
   },
-  "productionReadiness": "BLOCKED_UNTIL_EIGHT_PRIVATE_REPOS_CREATED_AND_MODEL_LICENSES_ATTESTED_AND_HOSTED_PROOFS_PASS",
+  "productionReadiness": "HOLD_UNTIL_LIVE_THROUGHPUT_RECEIPT_AND_EIGHT_PRIVATE_REPOS_CREATED_AND_LICENSE_ATTESTATIONS_COMPLETE",
   "proofBinding": {
     "pr745": {
       "url": "https://github.com/HeavenzFire/HeavenzFire/pull/745",
@@ -174,5 +311,18 @@
     "productionGate": "BLOCKED: current-commit cascade completion and eight private repository creation/adapters remain outstanding"
   },
   "canonicalSource": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
-  "adapterImplementation": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
+  "adapterImplementation": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+  "licenseAttestationSummary": {
+    "targets": 8,
+    "pending": 8,
+    "completed": 0,
+    "modelWeightsPulled": 0,
+    "modelWeightsVendored": 0
+  },
+  "liveInferenceThroughput": {
+    "status": "GAP",
+    "liveInferenceCount": 0,
+    "requestsPerSecond": null,
+    "reason": "No signed pinned-key loopback runtime receipt was present in hosted proof; supplied GPT/Gemini turns remain separate."
+  }
 }
