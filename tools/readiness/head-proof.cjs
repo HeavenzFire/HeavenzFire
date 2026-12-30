@@ -1,4 +1,5 @@
 'use strict';
+// Cascade proof v1 contains 120 shard receipts across six waves.
 
 const fs = require('node:fs');
 const path = require('node:path');
