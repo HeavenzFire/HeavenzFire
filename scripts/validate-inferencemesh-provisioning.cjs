@@ -6,23 +6,24 @@ const path = require('node:path');
 const file = path.resolve(__dirname, '../UnifiedField/InferenceMesh/private-repo-provisioning.json');
 const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
 const expected = [
-  'heavenzfire-inference-whisper',
-  'heavenzfire-inference-embeddings',
-  'heavenzfire-inference-ollama',
-  'heavenzfire-inference-llama-cpp',
-  'heavenzfire-inference-openai-compat',
-  'heavenzfire-brain-samples-gpt',
-  'heavenzfire-brain-samples-gemini',
-  'heavenzfire-brain-samples-muse'
+  'hf-inference-embeddings',
+  'hf-inference-llama-cpp',
+  'hf-inference-ollama',
+  'hf-inference-openai-compat',
+  'hf-inference-supplied-gemini',
+  'hf-inference-supplied-gpt',
+  'hf-inference-supplied-muse',
+  'hf-inference-whisper'
 ].sort();
-const pending = manifest.repositories.filter(item => item.status === 'not-created');
-const actual = pending.map(item => item.name).sort();
+const targets = manifest.repositories.filter(item => expected.includes(item.name));
+const actual = targets.map(item => item.name).sort();
 const errors = [];
 if (manifest.owner !== 'HeavenzFire') errors.push('owner_mismatch');
 if (manifest.connectorRepositoryCreationSupported !== false) errors.push('repository_creation_capability_must_remain_explicit');
 if (manifest.executionPerformed !== false) errors.push('provisioning_execution_must_not_be_claimed');
-if (actual.length !== 8 || actual.some((name, index) => name !== expected[index])) errors.push('canonical_eight_private_targets_mismatch');
-if (pending.some(item => item.visibility !== 'private')) errors.push('pending_target_visibility_must_be_private');
+if (actual.length !== 8 || actual.some((name, index) => name !== expected[index])) errors.push('verified_eight_private_targets_mismatch');
+if (targets.some(item => item.visibility !== 'private' || item.visibilityVerified !== true)) errors.push('target_private_visibility_not_verified');
+if (targets.some(item => item.status !== 'existing-private-adapter-branch-committed' || item.adapterBranch !== 'hardbake/adapters-license-20261229')) errors.push('adapter_branch_not_committed');
 for (const item of pending) {
   const license = item.licenseRequirements;
   if (!license || license.status !== 'PENDING_EVIDENCE' ||
@@ -40,6 +41,8 @@ const result = {
   status: errors.length ? 'BLOCKED' : 'GAP',
   targetCount: pending.length,
   targets: actual,
+  privateVerifiedCount: targets.filter(item => item.visibility === 'private' && item.visibilityVerified === true).length,
+  adapterMergePending: targets.filter(item => item.mergeStatus === 'PENDING').length,
   creationAvailable: false,
   executionPerformed: false,
   repositoryPulls: 0,
