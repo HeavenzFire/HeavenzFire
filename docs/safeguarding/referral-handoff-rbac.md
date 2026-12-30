@@ -1,6 +1,6 @@
 # Draft minimal referral handoff contract and RBAC
 
-**Status:** DRAFT / PRE-PRODUCTION ONLY  
+**Status:** DRAFT / PRE-PRODUCTION ONLY
 **Schema version:** 0.1.0-draft
 
 This contract is an interface-design proposal, not an authorization to collect, store, transmit, or process personal information. All test data must be synthetic. A boolean such as `contains_pii: false` is an assertion, not a detection or legal determination.
