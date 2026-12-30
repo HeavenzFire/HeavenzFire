@@ -188,7 +188,7 @@ jobs:
           TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
-        run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator tools tests scripts artifacts && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
+        run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField tools tests scripts artifacts shared && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           pattern: dots-wave1-shard-*
@@ -245,7 +245,7 @@ jobs:
           TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
-        run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField/LocalOrchestrator tools tests scripts artifacts && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
+        run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField tools tests scripts artifacts shared && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: 22
