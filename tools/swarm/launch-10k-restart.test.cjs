@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '../..');
 const ENTRYPOINT = path.join(ROOT, 'tools/swarm/launch-10k.cjs');
@@ -17,6 +17,15 @@ const SERVICE_ID = 'ci-exact-entrypoint-restart-128x10000';
 const STATE_DIR = path.join(STATE_ROOT, SERVICE_ID);
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+function readLifecycleCounts(walPath) {
+  if (!fs.existsSync(walPath)) return { killCount: 0, recoveries: 0 };
+  const raw = fs.readFileSync(walPath, 'utf8');
+  const lines = raw.includes('\\n') ? raw.split(/\\\\n/) : raw.split(/\\r?\\n/);
+  const events = lines.filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
+  const requeued = events.filter(event => event.type === 'requeued');
+  return { killCount: requeued.filter(event => event.data && event.data.injectedKill === true).length, recoveries: requeued.length };
+}
 
 function readCompletedCount(walPath) {
   if (!fs.existsSync(walPath)) return 0;
@@ -50,12 +59,12 @@ function waitForClose(child, timeoutMs, label) {
   });
 }
 
-function launch(outDir, delayMs) {
+function launch(outDir, delayMs, injectKills = 0) {
   const env = {
     ...process.env,
     HF_ORCHESTRATOR_SCALE_WORKERS: '128',
     HF_ORCHESTRATOR_SCALE_DOTS: '10000',
-    HF_ORCHESTRATOR_SCALE_KILLS: '0',
+    HF_ORCHESTRATOR_SCALE_KILLS: String(injectKills),
     HF_ORCHESTRATOR_SCALE_DELAY_MS: String(delayMs),
     HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS: '25',
     HF_ORCHESTRATOR_SCALE_LEASE_MS: '10000',
@@ -66,7 +75,7 @@ function launch(outDir, delayMs) {
     ENTRYPOINT,
     '--workers', '128',
     '--dots', '10000',
-    '--inject-kills', '0',
+    '--inject-kills', String(injectKills),
     '--delay-ms', String(delayMs),
     '--heartbeat-ms', '25',
     '--lease-ms', '10000',
@@ -98,15 +107,20 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
   const walPath = path.join(STATE_DIR, 'dots.wal.jsonl');
   const firstOut = path.join(OUT, 'first-attempt');
   const resumedOut = path.join(OUT, 'resumed-entrypoint');
-  const first = launch(firstOut, 100);
+  const first = launch(firstOut, 100, 8);
   const firstPid = first.pid;
   assert.ok(Number.isInteger(firstPid) && firstPid > 0, 'first exact entrypoint process started');
 
   let observedCompleted = 0;
+  let observedKills = 0;
+  let observedRecoveries = 0;
   const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
     observedCompleted = readCompletedCount(walPath);
-    if (observedCompleted >= 128 && observedCompleted < 10000) break;
+    const lifecycle = readLifecycleCounts(walPath);
+    observedKills = lifecycle.killCount;
+    observedRecoveries = lifecycle.recoveries;
+    if (observedCompleted >= 128 && observedCompleted < 10000 && observedKills >= 8 && observedRecoveries >= 8) break;
     if (first.exitCode !== null || first.signalCode !== null) {
       throw new Error('first_entrypoint_exited_before_crash_injection:' + first.exitCode + ':' + first.signalCode +
         ':stderr=' + first.capture.stderr + ':stdout=' + first.capture.stdout);
@@ -115,6 +129,8 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
   }
   assert.ok(observedCompleted >= 128 && observedCompleted < 10000,
     'durable WAL showed in-flight progress before orchestrator kill; completed=' + observedCompleted);
+  assert.ok(observedKills > 0 && observedRecoveries > 0,
+    'durable WAL proves injected worker kills and recovery before orchestrator kill; kills=' + observedKills + ', recoveries=' + observedRecoveries);
 
   const firstClosed = waitForClose(first, 15000, 'first_entrypoint_shutdown');
   const killed = killProcessTree(first, 'SIGKILL');
@@ -124,7 +140,7 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
 
   // The exact production entrypoint is relaunched with the same service namespace
   // and durable WAL. The entrypoint itself reconstructs the 10,000-dot workload.
-  const resumed = launch(resumedOut, 0);
+  const resumed = launch(resumedOut, 0, 0);
   const resumedExit = await waitForClose(resumed, 180000, 'resumed_entrypoint');
   assert.equal(resumedExit.code, 0, 'resumed exact entrypoint exited successfully; signal=' + resumedExit.signal + ':stderr=' + resumed.capture.stderr + ':stdout=' + resumed.capture.stdout);
 
@@ -151,10 +167,15 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
   assert.equal(receipt.metrics.peakLiveWorkers, 128);
   assert.equal(receipt.metrics.requestedWorkers, 128);
 
+  const testedCommit = process.env.GITHUB_HEAD_SHA || process.env.GITHUB_SHA || null;
+  if (process.env.GITHUB_HEAD_SHA) {
+    const checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD^2'], { encoding: 'utf8' }).trim();
+    assert.equal(checkedOutHead, process.env.GITHUB_HEAD_SHA, 'testedCommit binds to exact PR head, not synthetic merge commit');
+  }
   const proof = {
     schema: 'heavenzfire.exact-entrypoint-kill-restart-proof.v1',
     entrypoint: 'tools/swarm/launch-10k.cjs',
-    testedCommit: process.env.GITHUB_SHA || null,
+    testedCommit,
     serviceId: SERVICE_ID,
     stateDir: STATE_DIR,
     workload: { workers: 128, dots: 10000 },
@@ -162,7 +183,9 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
       orchestratorPid: firstPid,
       signal: 'SIGKILL',
       observedCompletedBeforeKill: observedCompleted,
-      firstExitSignal: firstExit.signal
+      firstExitSignal: firstExit.signal,
+      killCount: observedKills,
+      recoveryCount: observedRecoveries
     },
     restart: { exitCode: resumedExit.code, sameStateNamespace: true },
     exactlyOnce: {
@@ -179,7 +202,8 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
       peakLiveWorkers: receipt.metrics.peakLiveWorkers,
       peakWorkerRssBytes: receipt.metrics.peakWorkerRssBytes,
       peakTotalRssBytes: receipt.metrics.peakTotalRssBytes,
-      recoveryCount: receipt.metrics.recoveries
+      killCount: observedKills,
+      recoveryCount: observedRecoveries
     },
     generatedAt: new Date().toISOString()
   };
@@ -194,7 +218,7 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
     crypto.createPublicKey(signed.publicKeyPem), signed.signature);
   assert.equal(verifyProof, true, 'restart event and exactly-once summary signature verifies');
   t.diagnostic('exact entrypoint SIGKILL/restart proof: ' + JSON.stringify({
-    workers: 128, dots: 10000, completedBeforeKill: observedCompleted,
+    workers: 128, dots: 10000, completedBeforeKill: observedCompleted, killCount: observedKills, recoveries: observedRecoveries,
     elapsedMs: receipt.metrics.elapsedMs, dotsPerSecond: receipt.metrics.dotsPerSecond,
     peakLiveWorkers: receipt.metrics.peakLiveWorkers,
     receiptSha256: proof.entrypointReceiptSha256
