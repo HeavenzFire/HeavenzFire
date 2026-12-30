@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { DEFAULT_TARGETS, agreementScores, runMesh } = require('../model-mesh.cjs');
 
-test('default mesh defines Qwen, Muse, Gemini, and GPT routes', () => {
-  assert.deepEqual(DEFAULT_TARGETS.map(target => target.id), ['qwen', 'muse', 'gemini', 'gpt']);
+test('default mesh defines Qwen, Zachary digital mirror, Gemini, and GPT routes', () => {
+  assert.deepEqual(DEFAULT_TARGETS.map(target => target.id), ['qwen', 'zachary-digital-mirror', 'gemini', 'gpt']);
   assert.equal(DEFAULT_TARGETS[0].provider, 'ollama');
   assert.equal(DEFAULT_TARGETS[1].model, 'gemma3:1b');
   assert.equal(DEFAULT_TARGETS[2].provider, 'gemini');
@@ -17,7 +17,7 @@ test('superposition evaluates all targets concurrently and preserves failures', 
   let peak = 0;
   const targets = [
     { id: 'qwen', provider: 'ollama', model: 'qwen-test' },
-    { id: 'muse', provider: 'ollama', model: 'muse-test' },
+    { id: 'mirror', provider: 'ollama', model: 'mirror-test' },
     { id: 'gemini', provider: 'gemini', model: 'gemini-test' }
   ];
   const result = await runMesh({
@@ -29,14 +29,14 @@ test('superposition evaluates all targets concurrently and preserves failures', 
       peak = Math.max(peak, active);
       await new Promise(resolve => setTimeout(resolve, 10));
       active -= 1;
-      if (model === 'muse-test') throw new Error('simulated provider outage');
+      if (model === 'mirror-test') throw new Error('simulated provider outage');
       return model === 'qwen-test' ? 'Evidence and verification matter.' : 'Verification requires evidence.';
     }
   });
   assert.equal(peak, 3);
   assert.equal(result.states.length, 2);
   assert.equal(result.failed.length, 1);
-  assert.equal(result.failed[0].target, 'muse');
+  assert.equal(result.failed[0].target, 'mirror');
   assert.match(result.interpretation, /not quantum interference/);
 });
 
