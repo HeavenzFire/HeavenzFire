@@ -44,9 +44,9 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  # A branch-wide group lets GitHub replace a pending cascade with a newer pending run.
-  # Key by exact commit so every hardbake HEAD gets its own complete six-wave proof.
-  group: dots-cascade-${{ github.sha }}
+  # Unique run identity prevents same-HEAD dispatches from replacing a pending evidence run.
+  # Each run remains bound to github.sha inside every shard and aggregate receipt.
+  group: dots-cascade-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   wave1:
@@ -214,6 +214,7 @@ jobs:
 
   cascade-proof:
     needs: wave6
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -224,31 +225,43 @@ jobs:
           REPO: ${{ github.repository }}
         run: git init -q . && git remote add origin https://x-access-token:$TOKEN@github.com/$REPO.git && git sparse-checkout init --cone && git sparse-checkout set UnifiedField tools tests scripts artifacts shared && git fetch -q --depth=1 origin $SHA && git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
         with:
           pattern: dots-wave1-shard-*
           path: cascade-shards
           merge-multiple: true
       - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
         with:
           pattern: dots-wave2-shard-*
           path: cascade-shards
           merge-multiple: true
       - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
         with:
           pattern: dots-wave3-shard-*
           path: cascade-shards
           merge-multiple: true
       - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
         with:
           pattern: dots-wave4-shard-*
           path: cascade-shards
           merge-multiple: true
       - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
         with:
           pattern: dots-wave5-shard-*
           path: cascade-shards
           merge-multiple: true
       - uses: actions/download-artifact@v8
+        if: always()
+        continue-on-error: true
         with:
           pattern: dots-wave6-shard-*
           path: cascade-shards
@@ -263,6 +276,7 @@ jobs:
           HF_CASCADE_PROOF_OUT: cascade-proof.json
         run: node tools/readiness/cascade-proof.cjs
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: cascade-proof-${{ github.sha }}
           path: cascade-proof.json
