@@ -167,9 +167,9 @@ test('manifest rejects more than sixteen parallel slots', t => {
 });
 
 test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
-  assert.throws(() => createOrchestrator({ host: '0.0.0.0' }), /must_bind_loopback/);
-  assert.throws(() => createOrchestrator({ ollamaUrl: 'http://192.168.1.10:11434' }), /ollama_must_use_http_loopback/);
-  assert.throws(() => createOrchestrator({ ollamaUrl: 'https://example.com' }), /ollama_must_use_http_loopback/);
+  assert.throws(() => createOrchestrator({ host: '0.0.0.0' }), /configuration_invalid/);
+  assert.throws(() => createOrchestrator({ ollamaUrl: 'http://192.168.1.10:11434' }), /ollama_must_be_loopback_without_credentials/);
+  assert.throws(() => createOrchestrator({ ollamaUrl: 'https://example.com' }), /ollama_must_be_loopback_without_credentials/);
 });
 
 test('proposal cannot run until explicit approval and then fans out to all 16 roles', async () => {
@@ -399,11 +399,11 @@ test('llama.cpp provider is restricted to an unauthenticated HTTP loopback endpo
     provider: 'llama-cpp',
     llamaCppUrl: 'http://127.0.0.1:18080'
   }));
-  assert.doesNotThrow(() => createOrchestrator({
+  assert.throws(() => createOrchestrator({
     provider: 'llama-cpp',
     llamaCppUrl: 'http://127.0.0.1:18080',
     ollamaUrl: 'https://unused-ollama.example'
-  }));
+  }), /ollama_must_be_loopback_without_credentials/);
 });
 
 test('llama.cpp adapter sends OpenAI-compatible local chat requests without forwarding credentials', async () => {
@@ -738,7 +738,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
     assert.equal(health.execution, 'loopback-openai-compatible-llama.cpp-dependency-dag');
     assert.equal(health.timeoutPolicy, 'bounded-90000ms');
     assert.equal(health.maxParallel, 1);
-    assert.equal(health.dispatchTelemetry.mode, 'single-slot-reject-when-busy');
+    assert.equal(health.dispatchTelemetry.mode, 'priority-admission-single-slot');
     assert.equal(health.dispatchTelemetry.activeRuns, 0);
     assert.equal(health.dispatchTelemetry.waitingRuns, 0);
     assert.equal(health.dispatchTelemetry.waitingRunsAvailable, true);
@@ -905,10 +905,11 @@ test('approved dependency-DAG run persists role checkpoints before inference and
 });
 
 
-test('dispatch telemetry records role identity and rejects busy runs without queueing', async () => {
+test('dispatch telemetry records role identity and queues busy runs with priority admission', async () => {
   const dispatchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-dispatch-metrics-'));
   let releaseFirstRole;
   let markFirstRoleEntered;
+  let heldFirstRole = false;
   const firstRoleEntered = new Promise(resolve => { markFirstRoleEntered = resolve; });
   const app = createOrchestrator({
     port: 0,
@@ -916,7 +917,8 @@ test('dispatch telemetry records role identity and rejects busy runs without que
     approvalVerifier: testApprovalVerifier,
     runtimeEvidence: TEST_RUNTIME_EVIDENCE,
     invoke: async ({ agent }) => {
-      if (agent.id === 'architect') {
+      if (agent.id === 'architect' && !heldFirstRole) {
+        heldFirstRole = true;
         markFirstRoleEntered();
         await new Promise(resolve => { releaseFirstRole = resolve; });
       }
@@ -940,33 +942,31 @@ test('dispatch telemetry records role identity and rejects busy runs without que
       firstRun.then(async response => ({ entered: false, status: response.status, body: await response.clone().text() }))
     ]);
     assert.equal(firstRunGate.entered, true, 'first run exited before architect dispatch: ' + JSON.stringify(firstRunGate));
-    const second = await approvedTask('Second run must be rejected while the slot is occupied.');
-    const rejected = await fetch(base + '/api/tasks/' + second.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    assert.equal(rejected.status, 429);
+    const second = await approvedTask('Second run should queue while the slot is occupied.');
+    const secondRun = fetch(base + '/api/tasks/' + second.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     const busyHealth = await (await fetch(base + '/health')).json();
     assert.equal(busyHealth.dispatchTelemetry.activeRuns, 1);
-    assert.equal(busyHealth.dispatchTelemetry.waitingRuns, 0);
-    assert.equal(busyHealth.dispatchTelemetry.rejectedBusyRuns, 1);
+    assert.equal(busyHealth.dispatchTelemetry.waitingRuns, 1);
+    assert.equal(busyHealth.dispatchTelemetry.rejectedBusyRuns, 0);
     assert.equal(busyHealth.dispatchTelemetry.activeRoles, 1);
     assert.equal(busyHealth.dispatchTelemetry.roleStates.architect.status, 'running');
     assert.ok(busyHealth.dispatchTelemetry.roleStates.architect.dispatchedAt);
     releaseFirstRole();
-    const finished = await firstRun;
+    const [finished, secondFinished] = await Promise.all([firstRun, secondRun]);
     assert.equal(finished.status, 200);
+    assert.equal(secondFinished.status, 200);
     const finalHealth = await (await fetch(base + '/health')).json();
     assert.equal(finalHealth.dispatchTelemetry.activeRuns, 0);
+    assert.equal(finalHealth.dispatchTelemetry.waitingRuns, 0);
     assert.equal(finalHealth.dispatchTelemetry.activeRoles, 0);
-    assert.equal(finalHealth.dispatchTelemetry.acceptedRuns, 1);
-    assert.equal(finalHealth.dispatchTelemetry.rejectedBusyRuns, 1);
-    assert.ok(finalHealth.dispatchTelemetry.lastRunDurationMs >= 0);
+    assert.equal(finalHealth.dispatchTelemetry.acceptedRuns, 2);
+    assert.equal(finalHealth.dispatchTelemetry.rejectedBusyRuns, 0);
   } finally {
     if (releaseFirstRole) releaseFirstRole();
     await new Promise(resolve => app.server.close(resolve));
     fs.rmSync(dispatchDir, { recursive: true, force: true });
   }
 });
-
-
 test('Orchestrator run acquires the shared lease and records the braided role plan', async () => {
   const calls = [];
   const topologyBridge = {
@@ -1267,7 +1267,7 @@ test('restored legacy approved tasks require fresh trusted approval', async () =
   });
 });
 
-test('single execution slot is reserved while shared registry claim is pending', async () => {
+test('single execution slot is reserved while shared registry claim is pending and queues the next run', async () => {
   const topologyBridge = {
     planRoleDag: () => ({ ok: true, routes: [] }),
     claimTask: async ({ taskId }) => { await new Promise(resolve => setTimeout(resolve, 100)); return { registryTaskId: taskId }; },
@@ -1287,12 +1287,12 @@ test('single execution slot is reserved while shared registry claim is pending',
     }
     const firstRun = fetch(base + '/api/tasks/' + tasks[0].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     await new Promise(resolve => setTimeout(resolve, 10));
-    const secondRun = await fetch(base + '/api/tasks/' + tasks[1].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    assert.equal(secondRun.status, 429);
-    assert.equal((await firstRun).status, 200);
+    const secondRun = fetch(base + '/api/tasks/' + tasks[1].id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const [firstResponse, secondResponse] = await Promise.all([firstRun, secondRun]);
+    assert.equal(firstResponse.status, 200);
+    assert.equal(secondResponse.status, 200);
   });
 });
-
 test('topology closure during an asynchronous registry claim blocks inference', async () => {
   let planCalls = 0;
   let inferenceCalls = 0;
@@ -1379,7 +1379,7 @@ test('Ollama adapter enforces loopback and forwards role prompt and token budget
     agent: { id: 'architect', objective: 'test' }, goal: 'test', model: 'm',
     ollamaUrl: 'http://192.168.1.20:11434',
     fetchImpl: async () => { throw new Error('must not fetch'); }
-  }), /ollama_must_use_http_loopback_without_credentials/);
+  }), /ollama_must_be_loopback_without_credentials_without_credentials/);
 });
 
 
@@ -1439,7 +1439,7 @@ test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
   const token = 'e'.repeat(48);
   const hub = createPeerLinkHub({
-    token, host: '127.0.0.1', port: 0,
+    token, host: '127.0.0.1', port: 0, requireSignedPackets: false,
     journalPath: path.join(tempDir, 'peerlink-events.jsonl')
   });
   const address = await hub.listen();

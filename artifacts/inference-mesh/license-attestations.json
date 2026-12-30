@@ -3,7 +3,7 @@
   "policy": "No license is inferred from repository or engine names. Supply reviewed SPDX expression, authoritative evidence URL, SHA-256 of captured evidence, reviewer, ISO-8601 review time, scope, and explicit useAllowed=true. Runtime model licenses are separate from adapter source licenses.",
   "attestations": [
     {
-      "repository": "heavenzfire-inference-whisper",
+      "repository": "hf-inference-whisper",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -29,10 +29,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "035e37e2d5eb39dad7f0053943ab1feb8b070d5c"
     },
     {
-      "repository": "heavenzfire-inference-embeddings",
+      "repository": "hf-inference-embeddings",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -58,10 +64,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "9329e8dbda353c2ec5205874544d79066c359ec1"
     },
     {
-      "repository": "heavenzfire-inference-ollama",
+      "repository": "hf-inference-ollama",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -87,10 +99,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "7aa124fbf6217fd886ef4b33ff21f94a5f955405"
     },
     {
-      "repository": "heavenzfire-inference-llama-cpp",
+      "repository": "hf-inference-llama-cpp",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -116,10 +134,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "50b1c150bb52ee6d73e53d88e2724a2952293bd6"
     },
     {
-      "repository": "heavenzfire-inference-openai-compat",
+      "repository": "hf-inference-openai-compat",
       "scope": "adapter-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -145,10 +169,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "0b5f63943f08116f5d44a7e5ea07270a6d65fc42"
     },
     {
-      "repository": "heavenzfire-brain-samples-gpt",
+      "repository": "hf-inference-supplied-gpt",
       "scope": "adapter-source-and-provider-terms-for-supplied-data",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -171,10 +201,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": true
+      "suppliedResultsOnly": true,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "39f309abe162696561fda90a57f8adca7b8feefd"
     },
     {
-      "repository": "heavenzfire-brain-samples-gemini",
+      "repository": "hf-inference-supplied-gemini",
       "scope": "adapter-source-and-provider-terms-for-supplied-data",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -197,10 +233,16 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": true
+      "suppliedResultsOnly": true,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "9171b4170ec679db9ec3b959615330053092b237"
     },
     {
-      "repository": "heavenzfire-brain-samples-muse",
+      "repository": "hf-inference-supplied-muse",
       "scope": "adapter-source-and-provider-terms-for-supplied-data",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -223,7 +265,13 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": true
+      "suppliedResultsOnly": true,
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "repositoryVisibility": "private",
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "326ec4e41ac15f99f5f92ff8c8786e1406262832"
     }
   ]
 }
