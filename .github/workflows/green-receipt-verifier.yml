@@ -16,6 +16,7 @@ on:
   push:
     branches:
       - hardbake/local-orchestrator-dots
+      - hardbake/final-signoff-20261230
     paths:
       - 'tools/green-receipt/**'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
