@@ -11,6 +11,7 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'tests/cutover/**'
       - 'tools/green-receipt/**'
+      - 'tools/inference-mesh/live-throughput-probe.cjs'
       - '.github/workflows/production-freeze.yml'
   push:
     branches: [hardbake/local-orchestrator-dots, work/gpt-freeze-manifest]
@@ -19,6 +20,7 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'tests/cutover/**'
       - 'tools/green-receipt/**'
+      - 'tools/inference-mesh/live-throughput-probe.cjs'
       - '.github/workflows/production-freeze.yml'
 permissions:
   contents: read
@@ -99,38 +101,56 @@ jobs:
           print('secret_pattern_scan_passed')
           PY
 
+      - name: Probe one already-running loopback Ollama runtime without pulling models
+        env:
+          HF_INFER_ENGINE: ollama
+          HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/live-inference-receipt.json
+        run: node tools/inference-mesh/live-throughput-probe.cjs
       - name: Generate exact-checkout signed green receipt
+        env:
+          HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
         run: node tools/green-receipt/create-receipt.cjs
-      - name: Verify signed receipt and bind it to this exact checkout
+      - name: Verify signed receipt, exact checkout, and explicit inference HOLD
         shell: bash
         run: |
-          node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem
           node - <<'NODE'
-          const fs = require('node:fs');
+          const fs = require('node:fs'), crypto = require('node:crypto');
           const { execFileSync } = require('node:child_process');
+          const { verifyReceipt } = require('./tools/green-receipt/verify-receipt.cjs');
           const receipt = JSON.parse(fs.readFileSync('artifacts/green-receipt/receipt.json', 'utf8'));
+          const publicKey = crypto.createPublicKey(fs.readFileSync('artifacts/green-receipt/receipt-public.pem', 'utf8'));
           const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
           const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
-          if (receipt.payload.commit !== head || receipt.payload.tree !== tree) {
-            throw new Error('green_receipt_exact_checkout_binding_failed');
-          }
-          if (receipt.payload.totals.failed !== 0 || receipt.payload.totals.tests !== receipt.payload.totals.passed) {
-            throw new Error('green_receipt_test_totals_not_green');
-          }
-          console.log(JSON.stringify({ status: 'VERIFIED', commit: head, tree, totals: receipt.payload.totals }));
+          const payload = receipt.payload, gate = payload.envelope.gates.find(x => x.name === 'inferenceThroughput');
+          if (payload.commit !== head || payload.tree !== tree) throw new Error('green_receipt_exact_checkout_binding_failed');
+          if (payload.totals.failed !== 0 || payload.totals.tests !== payload.totals.passed) throw new Error('green_receipt_test_totals_not_green');
+          const result = verifyReceipt(receipt, publicKey, head);
+          const others = payload.envelope.gates.filter(x => x.name !== 'inferenceThroughput');
+          if (others.some(x => x.status !== 'pass')) throw new Error('non_inference_gates_not_passed');
+          let status;
+          if (result.ok && payload.inferenceEvidence.status === 'PASS' && gate.status === 'pass' && gate.metric > 0) status = 'PASS';
+          else if (result.reason === 'gate_gap:inferenceThroughput' && payload.inferenceEvidence.status === 'BLOCKED' && gate.status === 'gap' && gate.metric === null) status = 'HOLD';
+          else throw new Error('signed_receipt_or_inference_gate_invalid: ' + result.reason);
+          fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\n\n' +
+            (status === 'HOLD' ? 'The loopback live-inference probe returned GAP. Receipt is signed but is not a production PASS; offline bypass is unavailable.\n' : 'Live loopback inference receipt verified for this exact commit.\n'));
+          console.log(JSON.stringify({status,productionEligible:status==='PASS',commit:head,tree,throughput:gate.metric,reason:payload.inferenceEvidence.reason||null}));
           NODE
-      - name: Upload exact-checkout signed green receipt
+      - name: Upload exact-checkout signed receipt (PASS or HOLD)
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: exact-checkout-signed-green-receipt
+          name: exact-checkout-signed-receipt
           path: artifacts/green-receipt/
           if-no-files-found: error
           retention-days: 30
       - name: Sign cutover manifest amendment with GitHub artifact attestation
+        if: env.INFERENCE_GATE_STATUS == 'PASS'
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/amendments/cutover-burnin.v1.json
       - name: Sign cutover signoff pack with GitHub artifact attestation
+        if: env.INFERENCE_GATE_STATUS == 'PASS'
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/signoff/cutover-signoff.v1.json
