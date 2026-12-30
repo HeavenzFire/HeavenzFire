@@ -214,7 +214,7 @@
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
       "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
       "Live inferenceThroughput remains BLOCKED until the exact-head loopback Ollama probe returns a signed PASS; GAP receipt is not production signoff.",
-      "Eight canonical private adapter/sample repositories remain not-created; repository creation connector unavailable and license attestations remain PENDING."
+      "Eight canonical hf-inference private repositories are visibility-verified; adapter PR #1 remains open in each and license evidence is PENDING with useAllowed=false."
     ],
     "cutover": {
       "pr": 470,
@@ -408,5 +408,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "1475126e353f882328c4182447c4faf277268c29fb5b6adbfea7948bd45d7c8c"
+  "manifestSha256": "16add6ba7f8f507705e8269a60d48142c1890b4f2177f89b55724d118ff1378c"
 }

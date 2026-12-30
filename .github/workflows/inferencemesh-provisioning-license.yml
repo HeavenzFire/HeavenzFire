@@ -42,7 +42,7 @@ jobs:
       - name: Report private repository provisioning status (GAP is explicit)
         run: |
           node scripts/validate-inferencemesh-provisioning.cjs > provisioning-validation.json
-          node -e "const r=require('./provisioning-validation.json'); if(r.status!=='GAP'||r.targetCount!==8||r.creationAvailable!==false) process.exit(1); console.log(JSON.stringify({provisioning:'GAP',targets:r.targetCount,created:0,repositoryPulls:0,modelPulls:0,spendUsd:0}));"
+          node -e "const r=require('./provisioning-validation.json'); if(r.status!=='GAP'||r.targetCount!==8||r.creationAvailable!==false) process.exit(1); console.log(JSON.stringify({provisioning:'GAP',targets:r.targetCount,privateVerified:r.repositoriesAlreadyExist,adapterPullRequestsOpen:r.adapterPullRequestsOpen,licensesPending:r.licenseAttestationsPending,created:0,repositoryPulls:0,modelPulls:0,spendUsd:0}));"
       - name: Verify license gate remains BLOCKED until genuine per-repository evidence exists
         run: |
           node scripts/attest-inferencemesh-licenses.cjs --report-only > license-validation.json
