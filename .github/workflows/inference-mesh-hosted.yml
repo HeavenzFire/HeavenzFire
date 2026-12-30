@@ -1,7 +1,7 @@
 name: Inference mesh hosted verification
 'on':
   push:
-    branches: [hardbake/local-orchestrator-dots]
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230-r2]
     paths:
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
@@ -16,6 +16,7 @@ name: Inference mesh hosted verification
       - 'tests/head-proof.test.cjs'
       - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/inference-mesh-hosted.yml'
+      - '.github/workflows/dots-500-cloud.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
     paths:
