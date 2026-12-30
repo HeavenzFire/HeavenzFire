@@ -21,7 +21,7 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function readLifecycleCounts(walPath) {
   if (!fs.existsSync(walPath)) return { killCount: 0, recoveries: 0 };
   const raw = fs.readFileSync(walPath, 'utf8');
-  const lines = raw.includes('\\n') ? raw.split(/\\\\n/) : raw.split(/\\r?\\n/);
+  const lines = raw.includes('\n') ? raw.split(/\r?\n/) : raw.split('\\n');
   const events = lines.filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
   const requeued = events.filter(event => event.type === 'requeued');
   return { killCount: requeued.filter(event => event.data && event.data.injectedKill === true).length, recoveries: requeued.length };
