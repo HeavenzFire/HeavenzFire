@@ -74,8 +74,12 @@ for (const entry of attestations) {
   if (entry.modelLicenseClass === 'per-model' && entry.suppliedResultsOnly !== false) {
     errors.push(entry.repository + ': runtime target must require per-model license evidence');
   }
-  if (entry.useAllowed !== true) errors.push(entry.repository + ': useAllowed must be explicitly true');
-  if (entry.modelLicenseClass === 'provider-terms') {
+  if (entry.useAllowed !== true) errors.push(entry.repository + ': scoped source-code use must be explicitly approved');
+  if (typeof entry.scope !== 'string' || !/only/i.test(entry.scope)) errors.push(entry.repository + ': useAllowed requires an explicit narrow source-only scope');
+  if (entry.adapterSourceUseAllowed !== true) errors.push(entry.repository + ': adapterSourceUseAllowed must be explicitly true');
+  if (entry.modelUseAllowed !== false) errors.push(entry.repository + ': modelUseAllowed must remain false until exact model rights are evidenced');
+  if (entry.providerUseAllowed !== false) errors.push(entry.repository + ': providerUseAllowed must remain false until provider terms are captured and reviewed');
+  if (entry.modelLicenseClass === 'provider-terms' && entry.providerUseAllowed === true) {
     const terms = (captureIndex.providerTerms || []).find(item => item.repository === entry.repository);
     if (!terms || terms.status !== 'CAPTURED_BYTES' || terms.approved !== true ||
         typeof terms.provider !== 'string' || !terms.provider.trim() ||
@@ -97,29 +101,22 @@ for (const entry of attestations) {
     }
   }
 }
-const scopedSourceLicenseApproved = attestations.filter(entry => entry.useAllowed === true && entry.modelLicenseClass === 'per-model' && entry.sourceLicenseEvidenceStatus === 'OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY').length;
-const providerTermsApproved = attestations.filter(entry => entry.useAllowed === true && entry.modelLicenseClass === 'provider-terms' && entry.modelLicenseEvidenceStatus === 'REVIEWED_PROVIDER_TERMS').length;
-const fullRightsApproved = attestations.filter(entry => entry.useAllowed === true &&
-  (entry.modelLicenseClass === 'per-model' ? !String(entry.modelLicenseEvidenceStatus || '').startsWith('PENDING_') :
-    entry.modelLicenseEvidenceStatus === 'REVIEWED_PROVIDER_TERMS')).length;
-const providerTermsCaptured = (captureIndex.providerTerms || []).filter(terms => terms.status === 'CAPTURED_BYTES' &&
-  Number.isSafeInteger(terms.bytes) && terms.bytes > 0 && /^[a-f0-9]{64}$/.test(terms.sha256 || '')).length;
 const result = {
   schema: 'heavenzfire.inferencemesh.license-validation.v2',
   status: errors.length ? 'BLOCKED' : 'PASS',
   checked: attestations.length,
-  scopedSourceLicenseApproved,
-  providerTermsApproved,
-  fullRightsApproved,
-  pendingFullRights: attestations.length - fullRightsApproved,
-  providerTermsCaptured,
   errors,
   networkCalls: 0,
   modelPulls: 0,
   spendUsd: 0,
+  scopedSourceApprovals: attestations.filter(entry => entry.useAllowed === true && entry.adapterSourceUseAllowed === true).length,
+  modelUseAllowed: attestations.filter(entry => entry.modelUseAllowed === true).length,
+  providerUseAllowed: attestations.filter(entry => entry.providerUseAllowed === true).length,
+  thirdPartyRightsPending: attestations.filter(entry => typeof entry.modelLicenseEvidenceStatus === 'string' && entry.modelLicenseEvidenceStatus.startsWith('PENDING_')).length,
   sourceAndModelLicenseSeparationVerified: attestations.length === 8 && attestations.every(entry =>
     typeof entry.catalogSourceLicenseClaim === 'string' && typeof entry.modelLicenseClass === 'string' &&
-    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false)
+    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false &&
+    entry.modelUseAllowed === false && entry.providerUseAllowed === false)
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
