@@ -9,6 +9,8 @@ name: Exact launch-10k orchestrator kill and restart proof
       - 'tools/swarm/launch-10k-restart.test.cjs'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/launch-10k-restart-proof.yml'
+      - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
@@ -17,6 +19,8 @@ name: Exact launch-10k orchestrator kill and restart proof
       - 'tools/swarm/launch-10k-restart.test.cjs'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/launch-10k-restart-proof.yml'
+      - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
 
 permissions:
   contents: read
