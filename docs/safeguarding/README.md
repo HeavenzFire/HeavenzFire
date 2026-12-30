@@ -1,7 +1,7 @@
 # HeavenzFire Safeguarding Initiative — Texas starter package
 
-**Status:** PRE-PRODUCTION / DOCUMENTATION DRAFT  
-**Reference release candidate:** `d7b32722821d7b66be6d79c7ab44cfe6e7897c75`  
+**Status:** PRE-PRODUCTION / DOCUMENTATION DRAFT
+**Reference release candidate:** `d7b32722821d7b66be6d79c7ab44cfe6e7897c75`
 **Release posture:** PARTIAL SIGNOFF — NOT RELEASE APPROVED
 
 This package is a planning and review artifact only. It does not authorize production deployment, collection of personal information, referral dispatch, partner outreach, or a safeguarding pilot. No real-person, survivor, child, incident, or investigative data may be entered into development or test systems.
