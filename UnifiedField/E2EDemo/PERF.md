@@ -52,10 +52,14 @@ No speedup claim until the TUF measurements exist. A usable LCM result requires 
 
 ## Commands
 
+Run both command blocks from the repository root.
+
 Baseline:
 
 ```powershell
 $env:COMFY_LCM = "0"
+$env:COMFY_WIDTH = "512"
+$env:COMFY_HEIGHT = "768"
 $env:COMFY_STEPS = "20"
 $env:COMFY_CFG = "7"
 # Set the same checkpoint, prompt, and positive seed recorded for the LCM run.
@@ -68,6 +72,8 @@ LCM:
 
 ```powershell
 $env:COMFY_LCM = "1"
+$env:COMFY_WIDTH = "512"
+$env:COMFY_HEIGHT = "768"
 $env:COMFY_LCM_LORA = "LCM-SD15.safetensors"
 $env:COMFY_STEPS = "6"
 $env:COMFY_CFG = "1.5"
