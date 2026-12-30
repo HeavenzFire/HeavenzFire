@@ -166,6 +166,25 @@ function createOpenAICompatibleAdapter({
   };
 }
 
+function assertLocalEndpoint(url, errorCode) {
+  const host = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+  const ip = require('node:net').isIP(host);
+  if (!(host === 'localhost' || host === '::1' || (ip === 4 && host.startsWith('127.')))) {
+    throw new Error(errorCode);
+  }
+}
+function makeVersionedUrl(endpoint, route) {
+  let base;
+  try { base = new URL(endpoint); } catch { throw new Error('invalid_provider_endpoint'); }
+  if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
+    throw new Error('unsafe_provider_endpoint');
+  }
+  const current = base.pathname.replace(/\\/+$/, '');
+  const suffix = current.endsWith('/v1') ? route.replace(/^\\/v1/, '') : route;
+  base.pathname = current + suffix;
+  return base;
+}
+
 function createLocalOpenAICompatibleAdapter({
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -176,10 +195,8 @@ function createLocalOpenAICompatibleAdapter({
   const responseLimit = boundedInteger(maxResponseBytes, DEFAULT_MAX_RESPONSE_BYTES, 1024, 16 * 1024 * 1024);
 
   return async ({ endpoint, model, payload }) => {
-    const url = makeUrl(endpoint, '/chat/completions', ['http:', 'https:']);
-    if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname.toLowerCase())) {
-      throw new Error('local_openai_endpoint_must_be_loopback');
-    }
+    const url = makeVersionedUrl(endpoint, '/v1/chat/completions');
+    assertLocalEndpoint(url, 'local_openai_endpoint_must_be_loopback');
     const selectedModel = model || payload.model;
     if (typeof selectedModel !== 'string' || !selectedModel.trim()) throw new Error('provider_model_required');
     const body = {
@@ -198,4 +215,93 @@ function createLocalOpenAICompatibleAdapter({
   };
 }
 
-module.exports = { createOllamaAdapter, createLocalOpenAICompatibleAdapter, createOpenAICompatibleAdapter };
+function createLocalOpenAICompatibleEmbeddingsAdapter({
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES
+} = {}) {
+  if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
+  const timeout = boundedInteger(timeoutMs, DEFAULT_TIMEOUT_MS, 1000, MAX_TIMEOUT_MS);
+  const responseLimit = boundedInteger(maxResponseBytes, DEFAULT_MAX_RESPONSE_BYTES, 1024, 16 * 1024 * 1024);
+  return async ({ endpoint, model, payload }) => {
+    const url = makeVersionedUrl(endpoint, '/v1/embeddings');
+    assertLocalEndpoint(url, 'local_embeddings_endpoint_must_be_loopback');
+    const selectedModel = model || payload.model;
+    if (typeof selectedModel !== 'string' || !selectedModel.trim()) throw new Error('provider_model_required');
+    const input = payload.input;
+    if (!(typeof input === 'string' && input.length > 0) &&
+        !(Array.isArray(input) && input.length > 0 && input.every(x => typeof x === 'string' && x.length > 0))) {
+      throw new Error('provider_embedding_input_required');
+    }
+    return requestJson(fetchImpl, url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: selectedModel, input }),
+      redirect: 'manual'
+    }, responseLimit, timeout);
+  };
+}
+
+function createOllamaEmbeddingsAdapter({
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES
+} = {}) {
+  if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
+  const timeout = boundedInteger(timeoutMs, DEFAULT_TIMEOUT_MS, 1000, MAX_TIMEOUT_MS);
+  const responseLimit = boundedInteger(maxResponseBytes, DEFAULT_MAX_RESPONSE_BYTES, 1024, 16 * 1024 * 1024);
+  return async ({ endpoint, model, payload }) => {
+    const url = makeUrl(endpoint, '/api/embed', ['http:', 'https:']);
+    assertLocalEndpoint(url, 'ollama_endpoint_must_be_loopback');
+    const selectedModel = model || payload.model;
+    if (typeof selectedModel !== 'string' || !selectedModel.trim()) throw new Error('provider_model_required');
+    const input = payload.input;
+    if (!(typeof input === 'string' && input.length > 0) &&
+        !(Array.isArray(input) && input.length > 0 && input.every(x => typeof x === 'string' && x.length > 0))) {
+      throw new Error('provider_embedding_input_required');
+    }
+    return requestJson(fetchImpl, url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: selectedModel, input }),
+      redirect: 'manual'
+    }, responseLimit, timeout);
+  };
+}
+
+function createWhisperTranscriptionAdapter({
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES
+} = {}) {
+  if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
+  const timeout = boundedInteger(timeoutMs, DEFAULT_TIMEOUT_MS, 1000, MAX_TIMEOUT_MS);
+  const responseLimit = boundedInteger(maxResponseBytes, DEFAULT_MAX_RESPONSE_BYTES, 1024, 16 * 1024 * 1024);
+  return async ({ endpoint, model, payload }) => {
+    const url = makeUrl(endpoint, '/v1/audio/transcriptions', ['http:', 'https:']);
+    assertLocalEndpoint(url, 'whisper_endpoint_must_be_loopback');
+    const selectedModel = model || payload.model;
+    if (typeof selectedModel !== 'string' || !selectedModel.trim()) throw new Error('provider_model_required');
+    if (!(Buffer.isBuffer(payload.audio) || payload.audio instanceof Uint8Array || payload.audio instanceof Blob)) {
+      throw new Error('provider_audio_required');
+    }
+    const form = new FormData();
+    const audioBlob = payload.audio instanceof Blob ? payload.audio :
+      new Blob([payload.audio], { type: payload.mimeType || 'audio/wav' });
+    form.set('file', audioBlob, payload.filename || 'audio.wav');
+    form.set('model', selectedModel);
+    if (typeof payload.language === 'string' && payload.language.trim()) form.set('language', payload.language);
+    return requestJson(fetchImpl, url, {
+      method: 'POST', body: form, redirect: 'manual'
+    }, responseLimit, timeout);
+  };
+}
+
+function createLlamaCppAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+function createOpenAICompatibleLocalAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+
+module.exports = { createOllamaAdapter, createOllamaEmbeddingsAdapter, createWhisperTranscriptionAdapter, createLlamaCppAdapter, createOpenAICompatibleLocalAdapter, createLocalOpenAICompatibleAdapter, createLocalOpenAICompatibleEmbeddingsAdapter, createOpenAICompatibleAdapter };
