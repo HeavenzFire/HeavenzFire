@@ -21,7 +21,11 @@ function canonicalize(value, seen = new Set()) {
   seen.delete(value); return out;
 }
 function canonicalJson(value) { return JSON.stringify(canonicalize(value)); }
-function sha256(value) { return crypto.createHash('sha256').update(typeof value === 'string' ? value : canonicalJson(value), 'utf8').digest('hex'); }
+function sha256(value) {
+  const input = typeof value === 'string' ? value :
+    (Buffer.isBuffer(value) || value instanceof Uint8Array) ? value : canonicalJson(value);
+  return crypto.createHash('sha256').update(input, 'utf8').digest('hex');
+}
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value); for (const child of Object.values(value)) deepFreeze(child);
