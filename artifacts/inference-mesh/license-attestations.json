@@ -3,7 +3,7 @@
   "policy": "No license is inferred from repository or engine names. Supply reviewed SPDX expression, authoritative evidence URL, SHA-256 of captured evidence, reviewer, ISO-8601 review time, scope, and explicit useAllowed=true. Runtime model licenses are separate from adapter source licenses.",
   "attestations": [
     {
-      "repository": "heavenzfire-inference-whisper",
+      "repository": "hf-inference-whisper",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -29,10 +29,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-inference-embeddings",
+      "repository": "hf-inference-embeddings",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -58,10 +59,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-inference-ollama",
+      "repository": "hf-inference-ollama",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -87,10 +89,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-inference-llama-cpp",
+      "repository": "hf-inference-llama-cpp",
       "scope": "runtime-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -116,10 +119,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-inference-openai-compat",
+      "repository": "hf-inference-openai-compat",
       "scope": "adapter-source-and-each-model",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -145,10 +149,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": false
+      "suppliedResultsOnly": false,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-brain-samples-gpt",
+      "repository": "hf-inference-supplied-gpt",
       "scope": "adapter-source-and-provider-terms-for-supplied-data",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -171,10 +176,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": true
+      "suppliedResultsOnly": true,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-brain-samples-gemini",
+      "repository": "hf-inference-supplied-gemini",
       "scope": "adapter-source-and-provider-terms-for-supplied-data",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -197,10 +203,11 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": true
+      "suppliedResultsOnly": true,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     },
     {
-      "repository": "heavenzfire-brain-samples-muse",
+      "repository": "hf-inference-supplied-muse",
       "scope": "adapter-source-and-provider-terms-for-supplied-data",
       "licenseExpression": "PENDING_REVIEW",
       "evidenceUrl": "PENDING_EVIDENCE_URL",
@@ -223,7 +230,8 @@
       ],
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
-      "suppliedResultsOnly": true
+      "suppliedResultsOnly": true,
+      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
     }
   ]
 }
