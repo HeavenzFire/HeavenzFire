@@ -175,7 +175,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\n\n' +
             (status === 'HOLD' ? 'The loopback live-inference probe returned GAP. Receipt is signed but is not a production PASS; offline bypass is unavailable.\n' : 'Live loopback inference receipt verified for this exact commit.\n'));
-          console.log(JSON.stringify({status,productionEligible:status==='PASS',commit:head,tree,throughput:gate.metric,reason:payload.inferenceEvidence.reason||null}));
+          const hostedInferenceStatus = hostedGap ? 'GAP' : (gate.status === 'pass' ? 'PASS' : gate.status.toUpperCase());
+          console.log(JSON.stringify({status,zdhReceiptStatus:process.env.ZDH_RECEIPT_STATUS,productionEligible:status==='PASS',hostedInferenceStatus,hostedInferenceReason:payload.inferenceEvidence.reason||null,commit:head,tree,throughput:gate.metric}));
           NODE
       - name: Upload exact-checkout signed receipt (PASS or HOLD)
         if: success()
@@ -193,34 +194,27 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/cutover-provenance-predicate.json" <<'JSON'
           {
-            "buildDefinition": {
-              "buildType": "https://github.com/actions/runner",
-              "externalParameters": {
-                "repository": "${{ github.repository }}",
-                "workflow": "${{ github.workflow }}",
-                "ref": "${{ github.ref }}",
-                "sha": "${{ github.sha }}"
-              },
-              "internalParameters": {
-                "eventName": "${{ github.event_name }}",
-                "runId": "${{ github.run_id }}",
-                "runAttempt": "${{ github.run_attempt }}"
-              },
-              "resolvedDependencies": [
-                {
-                  "uri": "git+${{ github.server_url }}/${{ github.repository }}@${{ github.sha }}",
-                  "digest": { "gitCommit": "${{ github.sha }}" }
-                }
-              ]
+            "schema": "https://heavenzfire.dev/schemas/cutover-attestation-predicate.v1.json",
+            "source": {
+              "repository": "${{ github.repository }}",
+              "workflow": "${{ github.workflow }}",
+              "ref": "${{ github.ref }}",
+              "eventName": "${{ github.event_name }}",
+              "sourceHeadSha": "${{ github.event.pull_request.head.sha || github.sha }}",
+              "testedCheckoutSha": "${{ github.sha }}"
             },
-            "runDetails": {
-              "builder": {
-                "id": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-              },
-              "metadata": {
-                "invocationId": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}"
+            "builder": {
+              "id": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            },
+            "invocation": {
+              "id": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}"
+            },
+            "materials": [
+              {
+                "uri": "git+${{ github.server_url }}/${{ github.repository }}@${{ github.sha }}",
+                "digest": { "gitCommit": "${{ github.sha }}" }
               }
-            }
+            ]
           }
           JSON
           node -e "JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/cutover-provenance-predicate.json', 'utf8'))"
@@ -229,14 +223,14 @@ jobs:
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/amendments/cutover-burnin.v1.json
-          predicate-type: https://slsa.dev/provenance/v1
+          predicate-type: https://heavenzfire.dev/attestations/cutover/v1
           predicate-path: ${{ runner.temp }}/cutover-provenance-predicate.json
       - name: Sign cutover signoff pack with GitHub artifact attestation
         if: env.INFERENCE_GATE_STATUS == 'PASS'
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/signoff/cutover-signoff.v1.json
-          predicate-type: https://slsa.dev/provenance/v1
+          predicate-type: https://heavenzfire.dev/attestations/cutover/v1
           predicate-path: ${{ runner.temp }}/cutover-provenance-predicate.json
 
 # hardbake exact-head proof dispatch marker
