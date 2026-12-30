@@ -26,7 +26,7 @@ test('server exposes the five required operational tool names', () => {
   for (const name of ['hf_dev_launcher_status','hf_dev_ram_gate','hf_dev_brain_infer','hf_dev_receipts','hf_dev_swarm_launch']) assert.ok(server.includes(name));
 });
 test('RAM gate is evaluated before any Ollama chat request and no model pull exists', () => {
-  assert.ok(server.indexOf('const gate = await ramGate();') < server.indexOf("fetch(`${OLLAMA}/api/chat`"));
+  assert.ok(server.indexOf('const gate = await ramGate();') < server.indexOf("inferEngine({ engine: 'ollama'"));
   assert.doesNotMatch(server, /\/api\/pull|ollama pull|Stop-Process|taskkill/i);
 });
 test('swarm launch remains fail-closed without a verified dispatch adapter', () => {
