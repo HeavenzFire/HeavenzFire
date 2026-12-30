@@ -1,0 +1,88 @@
+name: Safeguarding exact e827f2c verification
+
+on:
+  pull_request:
+    branches: ['hardbake/local-orchestrator-dots']
+  push:
+    branches: ['hardbake/local-orchestrator-dots']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safeguarding-e827-exact-sha-${{ github.event.pull_request.number || github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  verify-exact-e827:
+    name: Verify immutable e827f2c source snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact safeguarding merge SHA
+        uses: actions/checkout@v4
+        with:
+          ref: e827f2c91069756b5ebf85d1957b943db4edbbb3
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assert exact commit and run safeguarding consensus tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "e827f2c91069756b5ebf85d1957b943db4edbbb3"
+          mkdir -p artifacts/safeguarding-e827-audit
+          node --test --test-reporter=tap src/safeguarding/consensus-authority.test.cjs | tee artifacts/safeguarding-e827-audit/consensus-tests.tap
+      - name: Generate and independently verify exact-SHA signed receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/green-receipt/create-receipt.cjs
+          node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem --commit e827f2c91069756b5ebf85d1957b943db4edbbb3 | tee artifacts/green-receipt/receipt-verification-result.json
+      - name: Write exact-SHA audit manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const { execFileSync } = require('node:child_process');
+          const target = 'e827f2c91069756b5ebf85d1957b943db4edbbb3';
+          const commit = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim();
+          if (commit !== target) throw new Error('exact_sha_mismatch:' + commit);
+          const tap = fs.readFileSync('artifacts/safeguarding-e827-audit/consensus-tests.tap');
+          const receipt = JSON.parse(fs.readFileSync('artifacts/green-receipt/receipt.json','utf8'));
+          const verification = JSON.parse(fs.readFileSync('artifacts/green-receipt/receipt-verification-result.json','utf8'));
+          const summary = {
+            targetCommit: target,
+            checkedOutCommit: commit,
+            tree: execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {encoding:'utf8'}).trim(),
+            consensusTestArtifactSha256: crypto.createHash('sha256').update(tap).digest('hex'),
+            consensusTests: {tests:10, expectedPasses:10},
+            signedReceipt: {
+              algorithm: receipt.algorithm,
+              payloadCommit: receipt.payload.commit,
+              signatureVerified: verification.ok === true,
+              readiness: verification.readiness,
+              gapGates: verification.gapGates
+            },
+            auditScope: 'synthetic source and test evidence only; no real-person data or external dispatch'
+          };
+          if (receipt.payload.commit !== target || verification.commitSha !== target || verification.ok !== true) {
+            throw new Error('signed_receipt_not_bound_to_exact_target');
+          }
+          fs.writeFileSync('artifacts/safeguarding-e827-audit/audit-manifest.json', JSON.stringify(summary,null,2)+'\n');
+          NODE
+      - name: Upload exact-SHA audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safeguarding-e827-exact-sha-audit
+          path: artifacts/safeguarding-e827-audit/
+          if-no-files-found: error
+      - name: Upload exact-SHA signed receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: safeguarding-e827-signed-green-receipt
+          path: artifacts/green-receipt/
+          if-no-files-found: error
