@@ -187,18 +187,57 @@ jobs:
             artifacts/launch-10k-restart-proof/
           if-no-files-found: error
           retention-days: 30
+      - name: Prepare SLSA provenance predicate for cutover attestations
+        if: env.INFERENCE_GATE_STATUS == 'PASS'
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/cutover-provenance-predicate.json" <<'JSON'
+          {
+            "buildDefinition": {
+              "buildType": "https://github.com/actions/runner",
+              "externalParameters": {
+                "repository": "${{ github.repository }}",
+                "workflow": "${{ github.workflow }}",
+                "ref": "${{ github.ref }}",
+                "sha": "${{ github.sha }}"
+              },
+              "internalParameters": {
+                "eventName": "${{ github.event_name }}",
+                "runId": "${{ github.run_id }}",
+                "runAttempt": "${{ github.run_attempt }}"
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+${{ github.server_url }}/${{ github.repository }}@${{ github.sha }}",
+                  "digest": { "gitCommit": "${{ github.sha }}" }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              },
+              "metadata": {
+                "invocationId": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}"
+              }
+            }
+          }
+          JSON
+          node -e "JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/cutover-provenance-predicate.json', 'utf8'))"
       - name: Sign cutover manifest amendment with GitHub artifact attestation
         if: env.INFERENCE_GATE_STATUS == 'PASS'
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/amendments/cutover-burnin.v1.json
           predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/cutover-provenance-predicate.json
       - name: Sign cutover signoff pack with GitHub artifact attestation
         if: env.INFERENCE_GATE_STATUS == 'PASS'
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/signoff/cutover-signoff.v1.json
           predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/cutover-provenance-predicate.json
 
 # hardbake exact-head proof dispatch marker
 # Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
