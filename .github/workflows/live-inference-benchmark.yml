@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   # Keep each exact-HEAD signed throughput receipt; newer pushes queue rather than cancel the measurement.
-  group: live-inference-benchmark-${{ github.sha }}
+  group: live-inference-benchmark-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   benchmark:
