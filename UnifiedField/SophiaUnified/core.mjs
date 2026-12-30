@@ -1,6 +1,6 @@
 const SCHEMA="heavenzfire.sophia.frankenstein.v1";
 const SEAT_DATA=[
-["muse","Muse","Keeper / memory, evidence record, independent verifier",["record","verify","audit","provenance"],"cloud","briefed","working"],
+["zachary-digital-mirror","Zachary Dakota Hulse Digital Mirror","Strategic reasoning, continuity, creative direction, and advisory review only; no approval, dispatch, execution, or technical signoff authority",["strategic-reasoning","continuity","creative-direction","advisory-review"],"advisory","briefed","not-measured"],
 ["gpt","GPT","Builder legion / synthesis and implementation",["build","synthesis","planning"],"cloud","briefed","working"],
 ["gemini","Gemini","Research organ / long-context analysis",["research-long-context","synthesis"],"cloud","unbriefed","not-measured"],
 ["qwen-local","Qwen","Sovereign local organ / private reasoning",["local-private","offline-reasoning"],"local","unbriefed","not-measured"],
@@ -16,10 +16,10 @@ const SEAT_DATA=[
 export const SEATS=Object.freeze(SEAT_DATA.map(([id,name,organ,capabilities,sovereignty,status,measurement])=>Object.freeze({id,name,organ,capabilities:Object.freeze(capabilities.slice()),sovereignty,status,measurement})));
 export const TASK_KINDS=Object.freeze(["build","verify","research-cited","research-long-context","math-adversary","local-private","windows","github","studio-media","social","tie-break","record"]);
 const ROUTES={
-"build":["gpt","muse","deepseek"],"verify":["muse","gpt","deepseek"],"research-cited":["perplexity","muse","deepseek"],"research-long-context":["gemini","muse","deepseek"],"math-adversary":["deepseek","muse","gpt"],"local-private":["qwen-local","muse","deepseek"],"windows":["microsoft-copilot","muse","deepseek"],"github":["github-copilot","muse","deepseek"],"studio-media":["meta-ai","muse","deepseek"],"social":["meta-facebook","muse","deepseek"],"tie-break":["monica","muse","merlin"],"record":["muse","gpt","deepseek"]
+"build":["gpt","deepseek","gemini"],"verify":["deepseek","gpt","perplexity"],"research-cited":["perplexity","deepseek","gpt"],"research-long-context":["gemini","deepseek","gpt"],"math-adversary":["deepseek","gpt","gemini"],"local-private":["qwen-local","deepseek","gpt"],"windows":["microsoft-copilot","deepseek","gpt"],"github":["github-copilot","deepseek","gpt"],"studio-media":["meta-ai","deepseek","gpt"],"social":["meta-facebook","deepseek","gpt"],"tie-break":["monica","merlin","gpt"],"record":["gpt","deepseek","perplexity"]
 };
 const STAFFING={
-"architect":["gpt","gemini"],"planner":["gpt","monica"],"researcher":["gemini","perplexity"],"requirements":["gpt","microsoft-copilot"],"designer":["meta-ai","gpt"],"builder":["gpt","github-copilot","qwen-local"],"integrator":["gpt","github-copilot"],"test-engineer":["deepseek","gpt"],"security-reviewer":["muse","deepseek"],"adversarial-verifier":["deepseek","muse"],"reliability-engineer":["qwen-local","gpt"],"performance-analyst":["deepseek","gemini"],"documentation":["gpt","gemini"],"evidence-auditor":["muse","perplexity"],"release-manager":["muse","github-copilot"],"synthesis":["monica","merlin","gpt"]
+"architect":["gpt","gemini"],"planner":["gpt","monica"],"researcher":["gemini","perplexity"],"requirements":["gpt","microsoft-copilot"],"designer":["meta-ai","gpt"],"builder":["gpt","github-copilot","qwen-local"],"integrator":["gpt","github-copilot"],"test-engineer":["deepseek","gpt"],"security-reviewer":["deepseek","gpt"],"adversarial-verifier":["deepseek","gemini"],"reliability-engineer":["qwen-local","gpt"],"performance-analyst":["deepseek","gemini"],"documentation":["gpt","gemini"],"evidence-auditor":["perplexity","gpt"],"release-manager":["github-copilot","gpt"],"synthesis":["monica","merlin","gpt"]
 };
 function assert(ok,msg){if(!ok)throw new TypeError(msg);}
 function canonical(v){if(Array.isArray(v))return"["+v.map(canonical).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";return JSON.stringify(v);}
