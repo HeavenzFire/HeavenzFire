@@ -17,12 +17,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+      - name: Use runner-preinstalled Node and Python; do not install runtimes
+        run: |
+          node --version
+          python3 --version || python --version
       - name: Detect preinstalled runtimes and run 100-token local benchmark or GAP
         env:
           HF_LIVE_INFERENCE_RECEIPT_PATH: artifacts/head-proof/live-inference-receipt.json
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          HF_DATASETS_OFFLINE: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
         run: node tools/inference-mesh/live-throughput-probe.cjs
       - name: Upload signed live inference receipt
         uses: actions/upload-artifact@v4
