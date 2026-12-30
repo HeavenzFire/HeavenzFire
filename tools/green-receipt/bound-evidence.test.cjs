@@ -15,7 +15,7 @@ test('pinned ZDH receipt verifies its exact evidence-only binding and derived th
  assert.equal(verifyBoundZdhEvidence(e,bindingCommit,sourceHead,testedEvidenceHead).valid,true);
 });
 test('ZDH receipt digest, binding, signer, and throughput tampering are rejected',()=>{
- const e=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);
+ const e=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit,testedEvidenceHead);
  for(const patch of [
   {receiptFileSha256:'0'.repeat(64)},
   {bindingCommit:'f'.repeat(40)},
