@@ -1,4 +1,4 @@
-[CmdletBinding(SupportsShouldProcess = $true)]
+[CmdletBinding()]
 param(
     [string]$Owner = 'HeavenzFire'
 )
@@ -20,45 +20,53 @@ if ($manifest.owner -ne $Owner) {
 
 $targets = @($manifest.repositories | Where-Object { $_.status -eq 'not-created' })
 $expected = @(
-    @($catalog.engines | Where-Object { $_.repoStatus -eq 'provisioning-required' } | ForEach-Object { $_.privateRepo })
-    @($catalog.suppliedBrains | Where-Object { $_.repoStatus -eq 'provisioning-required' } | ForEach-Object { $_.privateRepo })
-) | ForEach-Object { ($_ -split '/')[-1] } | Sort-Object
+    'heavenzfire-inference-whisper',
+    'heavenzfire-inference-embeddings',
+    'heavenzfire-inference-ollama',
+    'heavenzfire-inference-llama-cpp',
+    'heavenzfire-inference-openai-compat',
+    'heavenzfire-brain-samples-gpt',
+    'heavenzfire-brain-samples-gemini',
+    'heavenzfire-brain-samples-muse'
+) | Sort-Object
 $actual = @($targets | ForEach-Object { $_.name } | Sort-Object)
 if ($targets.Count -ne 8 -or (Compare-Object -ReferenceObject $expected -DifferenceObject $actual)) {
-    throw 'Canonical provisioning manifest does not exactly match the eight catalog provisioning-required privateRepo targets.'
+    throw 'Canonical provisioning manifest must contain exactly the eight remaining private targets.'
 }
 
-$gh = Get-Command gh -ErrorAction SilentlyContinue
-if (-not $gh) { throw 'GitHub CLI (gh) is required; no repository changes were made.' }
-$login = (& gh api user --jq '.login' 2>$null)
-if ($LASTEXITCODE -ne 0 -or $login -ne $Owner) {
-    throw "Authenticated GitHub CLI account must be $Owner; no repository changes were made."
-}
-
-foreach ($target in $targets) {
+$plan = foreach ($target in $targets) {
     $repoName = ($target.name -split '/')[-1]
-    if ($repoName -notmatch '^heavenzfire-(inference-(whisper|embeddings|ollama|llama-cpp|openai-compat)|brain-samples-(gpt|gemini|muse))$') {
-        throw "Unexpected canonical private target name '$($target.name)'; refusing provisioning."
+    if ($target.visibility -ne 'private' -or $target.status -ne 'not-created') {
+        throw "Target $repoName is not in the expected private/not-created state."
     }
-    $fullName = "$Owner/$repoName"
-    $description = $target.purpose
-    $existingPrivate = (& gh api "repos/$fullName" --jq '.private' 2>$null)
-    $lookupExit = $LASTEXITCODE
-    if ($lookupExit -eq 0) {
-        if ($existingPrivate -ne 'true') {
-            throw "$fullName exists but is not private; refusing to change visibility."
-        }
-        Write-Output "PRIVATE_EXISTS $fullName"
-        continue
+    if (-not $target.licenseAttestation -or
+        $target.licenseAttestation.status -notmatch '^PENDING' -or
+        @($target.licenseAttestation.requiredEvidence).Count -eq 0) {
+        throw "Target $repoName is missing its license-attestation requirements."
     }
-    if ($PSCmdlet.ShouldProcess($fullName, 'Create private GitHub repository')) {
-        & gh repo create $fullName --private --description $description --confirm | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "Repository creation failed for $fullName." }
-        $verifiedPrivate = (& gh api "repos/$fullName" --jq '.private' 2>$null)
-        if ($LASTEXITCODE -ne 0 -or $verifiedPrivate -ne 'true') {
-            throw "Private visibility verification failed for $fullName."
-        }
-        Write-Output "PRIVATE_CREATED $fullName"
+    [pscustomobject]@{
+        Repository = "$Owner/$repoName"
+        Visibility = 'private'
+        Status = 'NOT_CREATED'
+        SourceLicense = $target.sourceLicense
+        ModelLicense = $target.modelLicense
+        LicenseStatus = $target.licenseAttestation.status
+        RequiredEvidence = @($target.licenseAttestation.requiredEvidence)
     }
 }
-Write-Output 'PRIVATE_INFERENCE_REPOSITORIES_VERIFIED'
+
+[pscustomobject]@{
+    Status = 'PLAN_ONLY'
+    TargetCount = $targets.Count
+    SideEffects = [pscustomobject]@{
+        RepositoriesCreated = 0
+        ModelPulls = 0
+        NetworkCalls = 0
+        SecretsRead = 0
+        SpendUsd = 0
+    }
+    Targets = @($plan)
+} | ConvertTo-Json -Depth 8
+
+# This script deliberately does not invoke gh, read credentials, create repositories,
+# change visibility, clone/pull source, download model weights, or spend money.
