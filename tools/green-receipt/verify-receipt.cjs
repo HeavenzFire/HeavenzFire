@@ -5,6 +5,7 @@ const COMMIT = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const REQUIRED = ['consensus', 'inferenceThroughput', 'controlCharacters', 'tests'];
 const DAY = 24 * 60 * 60 * 1000;
+const { verifyInferenceEvidence } = require('./inference-evidence.cjs');
 function canonical(value) {
   if (value === null || typeof value !== 'object') {
     const encoded = JSON.stringify(value);
@@ -47,6 +48,14 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     const signature = Buffer.from(receipt.signature, 'base64');
     if (signature.length !== 64 || !crypto.verify(null, Buffer.from(canonical(p)), publicKey, signature)) return fail('signature_invalid');
   } catch { return fail('signature_invalid'); }
+  if (p.schema === 'heavenzfire.local-green-receipt.v1') {
+    if (p.commit !== e.commitSha || !COMMIT.test(p.tree || '')) return fail('commit_tree_binding_mismatch');
+    const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
+    if (!evidence.valid) return fail('inference_evidence_invalid');
+    const gate = e.gates.find(item => item && item.name === 'inferenceThroughput');
+    if (!gate || (p.inferenceEvidence.status === 'PASS' && (gate.status !== 'pass' || gate.metric !== p.inferenceEvidence.metric)) ||
+        (p.inferenceEvidence.status === 'BLOCKED' && (gate.status !== 'gap' || gate.metric !== null))) return fail('inference_evidence_gate_mismatch');
+  }
   return { ok: true, commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
