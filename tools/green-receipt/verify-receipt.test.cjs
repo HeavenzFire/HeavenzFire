@@ -39,3 +39,5 @@ test('signed receipt rejects tampered live-inference evidence digest',()=>{const
 test('signed receipt rejects stale or unsigned swarm proof',()=>{const r=signed();r.payload.swarmLifecycleEvidence.proofSha256='0'.repeat(64);r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'swarm_lifecycle_evidence_invalid');});
 
 test('signed receipt binds lifecycle evidence to testedHead distinct from merge commit',()=>{const testedHead='c'.repeat(40);const r=signed({testedHead});assert.equal(r.payload.commit,commit);assert.equal(r.payload.testedHead,testedHead);assert.equal(check(r,commit).ok,true);});
+
+test('legacy Green receipt without bound ZDH evidence cannot be production eligible',()=>{const r=check(signed());assert.equal(r.ok,true);assert.equal(r.productionEligible,false);assert.equal(r.zdhEvidenceVerified,false);assert.equal(r.readiness,'HOLD');});
