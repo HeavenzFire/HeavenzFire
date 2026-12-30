@@ -336,6 +336,7 @@
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.test.cjs",
+    "UnifiedField/LocalOrchestrator/worker-lease-api.test.cjs",
     "artifacts/inference-mesh/legal-capture-index.json",
     "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
@@ -422,5 +423,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "63b3803a3dae3bdc009584c6a5e5e6f0ae0bd2d1f6e1ef3064720f034edcf002"
+  "manifestSha256": "44805530d2764614d66b8f445daab94b6252bd3da7bd9130d423c04ec1d64e5a"
 }
