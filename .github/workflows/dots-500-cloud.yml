@@ -1,6 +1,7 @@
 name: Dots Cascade 10000
 # Exact-HEAD rerun: supplied events stay separate; local 100-token benchmark only; zero live is GAP.
 # Frozen final-signoff snapshot: bind all six cascade waves and final receipt to this branch HEAD.
+# Cancel stale snapshot runs only; this branch is frozen after this commit.
 # Signoff HEAD refreshed after duplicate proof workflow removal; no external pulls.
 # Final cascade signoff is rerun after PR759 history merge; exact commit SHA is mandatory.
 # Current-head proof rerun: native DER SHA-256 and observability consensus fix merged at b9e4f4dac4fd131f934982cf8d20101d7817384a.
@@ -44,7 +45,7 @@ permissions:
   contents: read
 concurrency:
   group: dots-cascade-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   wave1:
     runs-on: ubuntu-latest
