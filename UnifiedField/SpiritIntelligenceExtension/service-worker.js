@@ -1,7 +1,10 @@
-const DEFAULTS={mcpEndpoint:"http://127.0.0.1:18888/mcp",brainName:"dots-router",localModel:"qwen2.5:0.5b",hostedRotation:["gpt","gemini","grok"],hostedEnabled:false,killSwitch:false};
+import { planRoute, requiredMemoryMb } from "./router.js";
+import { decideConsensus } from "./consensus.js";
+const DEFAULTS={mcpEndpoint:"http://127.0.0.1:18888/mcp",brainName:"dots-router",localModel:"qwen2.5:0.5b",hostedRotation:["gpt","gemini","grok"],hostedEnabled:false,killSwitch:false,processRssCapMb:6144};
 const SAFE_TOOLS=new Set(["heavenzfire_status","list_files"]);
 const LOCAL_TOOLS=new Set(["brain_infer","dots_infer","local_inference","ollama_chat","inference_route"]);
 const HOSTED_TOOLS=new Set(["brain_infer","dots_infer","inference_route"]);
+const UNLOAD_TOOLS=new Set(["unload_model","model_unload","ollama_unload"]);
 let rpcId=0,sessionId=null,endpointBound=null,initializedEndpoint=null;
 chrome.runtime.onInstalled.addListener(async()=>{const c=await chrome.storage.local.get(Object.keys(DEFAULTS));await chrome.storage.local.set(Object.fromEntries(Object.entries(DEFAULTS).filter(([k])=>c[k]===undefined)));await chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true});});
 chrome.action.onClicked.addListener(async tab=>{if(tab?.windowId)await chrome.sidePanel.open({windowId:tab.windowId});});
@@ -17,9 +20,45 @@ async function post(endpoint,body){const headers={"content-type":"application/js
 async function endpoint(){const s=await chrome.storage.local.get(["mcpEndpoint"]);const e=endpointUrl(s.mcpEndpoint||DEFAULTS.mcpEndpoint);if(endpointBound!==e){endpointBound=e;initializedEndpoint=null;sessionId=null;}return e;}
 async function rpc(method,params={}){const e=await endpoint();return post(e,{jsonrpc:"2.0",id:++rpcId,method,params});}
 async function notify(method,params={}){return post(await endpoint(),{jsonrpc:"2.0",method,params});}
-async function init(){const e=await endpoint();if(initializedEndpoint===e)return;await rpc("initialize",{protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"HeavenzFire-Spirit-Intelligence",version:"0.1.0"}});await notify("notifications/initialized",{});initializedEndpoint=e;}
+async function init(){const e=await endpoint();if(initializedEndpoint===e)return;await rpc("initialize",{protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"HeavenzFire-Spirit-Intelligence",version:"0.2.0"}});await notify("notifications/initialized",{});initializedEndpoint=e;}
 async function tools(){await init();const r=await rpc("tools/list",{});return Array.isArray(r.tools)?r.tools:[];}
-async function discoverTools(){const s=await chrome.storage.local.get(["killSwitch","mcpEndpoint","brainName","localModel"]);if(s.killSwitch)return{ok:false,killed:true,error:"human_kill_switch_enabled"};const all=await tools(),visible=all.filter(t=>SAFE_TOOLS.has(t.name)||LOCAL_TOOLS.has(t.name));return{ok:true,endpoint:s.mcpEndpoint||DEFAULTS.mcpEndpoint,brain:s.brainName||DEFAULTS.brainName,model:s.localModel||DEFAULTS.localModel,tools:visible.map(t=>({name:t.name,description:t.description||"",inputSchema:t.inputSchema||{}})),deniedTools:all.filter(t=>!SAFE_TOOLS.has(t.name)&&!LOCAL_TOOLS.has(t.name)).map(t=>t.name)};}
+async function discoverTools(){const s=await chrome.storage.local.get(["killSwitch","mcpEndpoint","brainName","localModel"]);if(s.killSwitch)return{ok:false,killed:true,error:"human_kill_switch_enabled"};const all=await tools(),visible=all.filter(t=>SAFE_TOOLS.has(t.name)||LOCAL_TOOLS.has(t.name)||UNLOAD_TOOLS.has(t.name));return{ok:true,endpoint:s.mcpEndpoint||DEFAULTS.mcpEndpoint,brain:s.brainName||DEFAULTS.brainName,model:s.localModel||DEFAULTS.localModel,tools:visible.map(t=>({name:t.name,description:t.description||"",inputSchema:t.inputSchema||{}})),deniedTools:all.filter(t=>!SAFE_TOOLS.has(t.name)&&!LOCAL_TOOLS.has(t.name)&&!UNLOAD_TOOLS.has(t.name)).map(t=>t.name)};}
 async function callSafeTool(name,args){const s=await chrome.storage.local.get(["killSwitch"]);if(s.killSwitch)throw Error("human_kill_switch_enabled");if(!SAFE_TOOLS.has(name))throw Error("tool_not_allowlisted");if(!(await tools()).some(t=>t.name===name))throw Error("tool_not_advertised_by_own_MCP");return rpc("tools/call",{name,arguments:args});}
-function argsFor(tool,prompt,model,provider){const p=tool.inputSchema?.properties||{},a={},pk=["prompt","input","text","query"].find(k=>p[k]),mk=["model","model_name"].find(k=>p[k]),rk=["provider","route","backend"].find(k=>p[k]);if(!pk)throw Error("inference_tool_schema_has_no_supported_prompt_field");a[pk]=prompt;if(provider==="local"&&mk)a[mk]=model;if(provider!=="local"&&!rk)throw Error("hosted_provider_routing_schema_missing");if(provider!=="local"&&rk)a[rk]=provider;return a;}
-async function infer(prompt,allowHosted){if(typeof prompt!=="string"||!prompt.trim()||prompt.length>12000)throw Error("prompt_invalid_or_too_large");const s=await chrome.storage.local.get(["killSwitch","brainName","localModel","hostedEnabled","hostedRotation"]);if(s.killSwitch)throw Error("human_kill_switch_enabled");const all=await tools(),local=all.find(t=>LOCAL_TOOLS.has(t.name));if(local){try{const result=await rpc("tools/call",{name:local.name,arguments:argsFor(local,prompt,s.localModel||DEFAULTS.localModel,"local")});return{ok:true,lane:"LOCAL",brain:s.brainName||DEFAULTS.brainName,model:s.localModel||DEFAULTS.localModel,tool:local.name,result};}catch(e){if(!allowHosted||s.hostedEnabled!==true)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:String(e.message||e)};}}else if(!allowHosted||s.hostedEnabled!==true)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"no_named_local_inference_tool_advertised_by_own_MCP"};if(!allowHosted||s.hostedEnabled!==true)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"hosted_fallback_disabled_or_not_consented"};const ht=all.find(t=>HOSTED_TOOLS.has(t.name));if(!ht)return{ok:false,lane:"HOSTED_GAP",hosted:"GAP",error:"no_MCP_hosted_rotation_tool_advertised"};const outcomes=[];for(const provider of(s.hostedRotation||DEFAULTS.hostedRotation)){if(!["gpt","gemini","grok"].includes(provider))continue;try{const result=await rpc("tools/call",{name:ht.name,arguments:argsFor(ht,prompt,null,provider)});return{ok:true,lane:"HOSTED",hosted:"MEASURED_RESPONSE",provider,tool:ht.name,result};}catch(e){outcomes.push({provider,error:String(e.message||e)});}}return{ok:false,lane:"HOSTED_GAP",hosted:"GAP",outcomes};}
+function schemaField(tool,keys){const p=tool.inputSchema?.properties||{};return keys.find(k=>Object.prototype.hasOwnProperty.call(p,k));}
+function argsFor(tool,prompt,model,provider){const p=tool.inputSchema?.properties||{},a={},pk=schemaField(tool,["prompt","input","text","query"]),mk=schemaField(tool,["model","model_name"]),rk=schemaField(tool,["provider","route","backend"]);if(!pk||!mk)throw Error("inference_schema_must_explicitly_accept_prompt_and_model");a[pk]=prompt;a[mk]=model;if(provider!=="local"){if(!rk)throw Error("hosted_provider_routing_schema_missing");a[rk]=provider;}return a;}
+function findNumeric(value,keys,depth=0){if(!value||typeof value!=="object"||depth>5)return null;for(const k of keys)if(Number.isFinite(value[k])&&value[k]>=0)return value[k];for(const v of Object.values(value)){const found=findNumeric(v,keys,depth+1);if(found!==null)return found;}return null;}
+function resultText(result){const c=result?.content;if(Array.isArray(c)){const t=c.filter(x=>typeof x?.text==="string").map(x=>x.text).join("\n");if(t)return t;}if(typeof result?.text==="string")return result.text;return JSON.stringify(result);}
+function resultEmbedding(result){return result?.structuredContent?.embedding||result?.embedding||null;}
+async function memorySnapshot(statusTool){const raw=await rpc("tools/call",{name:statusTool.name,arguments:{}});const availableRamMb=findNumeric(raw,["availableRamMb","freeRamMb","freeMemoryMb","memoryAvailableMb"]);return{availableRamMb,raw};}
+async function unloadModel(tool,model){const field=schemaField(tool,["model","model_name","name"]);if(!field)throw Error("unload_tool_schema_missing_model_field");return rpc("tools/call",{name:tool.name,arguments:{[field]:model}});}
+async function infer(prompt,allowHosted){
+ if(typeof prompt!=="string"||!prompt.trim()||prompt.length>12000)throw Error("prompt_invalid_or_too_large");
+ const s=await chrome.storage.local.get(["killSwitch","brainName","hostedEnabled","hostedRotation"]);if(s.killSwitch)throw Error("human_kill_switch_enabled");
+ const all=await tools(),statusTool=all.find(t=>t.name==="heavenzfire_status"),local=all.find(t=>LOCAL_TOOLS.has(t.name));
+ if(!statusTool)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"own_MCP_status_tool_missing",route:{status:"MEMORY_GAP"}};
+ let memory;try{memory=await memorySnapshot(statusTool);}catch(e){return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"measured_memory_unavailable:"+String(e.message||e),route:{status:"MEMORY_GAP"}};}
+ const route=planRoute(prompt,{availableRamMb:memory.availableRamMb});
+ if(route.status==="HUMAN_HANDOFF")return{ok:false,lane:"HUMAN_HANDOFF",hosted:"GAP",error:route.reason,route};
+ if(route.status==="MEMORY_GAP"||route.status==="MEMORY_HOLD")return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:route.reason,route};
+ if(!local)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"no_named_local_inference_tool_advertised_by_own_MCP",route};
+ let first;
+ try{first=await rpc("tools/call",{name:local.name,arguments:argsFor(local,prompt,route.model,"local")});}
+ catch(e){return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:String(e.message||e),route,hostedConsentRequired:true};}
+ const firstText=resultText(first),firstModel=findNumeric(first,["unusedNumeric"])===null?(first?.structuredContent?.model||first?.model||null):null;
+ const firstVote={agent:route.model,text:firstText,embedding:resultEmbedding(first)};
+ if(!route.consensusRequired)return{ok:true,lane:"LOCAL_MODEL_UNVERIFIED",brain:s.brainName||DEFAULTS.brainName,requestedModel:route.model,activeModel:firstModel,modelIdentity:firstModel===route.model?"MATCH":"GAP",tool:local.name,result:first,route,consensus:{status:"NOT_REQUIRED"}};
+ const unload=all.find(t=>UNLOAD_TOOLS.has(t.name));
+ if(!unload)return{ok:true,lane:"LOCAL_DRAFT",brain:s.brainName||DEFAULTS.brainName,requestedModel:route.model,activeModel:firstModel,modelIdentity:"GAP",tool:local.name,result:first,route,consensus:{status:"DUAL_RUN_GAP",reason:"own_MCP_does_not_advertise_model_unload; one-model-at-a-time rule prevents second model load"}};
+ try{
+  await unloadModel(unload,route.model);
+  const refreshed=await memorySnapshot(statusTool);
+  const alternate=route.model.includes("qwen2.5:7b")?"gemma3:4b-it-q4_K_M":"qwen2.5:7b-instruct-q4_K_M";
+  const altProfile=alternate.startsWith("gemma")?{approximateWeightsMb:2560,kvCacheMb:768,runtimeMb:512,reserveMb:1024}:{approximateWeightsMb:4813,kvCacheMb:768,runtimeMb:512,reserveMb:1024};
+  if(refreshed.availableRamMb===null||refreshed.availableRamMb<requiredMemoryMb(altProfile))return{ok:true,lane:"LOCAL_DRAFT",requestedModel:route.model,activeModel:firstModel,modelIdentity:"GAP",tool:local.name,result:first,route,consensus:{status:"DUAL_RUN_GAP",reason:"second model memory budget not measured or not available"}};
+  const second=await rpc("tools/call",{name:local.name,arguments:argsFor(local,prompt,alternate,"local")});
+  const secondModel=second?.structuredContent?.model||second?.model||null;
+  const votes=[firstVote,{agent:alternate,text:resultText(second),embedding:resultEmbedding(second)}];
+  const consensus=decideConsensus(votes,2,{similarityThreshold:0.85});
+  return{ok:consensus.status==="CONSENSUS",lane:consensus.status==="CONSENSUS"?"LOCAL_CONSENSUS":"CONSENSUS_DISAGREEMENT",requestedModel:route.model,activeModel:firstModel,secondModel,modelIdentity:firstModel===route.model&&secondModel===alternate?"MATCH":"GAP",tool:local.name,result:first,secondResult:second,route,consensus,humanHandoff:consensus.status!=="CONSENSUS"};
+ }catch(e){return{ok:true,lane:"LOCAL_DRAFT",requestedModel:route.model,activeModel:firstModel,modelIdentity:"GAP",tool:local.name,result:first,route,consensus:{status:"DUAL_RUN_GAP",reason:String(e.message||e)}};}
+}
