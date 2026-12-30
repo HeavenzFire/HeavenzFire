@@ -322,6 +322,7 @@
     ".github/workflows/native-core-branch-ci.yml",
     ".github/workflows/post-merge-canary.yml",
     ".github/workflows/production-freeze.yml",
+    ".github/workflows/uf-tcp-local-orchestrator.yml",
     ".github/workflows/unified-field-local-orchestrator.yml",
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
@@ -423,5 +424,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "44805530d2764614d66b8f445daab94b6252bd3da7bd9130d423c04ec1d64e5a"
+  "manifestSha256": "791297f8d5fdc5f3e27226d18f0b5d777a68483dc4e11c142406cd32d0fdd04c"
 }
