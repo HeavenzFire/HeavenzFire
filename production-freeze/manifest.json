@@ -383,8 +383,9 @@
         "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
         "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs"
       ],
-      "attestationStatus": "PENDING_WORKFLOW"
+      "attestationStatus": "PENDING_WORKFLOW",
+      "amendmentSha256": "2eb7208b60f80b53249bd424eea5c23ae825449248d7d86314f12c3834066814"
     }
   ],
-  "manifestSha256": "11f8253504353961ea2618f8462651ebfcd3a92b3ca847714cc99e7b078d9b65"
+  "manifestSha256": "df7aa59e1f4423f458bcb51d1460c31b3e398ae851799e8a4deec778a42a3996"
 }
