@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
-const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');\nconst {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
+const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');
+const {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
 const {evaluateLiveInferenceReceipt,canonical:evidenceCanonical}=require('./inference-evidence.cjs');
 const {signEnvelope}=require('../readiness/head-proof.cjs');
 const {canonical:swarmCanonical,sha256:swarmSha256,metricFrom}=require('./swarm-lifecycle-evidence.cjs');
