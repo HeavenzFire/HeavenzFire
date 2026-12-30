@@ -34,12 +34,14 @@
       "upstream": "https://github.com/ollama/ollama",
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-ollama",
-      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-ollama",
+      "repoStatus": "existing-private-adapter-license-pr-open",
       "existingRepo": "HeavenzFire/ollama",
       "existingRepoVisibility": "public",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "hardbaked-in-main-repo"
+      "adapterStatus": "branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     },
     {
       "id": "llama.cpp",
@@ -55,12 +57,14 @@
       "upstream": "https://github.com/ggml-org/llama.cpp",
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-llama-cpp",
-      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-llama-cpp",
+      "repoStatus": "existing-private-adapter-license-pr-open",
       "existingRepo": "HeavenzFire/llama.cpp",
       "existingRepoVisibility": "public",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "hardbaked-in-main-repo"
+      "adapterStatus": "branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     },
     {
       "id": "vllm",
@@ -157,10 +161,12 @@
       "upstream": null,
       "sourceLicense": "adapter-original",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-openai-compat",
-      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-openai-compat",
+      "repoStatus": "existing-private-adapter-license-pr-open",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "hardbaked-in-main-repo"
+      "adapterStatus": "branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     },
     {
       "id": "transformers",
@@ -215,10 +221,12 @@
       "upstream": "https://github.com/ggml-org/whisper.cpp",
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-whisper",
-      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-whisper",
+      "repoStatus": "existing-private-adapter-license-pr-open",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "hardbaked-in-main-repo"
+      "adapterStatus": "branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     },
     {
       "id": "embeddings",
@@ -232,10 +240,12 @@
       "upstream": "https://github.com/UKPLab/sentence-transformers",
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
-      "privateRepo": "HeavenzFire/heavenzfire-inference-embeddings",
-      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-embeddings",
+      "repoStatus": "existing-private-adapter-license-pr-open",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "hardbaked-in-main-repo"
+      "adapterStatus": "branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     }
   ],
   "suppliedBrains": [
@@ -244,30 +254,36 @@
       "provider": "GPT",
       "kind": "supplied-result",
       "networkCalls": false,
-      "privateRepo": "HeavenzFire/heavenzfire-brain-samples-gpt",
-      "repoStatus": "receipt-adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-supplied-gpt",
+      "repoStatus": "existing-private-supplied-adapter-license-pr-open",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "signed-supplied-receipt-hardbaked"
+      "adapterStatus": "receipt-validator-branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     },
     {
       "id": "gemini-supplied",
       "provider": "Gemini",
       "kind": "supplied-result",
       "networkCalls": false,
-      "privateRepo": "HeavenzFire/heavenzfire-brain-samples-gemini",
-      "repoStatus": "receipt-adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-supplied-gemini",
+      "repoStatus": "existing-private-supplied-adapter-license-pr-open",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "signed-supplied-receipt-hardbaked"
+      "adapterStatus": "receipt-validator-branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     },
     {
       "id": "muse-supplied",
       "provider": "Muse",
       "kind": "supplied-result",
       "networkCalls": false,
-      "privateRepo": "HeavenzFire/heavenzfire-brain-samples-muse",
-      "repoStatus": "receipt-adapter-hardbaked-private-repo-not-created",
+      "privateRepo": "HeavenzFire/hf-inference-supplied-muse",
+      "repoStatus": "existing-private-supplied-adapter-license-pr-open",
       "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
-      "adapterStatus": "signed-supplied-receipt-hardbaked"
+      "adapterStatus": "receipt-validator-branch-open-pr-3",
+      "adapterBranch": "hardbake/adapter-license-20261229-r2",
+      "adapterPullRequest": 3
     }
   ],
   "licensePolicy": [
