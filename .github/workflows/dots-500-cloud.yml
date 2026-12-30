@@ -360,3 +360,5 @@ jobs:
           retention-days: 14
 
 # hardbake exact-head proof dispatch marker
+
+# Exact hardbake proof refresh after e827 safeguarding receipt; no behavior change.
