@@ -52,3 +52,13 @@ test('zero live throughput is an explicit GAP, never a numeric PASS', () => {
 test('evidence tampering fails its canonical SHA-256 fingerprint', () => {
   assert.equal(check(signed({ environment: { node: 'tampered' } })).reason, 'environment_fingerprint_mismatch');
 });
+
+test('allow-gap verifies signature but never grants production eligibility', () => {
+  const gapGates = gates.map(g => ({ ...g }));
+  gapGates[1] = { name: 'inferenceThroughput', status: 'gap', metric: null };
+  const receipt = signed({ gates: gapGates });
+  const result = verifyReceipt(receipt, pair.publicKey, commit, now, { allowGap: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.productionEligible, false);
+  assert.equal(result.reason, 'gate_gap:inferenceThroughput');
+});

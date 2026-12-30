@@ -15,7 +15,7 @@ function canonical(value) {
   return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
 }
 function sha256(value) { return crypto.createHash('sha256').update(canonical(value), 'utf8').digest('hex'); }
-function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
+function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now(), options = {}) {
   const fail = reason => ({ ok: false, reason });
   if (!receipt || typeof receipt !== 'object' || !receipt.payload) return fail('receipt_shape');
   const p = receipt.payload, e = p.envelope;
@@ -33,9 +33,10 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   if (!Array.isArray(e.gates) || e.gates.length !== REQUIRED.length) return fail('missing_or_extra_gate');
   const names = e.gates.map(g => g && g.name);
   if (new Set(names).size !== names.length || REQUIRED.some(name => !names.includes(name))) return fail('missing_or_duplicate_gate');
+  let inferenceGap = false;
   for (const gate of e.gates) {
     if (!gate || typeof gate !== 'object') return fail('gate_shape');
-    if (gate.name === 'inferenceThroughput' && gate.status === 'gap' && gate.metric === null) return fail('gate_gap:inferenceThroughput');
+    if (gate.name === 'inferenceThroughput' && gate.status === 'gap' && gate.metric === null) { if (options.allowGap === true) { inferenceGap = true; continue; } return fail('gate_gap:inferenceThroughput'); }
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
@@ -47,17 +48,18 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     const signature = Buffer.from(receipt.signature, 'base64');
     if (signature.length !== 64 || !crypto.verify(null, Buffer.from(canonical(p)), publicKey, signature)) return fail('signature_invalid');
   } catch { return fail('signature_invalid'); }
-  return { ok: true, commitSha: e.commitSha, ageMs: age };
+  return { ok: true, productionEligible: !inferenceGap, reason: inferenceGap ? 'gate_gap:inferenceThroughput' : null, commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
-  if (argv.length !== 4 || argv[2] !== '--commit' || !COMMIT.test(argv[3])) {
+  const allowGap = argv.includes('--allow-gap');
+  if ((argv.length !== 4 && argv.length !== 5) || argv[2] !== '--commit' || !COMMIT.test(argv[3]) || (argv.length === 5 && !allowGap)) {
     process.stderr.write('Usage: node verify-receipt.cjs <receipt.json> <public-key.pem> --commit <40hex>\n');
     return 2;
   }
   try {
     const receipt = JSON.parse(fs.readFileSync(argv[0], 'utf8'));
     const publicKey = crypto.createPublicKey(fs.readFileSync(argv[1], 'utf8'));
-    const result = verifyReceipt(receipt, publicKey, argv[3]);
+    const result = verifyReceipt(receipt, publicKey, argv[3], Date.now(), { allowGap });
     if (!result.ok) { process.stderr.write(result.reason + '\n'); return 1; }
     process.stdout.write(JSON.stringify(result) + '\n');
     return 0;

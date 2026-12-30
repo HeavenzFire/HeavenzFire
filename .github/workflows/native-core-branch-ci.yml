@@ -68,14 +68,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Generate signed full-suite receipt
-        run: node tools/green-receipt/create-receipt.cjs
-      - name: Independently verify signature, tree, counts, and rejection cases
-        run: node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem --commit "$GITHUB_SHA"
+      - name: Test loopback Ollama inference benchmark
+        run: node --test tools/green-receipt/ollama-inference-benchmark.test.cjs
+      - name: Measure preinstalled loopback Ollama model (no pulls)
+        if: ${{ vars.HF_INFER_OLLAMA_MODEL != '' }}
+        env:
+          HF_INFER_OLLAMA_URL: ${{ vars.HF_INFER_OLLAMA_URL || 'http://127.0.0.1:11434' }}
+          HF_INFER_OLLAMA_MODEL: ${{ vars.HF_INFER_OLLAMA_MODEL }}
+        run: node tools/green-receipt/ollama-inference-benchmark.cjs --out inference-benchmark.json
+      - name: Record hosted-runner loopback inference GAP
+        if: ${{ vars.HF_INFER_OLLAMA_MODEL == '' }}
+        run: echo '::notice::No runner-local Ollama model configured; throughput is GAP/HOLD, not a green benchmark.'
+      - name: Generate signed full-suite receipt with explicit inference GAP when unavailable
+        run: |
+          if [ -s inference-benchmark.json ]; then
+            HF_INFERENCE_BENCHMARK_FILE=inference-benchmark.json node tools/green-receipt/create-receipt.cjs
+          else
+            node tools/green-receipt/create-receipt.cjs
+          fi
+      - name: Verify signature and exact HEAD; preserve GAP as non-production HOLD
+        run: node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem --commit "$GITHUB_SHA" --allow-gap
       - name: Upload signed green receipt and public key
         uses: actions/upload-artifact@v4
         with:
-          name: signed-green-receipt
+          name: signed-evidence-receipt
           path: artifacts/green-receipt/
           if-no-files-found: error
       - name: Measure swarm latency, routing, recovery, consensus and 10k scale gates
