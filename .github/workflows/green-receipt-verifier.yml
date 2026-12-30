@@ -75,3 +75,5 @@ jobs:
           retention-days: 30
 
 # exact-head seven-gate evidence refresh; comment-only, no behavior change.
+
+# Exact-head final-gate refresh after manifest integrity correction; comment-only.
