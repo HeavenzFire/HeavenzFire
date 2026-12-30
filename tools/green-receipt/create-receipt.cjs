@@ -13,7 +13,7 @@ const groups=[
 ['Gemini swarm',['UnifiedField/SpiritRuntime/gemini-swarm.test.cjs']],
 ['Transactional storage',['UnifiedField/SpiritRuntime/durable-storage.test.cjs']],
 ['Slices A-D',['UnifiedField/SpiritRuntime/slices-a-d.test.cjs']],
-['Inference throughput evidence',['tools/green-receipt/inference-evidence.test.cjs','tools/green-receipt/verify-receipt.test.cjs']],
+['Inference and signed external evidence',['tools/green-receipt/inference-evidence.test.cjs','tools/green-receipt/verify-zdh-external-evidence.test.cjs','tools/green-receipt/verify-receipt.test.cjs']],
 ['Swarm lifecycle evidence',['tools/green-receipt/swarm-lifecycle-evidence.test.cjs']],
 ['Offline receipt envelope',['tools/green-receipt/receipt-envelope.test.cjs']]
 ];
