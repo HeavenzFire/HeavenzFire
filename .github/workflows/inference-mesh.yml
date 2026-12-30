@@ -44,3 +44,4 @@ jobs:
           node --check UnifiedField/InferenceMesh/test.cjs
       - name: Run fail-closed registry, adapter contract, and loopback transport tests
         run: node --test UnifiedField/InferenceMesh/test.cjs
+# Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
