@@ -242,13 +242,13 @@
     },
     "zdhLiveInferenceReceipt": {
       "status": "PENDING_WORKFLOW_VERIFICATION",
-      "sourceHead": "7c5e54e8fdda22c351bf762fe2df838b55286638",
-      "canonicalSha256": "574665e12abdfc2433a527897ff30e6eda055e1b6682d195035ef83910047598",
+      "sourceHead": "926bb0ba1b5c3d7c5ab89722cb724f38bec078f7",
+      "canonicalSha256": "bf3976c98e25e9c650b77010362df318bb89cf5e660d62481a79e14d00445bbb",
       "canonicalSha256IndependentlyRecomputed": true,
       "signatureIndependentlyVerified": true,
       "signer": "ZDH evidence key",
-      "receiptFileSha256": "c4656850798c59c578fd589662245d8f840e88b7cc84fe072537fd5690daf402",
-      "receiptFileSha256Claimed": "c4656850798c59c578fd589662245d8f840e88b7cc84fe072537fd5690daf402",
+      "receiptFileSha256": "7ddcc71b173d89a3386792daee991bdef093b04f1a5bad1ed6d93b76a20a103a",
+      "receiptFileSha256Claimed": "7ddcc71b173d89a3386792daee991bdef093b04f1a5bad1ed6d93b76a20a103a",
       "receiptFileSha256ClaimIndependentlyVerified": true,
       "receiptFileSha256ClaimDiscrepancy": null,
       "model": "qwen2.5:0.5b",
@@ -257,12 +257,12 @@
       "endpoint": "127.0.0.1:18080/completion",
       "tokensPredicted": 100,
       "tokensEvaluated": 16,
-      "predictedPerSecond": 28.124480655896978,
-      "predictedMs": 3520.065,
-      "wallMs": 4350,
+      "predictedPerSecond": 20.987537854416445,
+      "predictedMs": 4717.085,
+      "wallMs": 5413,
       "network": "loopback-only",
       "spendUsd": 0,
-      "boundAt": "2026-12-30T18:32:36.793Z",
+      "boundAt": "2026-12-30T19:29:27.697Z",
       "bindingPolicy": "source_head is the immediate code ancestor; independently derived Git diff from source_head through binding commit must contain exactly the receipt and manifest paths; manifest.receiptFileSha256 is the SHA-256 of the exact written receipt bytes and receiptFileSha256Claimed is set to that same independently computed digest",
       "evidenceOnlyBinding": true,
       "freshReceiptRequired": false
@@ -482,5 +482,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "fd26fb33498baab988e187a1580275e1f5005a6a10c85170c4295efc8268683d"
+  "manifestSha256": "9885dc28c1d640de2b41b101b88731646dec417b9d49f03d1c5e6877cb610cad"
 }
