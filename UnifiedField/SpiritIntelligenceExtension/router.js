@@ -1,7 +1,7 @@
 export const MODEL_PROFILES = Object.freeze({
-  gemmaFast: Object.freeze({ id:"gemma3-4b-it-q4_k_m", model:"gemma3:4b-it-q4_K_M", approximateWeightsMb:2560, kvCacheMb:768, runtimeMb:512, reserveMb:1024, lane:"FAST" }),
-  qwenDeep: Object.freeze({ id:"qwen2.5-7b-instruct-q4_k_m", model:"qwen2.5:7b-instruct-q4_K_M", approximateWeightsMb:4813, kvCacheMb:768, runtimeMb:512, reserveMb:1024, lane:"DEEP" }),
-  qwenFallback: Object.freeze({ id:"qwen2.5-0.5b", model:"qwen2.5:0.5b", approximateWeightsMb:600, kvCacheMb:384, runtimeMb:384, reserveMb:1024, lane:"FALLBACK" })
+  gemmaFast: Object.freeze({ id:"gemma3-4b-it-q4_k_m", model:"gemma3:4b-it-q4_K_M", contextTokens:4096, approximateWeightsMb:2560, kvCacheMb:768, runtimeMb:512, reserveMb:1024, lane:"FAST" }),
+  qwenDeep: Object.freeze({ id:"qwen2.5-7b-instruct-q4_k_m", model:"qwen2.5:7b-instruct-q4_K_M", contextTokens:4096, approximateWeightsMb:4813, kvCacheMb:768, runtimeMb:512, reserveMb:1024, lane:"DEEP" }),
+  qwenFallback: Object.freeze({ id:"qwen2.5-0.5b", model:"qwen2.5:0.5b", contextTokens:4096, approximateWeightsMb:600, kvCacheMb:384, runtimeMb:384, reserveMb:1024, lane:"FALLBACK" })
 });
 export const ROUTER_LIMITS = Object.freeze({ totalRamMb:8192, processRssCapMb:6144, maxResidentModels:1, similarityThreshold:0.85 });
 const SAFEGUARDING = /\b(child|minor|survivor|patient|family case|abuse|self[- ]harm|suicid|safeguard|victim|medical record)\b/i;
@@ -21,7 +21,8 @@ export function planRoute(prompt,{availableRamMb=null,processRssMb=null,installe
   const task=classifyTask(prompt);
   if(task.authority!=="LOCAL_PREAUTHORIZED") return {...task,status:"HUMAN_HANDOFF",model:null,availableRamMb};
   const profile=task.taskClass==="fast_schema"?MODEL_PROFILES.gemmaFast:task.taskClass==="deep_reasoning"?MODEL_PROFILES.qwenDeep:MODEL_PROFILES.qwenFallback;
-  if(!Number.isFinite(availableRamMb)||!Number.isFinite(processRssMb)) return {...task,status:"MEMORY_GAP",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb:Number.isFinite(availableRamMb)?availableRamMb:null,processRssMb:Number.isFinite(processRssMb)?processRssMb:null,reason:"measured_free_memory_or_process_rss_missing_no_model_load"};\n  if(processRssMb>ROUTER_LIMITS.processRssCapMb) return {...task,status:"PROCESS_RSS_HOLD",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,processRssMb,reason:"process_rss_exceeds_6144_MiB_cap"};
+  if(!Number.isFinite(availableRamMb)||!Number.isFinite(processRssMb)) return {...task,status:"MEMORY_GAP",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb:Number.isFinite(availableRamMb)?availableRamMb:null,processRssMb:Number.isFinite(processRssMb)?processRssMb:null,reason:"measured_free_memory_or_process_rss_missing_no_model_load"};
+  if(processRssMb>ROUTER_LIMITS.processRssCapMb) return {...task,status:"PROCESS_RSS_HOLD",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,processRssMb,reason:"process_rss_exceeds_6144_MiB_cap"};
   if(availableRamMb<requiredMemoryMb(profile)) {
     const fallback=MODEL_PROFILES.qwenFallback;
     if(profile!==fallback && availableRamMb>=requiredMemoryMb(fallback)) return {...task,status:"ROUTED_FALLBACK",model:fallback.model,profile:fallback.id,requiredMemoryMb:requiredMemoryMb(fallback),requestedProfile:profile.id,availableRamMb,processRssMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
