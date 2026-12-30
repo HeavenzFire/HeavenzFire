@@ -116,8 +116,8 @@ jobs:
           if (payload.inferenceEvidence.status === 'PASS' && gate.status === 'pass' && gate.metric > 0) status = 'PASS';
           else if (payload.inferenceEvidence.status === 'BLOCKED' && gate.status === 'fail' && gate.metric === 0) status = 'HOLD';
           else throw new Error('inference_throughput_gate_state_inconsistent');
-          fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\\n');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\\n\\n' + (status === 'HOLD' ? 'Live inference throughput has no benchmark evidence. Receipt is signed but is not a production PASS; offline bypass is unavailable.\\n' : 'Live inference benchmark evidence passed.\\n'));
+          fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\n\n' + (status === 'HOLD' ? 'Live inference throughput has no benchmark evidence. Receipt is signed but is not a production PASS; offline bypass is unavailable.\n' : 'Live inference benchmark evidence passed.\n'));
           console.log(JSON.stringify({status,productionEligible:status==='PASS',commit:head,tree,throughput:gate.metric,reason:gate.reason||null}));
           NODE
       - name: Upload exact-checkout signed receipt (PASS or HOLD)
