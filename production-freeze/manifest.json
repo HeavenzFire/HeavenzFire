@@ -312,6 +312,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/cross-slice-parity-compactor.yml",
     ".github/workflows/dots-500-cloud.yml",
     ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/head-proof.yml",
@@ -441,5 +442,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "49ec18ef57c886adf60c83384c319e471fb63f5863630f7fc617aa86e172b87a"
+  "manifestSha256": "2c9ddbbb727bdfd8de822f91fadffd3cab545e97563710c2380b0fadac41132e"
 }
