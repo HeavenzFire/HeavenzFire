@@ -2,7 +2,7 @@ name: Production freeze manifest and guard
 
 concurrency:
   # Latest hardbake freeze run supersedes stale queued/running checks.
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 on:
   pull_request:
