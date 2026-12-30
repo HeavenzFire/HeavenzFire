@@ -10,14 +10,52 @@
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "ollama"
+      "sourceId": "ollama",
+      "sourceLicense": "MIT",
+      "sourceUpstream": "https://github.com/ollama/ollama",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
-      "name": "heavenzfire-inference-llama-cpp"
+      "name": "heavenzfire-inference-llama-cpp",
+      "sourceLicense": "MIT",
+      "sourceUpstream": "https://github.com/ggml-org/llama.cpp",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "name": "hf-inference-vllm",
@@ -64,7 +102,25 @@
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
-      "name": "heavenzfire-inference-openai-compat"
+      "name": "heavenzfire-inference-openai-compat",
+      "sourceLicense": "adapter-original",
+      "sourceUpstream": null,
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_PROJECT_AND_MODEL_EVIDENCE",
+        "requiredEvidence": [
+          "projectSourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "name": "hf-inference-transformers",
@@ -91,35 +147,121 @@
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "whisper"
+      "sourceId": "whisper",
+      "sourceLicense": "MIT",
+      "sourceUpstream": "https://github.com/ggml-org/whisper.cpp",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "name": "heavenzfire-inference-embeddings",
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "embeddings"
+      "sourceId": "embeddings",
+      "sourceLicense": "Apache-2.0",
+      "sourceUpstream": "https://github.com/UKPLab/sentence-transformers",
+      "modelLicense": "per-model",
+      "licenseAttestation": {
+        "status": "PENDING_NO_PULL",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "name": "heavenzfire-brain-samples-gpt",
       "visibility": "private",
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
-      "sourceId": "gpt"
+      "sourceId": "gpt",
+      "sourceLicense": "not-applicable",
+      "sourceUpstream": null,
+      "modelLicense": "provider-terms",
+      "licenseAttestation": {
+        "status": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnProvenance",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "name": "heavenzfire-brain-samples-gemini",
       "visibility": "private",
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
-      "sourceId": "gemini"
+      "sourceId": "gemini",
+      "sourceLicense": "not-applicable",
+      "sourceUpstream": null,
+      "modelLicense": "provider-terms",
+      "licenseAttestation": {
+        "status": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnProvenance",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     },
     {
       "name": "heavenzfire-brain-samples-muse",
       "visibility": "private",
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
-      "sourceId": "muse"
+      "sourceId": "muse",
+      "sourceLicense": "not-applicable",
+      "sourceUpstream": null,
+      "modelLicense": "provider-terms",
+      "licenseAttestation": {
+        "status": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnProvenance",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "weightsVendored": false,
+        "modelPulls": false
+      }
     }
   ],
   "existingPrivateRepositories": [
@@ -179,5 +321,20 @@
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
   "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
   "provisioningRouteStatus": "blocked-unavailable",
-  "provisioningAttempted": false
+  "provisioningAttempted": false,
+  "licensePolicy": [
+    "Engine source license is independent of model weights, datasets, tokenizer assets, and fine-tunes.",
+    "Each local runtime target requires an exact model ID and immutable revision plus source, model, dataset, and tokenizer license evidence before use or redistribution.",
+    "Do not mirror gated, non-redistributable, or unknown-license weights into private repositories.",
+    "GPT, Gemini, and Muse repositories contain supplied-result receipts only; provider terms and retention/redistribution rights must be reviewed separately.",
+    "Private visibility does not change upstream or provider license obligations."
+  ],
+  "provisioningStatus": "PLAN_ONLY_LICENSE_ATTESTATIONS_RECORDED",
+  "licenseAttestationSummary": {
+    "targets": 8,
+    "pending": 8,
+    "completed": 0,
+    "weightsPulled": 0,
+    "weightsVendored": 0
+  }
 }
