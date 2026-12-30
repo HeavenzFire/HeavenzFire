@@ -112,11 +112,10 @@ async function infer(args) {
   }
   const started = Date.now();
   try {
-    const response = await fetch(`${OLLAMA}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: gate.model, messages: [{ role: 'user', content: args.prompt }], stream: false }), signal: AbortSignal.timeout(120000), redirect: 'error' });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || typeof data.message?.content !== 'string' || !data.message.content.trim()) throw new Error(`ollama_inference_http_${response.status || 'invalid'}`);
-    const receipt = appendReceipt({ runId, shardId, workerId, logical: 1, concurrent: 1, inference: 1, failClosed: 0, model: data.model || gate.model });
-    return { ok: true, status: 'INFERENCE_MEASURED', inference: 1, failClosed: 0, model: data.model || gate.model, latencyMs: Date.now() - started, response: data.message.content, receipt };
+    const result = await inferEngine({ engine: 'ollama', task: 'chat', model: gate.model, prompt: args.prompt });
+    const outputSha256 = digestOutput(result.output);
+    const receipt = appendReceipt({ runId, shardId, workerId, logical: 1, concurrent: 1, inference: 1, failClosed: 0, model: result.model });
+    return { ok: true, status: 'INFERENCE_MEASURED', inference: 1, failClosed: 0, model: result.model, latencyMs: Date.now() - started, response: result.output, outputSha256, receipt };
   } catch (error) {
     const receipt = appendReceipt({ runId, shardId, workerId, logical: 1, concurrent: 0, inference: 0, failClosed: 1, model: gate.model, error: error.message });
     return { ok: false, status: 'FAIL_CLOSED', inference: 0, failClosed: 1, error: error.message, receipt };
