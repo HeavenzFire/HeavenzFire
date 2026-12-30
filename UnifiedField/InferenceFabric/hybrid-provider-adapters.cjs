@@ -167,7 +167,7 @@ function createOpenAICompatibleAdapter({
 }
 
 function assertLocalEndpoint(url, errorCode) {
-  const host = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   const ip = require('node:net').isIP(host);
   if (!(host === 'localhost' || host === '::1' || (ip === 4 && host.startsWith('127.')))) {
     throw new Error(errorCode);
@@ -179,8 +179,8 @@ function makeVersionedUrl(endpoint, route) {
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
     throw new Error('unsafe_provider_endpoint');
   }
-  const current = base.pathname.replace(/\\/+$/, '');
-  const suffix = current.endsWith('/v1') ? route.replace(/^\\/v1/, '') : route;
+  const current = base.pathname.replace(/\/+$/, '');
+  const suffix = current.endsWith('/v1') ? route.replace(/^\/v1/, '') : route;
   base.pathname = current + suffix;
   return base;
 }
