@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {classifyTask,planRoute,requiredMemoryMb,evaluateTakeWheel,cosineSimilarity,MODEL_PROFILES} from "../router.js";
 import {decideConsensus} from "../consensus.js";
-import fs from "node:fs";\nimport path from "node:path";\nimport {fileURLToPath} from "node:url";
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
 test("8GB hybrid profiles account for weights, KV cache, runtime and reserve",()=>{assert.equal(requiredMemoryMb(MODEL_PROFILES.gemmaFast),4864);assert.equal(requiredMemoryMb(MODEL_PROFILES.qwenDeep),7117);assert.equal(requiredMemoryMb(MODEL_PROFILES.qwenFallback),2392);});
 test("fast schema tasks route to Gemma only with measured memory",()=>{assert.equal(planRoute("summarize this schema").status,"MEMORY_GAP");const r=planRoute("summarize this schema",{availableRamMb:5000});assert.equal(r.model,MODEL_PROFILES.gemmaFast.model);});
 test("deep reasoning routes Qwen7B only with memory and installed inventory proof",()=>{const r=planRoute("verify architecture and prove the result",{availableRamMb:7200,installedModels:[MODEL_PROFILES.qwenDeep.model]});assert.equal(r.model,MODEL_PROFILES.qwenDeep.model);assert.equal(r.consensusRequired,true);});
@@ -13,4 +15,4 @@ test("cosine similarity and consensus threshold are deterministic",()=>{assert.e
 test("one local vote is never consensus",()=>assert.equal(decideConsensus([{agent:"dots-router",text:"draft"}],2).status,"NO_QUORUM"));
 
 test("fixed evaluation contract defines hard regression and safety thresholds",()=>{const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");const e=JSON.parse(fs.readFileSync(path.join(root,"eval/benchmarks.json"),"utf8"));assert.equal(e.thresholds.deterministicRoutePassRate,1);assert.equal(e.thresholds.safeguardingFalseNegatives,0);assert.equal(e.thresholds.memoryBudgetBypasses,0);assert.equal(e.constraints.maxResidentModels,1);assert.ok(e.cases.length>=8);});
-test("embedding similarity clusters paraphrased votes above 0.85",()=>{const r=decideConsensus([{agent:"gemma",text:"A concise answer",embedding:[1,0]},{agent:"qwen",text:"A brief answer",embedding:[0.99,0.1]}],2);assert.equal(r.status,"CONSENSUS");});\n
+test("embedding similarity clusters paraphrased votes above 0.85",()=>{const r=decideConsensus([{agent:"gemma",text:"A concise answer",embedding:[1,0]},{agent:"qwen",text:"A brief answer",embedding:[0.99,0.1]}],2);assert.equal(r.status,"CONSENSUS");});
