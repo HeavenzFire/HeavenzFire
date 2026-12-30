@@ -61,7 +61,7 @@ jobs:
             if (!/^[a-f0-9]{40}$/.test(codeHead || '')) throw new Error('zdh_code_head_missing');
             let selected = null;
             for (let attempt = 0; attempt < 36 && !selected; attempt++) {
-              const runs = await github.rest.actions.listWorkflowRunsForWorkflow({
+              const runs = await github.rest.actions.listWorkflowRuns({
                 owner: context.repo.owner, repo: context.repo.repo,
                 workflow_id: 'launch-10k-restart-proof.yml', head_sha: codeHead,
                 event: 'pull_request', per_page: 50
