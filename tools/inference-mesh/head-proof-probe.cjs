@@ -23,7 +23,7 @@ async function main() {
   const ledgerValid = mesh.verifyLedger();
   const engines = health.engines.map(({id,kind,available,cachedModels,lastError}) =>
     ({id,kind,available,cachedModels,lastError}));
-  const modelAvailable = engines.some(engine => engine.kind === 'local' && engine.available && engine.cachedModels.length > 0);
+  const modelAvailable = engines.some(engine => engine.kind === 'local-runtime' && engine.available && engine.cachedModels.length > 0);
   const unsigned = {
     schema: 'heavenzfire.inference-receipt.v1',
     generatedAt: new Date().toISOString(),
