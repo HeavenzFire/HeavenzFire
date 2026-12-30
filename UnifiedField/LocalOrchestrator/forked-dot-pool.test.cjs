@@ -39,8 +39,8 @@ test('forked pool rejects traversal identifiers, structured IPC payloads, and ov
 });
 
 test('PSS parser reads Linux smaps_rollup values with ordinary whitespace', () => {
-  assert.equal(parsePssBytes('Rss: 4096 kB\\nPss: 123 kB\\n'), 123 * 1024);
-  assert.equal(parsePssBytes('Rss: 4096 kB\\n'), 0);
+  assert.equal(parsePssBytes(['Rss: 4096 kB', 'Pss: 123 kB'].join(String.fromCharCode(10))), 123 * 1024);
+  assert.equal(parsePssBytes('Rss: 4096 kB'), 0);
 });
 
 test('RSS guard prefers cgroup physical-memory delta over all process RSS estimates', () => {
