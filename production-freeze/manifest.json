@@ -241,16 +241,22 @@
       "productionCutover": false
     },
     "zdhLiveInferenceReceipt": {
-      "status": "CRYPTOGRAPHICALLY_VERIFIED_STALE_SOURCE_HEAD",
-      "sourceHead": "c615164fcefec821071e48ad8e152355fec83d48",
-      "canonicalSha256": "2e5ab72a3c9c71d777e3f21d6929d80aae0884a006ac43bd91214e6c0bcbcc7e",
-      "sourceFileSha256Claimed": "200f2d2cf4b0d56190fae4f318ade4e36d4d17db5d23928c43edc664111a0386",
-      "sourceFileSha256IndependentlyVerified": false,
-      "exactHeadRule": "source_head must equal the final freeze HEAD; ancestry does not upgrade stale evidence",
-      "freshReceiptRequired": true,
+      "status": "CRYPTOGRAPHICALLY_VERIFIED_EXACT_SOURCE_HEAD_PARENT",
+      "sourceHead": "2a676d357f9ddd3b5b45bf289393030d9b1cf73e",
+      "canonicalSha256": "de7a8be40568eddd2ff9ae078faf853446787fcee265d7cb25e2399d76fe7e2e",
+      "canonicalSha256IndependentlyRecomputed": true,
+      "receiptFileSha256": "1375970a53a7225f82e9cc416bdd4a9c23dceb63a52a222b3c1ebe2359dda37d",
+      "receiptFileSha256Claimed": "9973e55c8dfa3bb36c5a300a1fcc69ca2f9a80edcde4017ead5e66bc131a2d76",
+      "receiptFileSha256ClaimIndependentlyVerified": false,
+      "model": "qwen2.5:0.5b",
+      "modelBlobSha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+      "tokensPredicted": 100,
+      "predictedPerSecond": 20.552535186355442,
+      "endpoint": "127.0.0.1:18080/completion",
+      "network": "loopback-only",
       "spendUsd": 0,
-      "externalNetworkCalls": 0,
-      "receiptFileSha256": "89c6af4088287790bdd2187cbd336915f4877d34e7a866139bb04407594498b8"
+      "bindingPolicy": "source_head must equal the immediate parent of the evidence-only binding commit; binding diff is restricted to receipt, manifest, verifier, and verifier tests",
+      "freshReceiptRequired": false
     }
   },
   "signoff": {
@@ -462,5 +468,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "a7f4365d3613a09e4ad7548ea6adc99fb3a34389e7328f09e83a641e7dfc40cd"
+  "manifestSha256": "cb8285882856b242d5b42459cc67a3fe1ccc8871f81529dcd7e23355d5560096"
 }
