@@ -11,7 +11,7 @@ function make(overrides = {}) {
     commitSha: commit, environment, testGroups,
     timestamp: '2026-12-29T04:00:00.000Z', runnerId: 'local-node',
     consensusRatio: 0.75, inferenceThroughput: 1.25,
-    swarmLifecycleStatus: 'PASS', swarmLifecycleMetric: { completedAgents: 10000, uniqueAgents: 10000, waves: 6, shards: 120, launchCompleted: 10000, launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000, launchReceiptSha256: 'c'.repeat(64), cascadeProofSha256: 'd'.repeat(64) },
+    swarmLifecycleStatus: 'PASS', swarmLifecycleMetric: { completedAgents: 10000, uniqueAgents: 10000, waves: 6, shards: 120, launchCompleted: 10000, launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000, killCount: 128, recoveries: 128, launchReceiptSha256: 'c'.repeat(64), cascadeProofSha256: 'd'.repeat(64) },
     controlCharacters: 0, testsPassed: 8, testsFailed: 0, ...overrides
   });
 }
