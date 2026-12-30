@@ -7,7 +7,7 @@
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
-      "evidenceSha256": "07961a01fddad7a3eb870dcef94752c66312848d5e3b651966f2edf0624c43bc",
+      "evidenceSha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -37,7 +37,8 @@
         "upstreamRevision": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/whisper-LICENSE.txt",
-        "bytes": 1078
+        "bytes": 1078,
+        "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
     },
@@ -46,7 +47,7 @@
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "Apache-2.0",
       "evidenceUrl": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
-      "evidenceSha256": "907549808b12ffa48b33ace4bb3335b0d771a3caccb2b1193fb3d1fea99408f0",
+      "evidenceSha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -76,7 +77,8 @@
         "upstreamRevision": "a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea",
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/embeddings-LICENSE.txt",
-        "bytes": 11338
+        "bytes": 11338,
+        "sha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
     },
@@ -85,7 +87,7 @@
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
-      "evidenceSha256": "83e4b2e57c90815dfeea3075df1c4542bbb9e53f6fdfe2f97831e6b5293f3e95",
+      "evidenceSha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -115,7 +117,8 @@
         "upstreamRevision": "213dce9551b99ccf679f8b31fb5c095c3a46ae50",
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/ollama-LICENSE.txt",
-        "bytes": 1058
+        "bytes": 1058,
+        "sha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
     },
@@ -124,7 +127,7 @@
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
-      "evidenceSha256": "07961a01fddad7a3eb870dcef94752c66312848d5e3b651966f2edf0624c43bc",
+      "evidenceSha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -154,7 +157,8 @@
         "upstreamRevision": "2bbde6cd123cb9e344cb7fe4f58746c7f28a204d",
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/llama-cpp-LICENSE.txt",
-        "bytes": 1078
+        "bytes": 1078,
+        "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
     },
@@ -163,7 +167,7 @@
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-openai-compat/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "c1a36ffe165b3b5e3a5e5ddf8777d31ae0b57e6a69c60a5a6368b42bba5c6d68",
+      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -193,7 +197,8 @@
         "path": "LICENSE",
         "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071
+        "bytes": 1071,
+        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
     },
@@ -202,7 +207,7 @@
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "c1a36ffe165b3b5e3a5e5ddf8777d31ae0b57e6a69c60a5a6368b42bba5c6d68",
+      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -229,7 +234,8 @@
         "path": "LICENSE",
         "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071
+        "bytes": 1071,
+        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED"
@@ -239,7 +245,7 @@
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "c1a36ffe165b3b5e3a5e5ddf8777d31ae0b57e6a69c60a5a6368b42bba5c6d68",
+      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -266,7 +272,8 @@
         "path": "LICENSE",
         "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071
+        "bytes": 1071,
+        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED"
@@ -276,7 +283,7 @@
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-muse/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "c1a36ffe165b3b5e3a5e5ddf8777d31ae0b57e6a69c60a5a6368b42bba5c6d68",
+      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -303,7 +310,8 @@
         "path": "LICENSE",
         "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071
+        "bytes": 1071,
+        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
       "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED"
