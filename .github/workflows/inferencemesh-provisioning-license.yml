@@ -47,7 +47,7 @@ jobs:
       - name: Verify license gate remains BLOCKED until genuine per-repository evidence exists
         run: |
           node scripts/attest-inferencemesh-licenses.cjs --report-only > license-validation.json
-          node -e "const r=require('./license-validation.json'); if(r.status!=='BLOCKED' || r.checked!==8 || !r.errors.length) process.exit(1); console.log(JSON.stringify({licenseGate:'BLOCKED',checked:r.checked,approved:0,modelPulls:0,networkCalls:0,spendUsd:0}));"
+          node -e "const r=require('./license-validation.json'); if(r.status!=='BLOCKED' || r.checked!==8 || !r.errors.length) process.exit(1); console.log(JSON.stringify({licenseGate:r.status,checked:r.checked,scopedSourceLicenseApproved:r.scopedSourceLicenseApproved,providerTermsApproved:r.providerTermsApproved,fullRightsApproved:r.fullRightsApproved,pendingFullRights:r.pendingFullRights,providerTermsCaptured:r.providerTermsCaptured,modelPulls:0,networkCalls:0,spendUsd:0}));"
       - name: Upload provisioning and license evidence reports
         if: always()
         uses: actions/upload-artifact@v4
