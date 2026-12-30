@@ -32,7 +32,22 @@ function createReceiptEnvelope(input) {
   const swarmLifecycleStatus = input.swarmLifecycleStatus;
   const swarmLifecycleMetric = input.swarmLifecycleMetric;
   const swarmLifecycleGap = swarmLifecycleStatus === 'GAP';
-  const swarmLifecyclePassed = swarmLifecycleStatus === 'PASS' && !!swarmLifecycleMetric && swarmLifecycleMetric.completedAgents === 10000 && swarmLifecycleMetric.uniqueAgents === 10000 && swarmLifecycleMetric.waves === 6 && swarmLifecycleMetric.shards === 120 && swarmLifecycleMetric.launchCompleted === 10000 && swarmLifecycleMetric.launchUniqueReceipts === 10000 && swarmLifecycleMetric.launchVerifiedReceipts === 10000;
+  const exactEntryPointLifecycle = !!swarmLifecycleMetric && swarmLifecycleMetric.source === 'exact-entrypoint-kill-restart' &&
+    swarmLifecycleMetric.completedDots === 10000 && swarmLifecycleMetric.uniqueDots === 10000 &&
+    Number.isSafeInteger(swarmLifecycleMetric.launchWorkers) && swarmLifecycleMetric.launchWorkers >= 128 &&
+    swarmLifecycleMetric.launchDots === 10000 && swarmLifecycleMetric.launchCompleted === 10000 &&
+    swarmLifecycleMetric.launchUniqueReceipts === 10000 && swarmLifecycleMetric.launchVerifiedReceipts === 10000 &&
+    Number.isSafeInteger(swarmLifecycleMetric.killCount) && swarmLifecycleMetric.killCount > 0 &&
+    Number.isSafeInteger(swarmLifecycleMetric.recoveries) && swarmLifecycleMetric.recoveries > 0 &&
+    HASH_RE.test(swarmLifecycleMetric.launchReceiptSha256 || '') && HASH_RE.test(swarmLifecycleMetric.restartProofSha256 || '');
+  const cascadeLifecycle = !!swarmLifecycleMetric && swarmLifecycleMetric.completedAgents === 10000 &&
+    swarmLifecycleMetric.uniqueAgents === 10000 && swarmLifecycleMetric.waves === 6 &&
+    swarmLifecycleMetric.shards === 120 && swarmLifecycleMetric.launchCompleted === 10000 &&
+    swarmLifecycleMetric.launchUniqueReceipts === 10000 && swarmLifecycleMetric.launchVerifiedReceipts === 10000 &&
+    Number.isSafeInteger(swarmLifecycleMetric.killCount) && swarmLifecycleMetric.killCount > 0 &&
+    Number.isSafeInteger(swarmLifecycleMetric.recoveries) && swarmLifecycleMetric.recoveries > 0 &&
+    HASH_RE.test(swarmLifecycleMetric.launchReceiptSha256 || '') && HASH_RE.test(swarmLifecycleMetric.cascadeProofSha256 || '');
+  const swarmLifecyclePassed = swarmLifecycleStatus === 'PASS' && (exactEntryPointLifecycle || cascadeLifecycle);
   const controlCharacters = input.controlCharacters;
   const passed = input.testsPassed;
   const failed = input.testsFailed;
@@ -90,7 +105,23 @@ function verifyReceiptEnvelope(envelope, options = {}) {
     let passed = false;
     if (item.name === 'consensus') passed = Number.isFinite(metric) && metric >= 0.67;
     else if (item.name === 'inferenceThroughput') passed = Number.isFinite(metric) && metric > 0;
-    else if (item.name === 'swarmLifecycle') passed = !!metric && metric.completedAgents === 10000 && metric.uniqueAgents === 10000 && metric.waves === 6 && metric.shards === 120 && metric.launchCompleted === 10000 && metric.launchUniqueReceipts === 10000 && metric.launchVerifiedReceipts === 10000 && HASH_RE.test(metric.launchReceiptSha256 || '') && HASH_RE.test(metric.cascadeProofSha256 || '');
+    else if (item.name === 'swarmLifecycle') {
+      const exactEntryPoint = metric && metric.source === 'exact-entrypoint-kill-restart' &&
+        metric.completedDots === 10000 && metric.uniqueDots === 10000 &&
+        Number.isSafeInteger(metric.launchWorkers) && metric.launchWorkers >= 128 &&
+        metric.launchDots === 10000 && metric.launchCompleted === 10000 &&
+        metric.launchUniqueReceipts === 10000 && metric.launchVerifiedReceipts === 10000 &&
+        Number.isSafeInteger(metric.killCount) && metric.killCount > 0 &&
+        Number.isSafeInteger(metric.recoveries) && metric.recoveries > 0 &&
+        HASH_RE.test(metric.launchReceiptSha256 || '') && HASH_RE.test(metric.restartProofSha256 || '');
+      const cascade = metric && metric.completedAgents === 10000 && metric.uniqueAgents === 10000 &&
+        metric.waves === 6 && metric.shards === 120 && metric.launchCompleted === 10000 &&
+        metric.launchUniqueReceipts === 10000 && metric.launchVerifiedReceipts === 10000 &&
+        Number.isSafeInteger(metric.killCount) && metric.killCount > 0 &&
+        Number.isSafeInteger(metric.recoveries) && metric.recoveries > 0 &&
+        HASH_RE.test(metric.launchReceiptSha256 || '') && HASH_RE.test(metric.cascadeProofSha256 || '');
+      passed = !!(exactEntryPoint || cascade);
+    }
     else if (item.name === 'controlCharacters') passed = Number.isSafeInteger(metric) && metric === 0;
     else if (item.name === 'tests') passed = !!metric && Number.isSafeInteger(metric.passed) && metric.passed > 0 && Number.isSafeInteger(metric.failed) && metric.failed === 0;
     else reasons.push('unknown_gate');

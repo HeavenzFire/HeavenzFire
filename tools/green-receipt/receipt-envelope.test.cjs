@@ -64,6 +64,23 @@ test('missing gate, failing metrics, and unverified signature reject', () => {
   assert.ok(verifyReceiptEnvelope(envelope, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: false }).reasons.includes('signature_not_verified'));
 });
 
+test('exact-entrypoint lifecycle requires 128 workers, 10000 exactly-once dots, positive kill/recovery and signed digests', () => {
+  const metric = {
+    source: 'exact-entrypoint-kill-restart', completedDots: 10000, uniqueDots: 10000,
+    launchWorkers: 128, launchDots: 10000, launchCompleted: 10000,
+    launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000,
+    killCount: 8, recoveries: 8,
+    launchReceiptSha256: 'e'.repeat(64), restartProofSha256: 'f'.repeat(64)
+  };
+  const exact = make({ swarmLifecycleMetric: metric });
+  assert.equal(exact.gates.find(g => g.name === 'swarmLifecycle').status, 'pass');
+  assert.equal(verifyReceiptEnvelope(exact, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, true);
+  for (const field of ['killCount', 'recoveries']) {
+    const invalid = { ...metric, [field]: 0 };
+    assert.equal(make({ swarmLifecycleMetric: invalid }).gates.find(g => g.name === 'swarmLifecycle').status, 'fail');
+  }
+});
+
 test('control characters and empty test runs cannot pass', () => {
   assert.equal(verifyReceiptEnvelope(make({ controlCharacters: 1 }), { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
   assert.equal(verifyReceiptEnvelope(make({ testsPassed: 0 }), { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
