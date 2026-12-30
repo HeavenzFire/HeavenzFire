@@ -44,10 +44,10 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  # Unique run identity prevents same-HEAD dispatches from replacing a pending evidence run.
-  # Each run remains bound to github.sha inside every shard and aggregate receipt.
-  group: dots-cascade-${{ github.run_id }}
-  cancel-in-progress: false
+  # Newest hardbake revision supersedes stale queued/running cascade evidence.
+  # Every shard and aggregate remains bound to github.sha.
+  group: dots-cascade-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   wave1:
     runs-on: ubuntu-latest

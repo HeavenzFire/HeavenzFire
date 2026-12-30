@@ -21,9 +21,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  # Preserve every exact-HEAD legal evidence report; never cancel validation on later pushes.
-  group: inferencemesh-provisioning-license-${{ github.run_id }}
-  cancel-in-progress: false
+  # Latest hardbake legal validation wins; stale pending runs are superseded.
+  group: inferencemesh-provisioning-license-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest

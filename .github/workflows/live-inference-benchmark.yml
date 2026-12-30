@@ -1,17 +1,28 @@
 name: live-inference-benchmark
 on:
   pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'tools/inference-mesh/**'
+      - 'tools/readiness/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'artifacts/supplied-inference/**'
+      - '.github/workflows/live-inference-benchmark.yml'
   push:
-    branches:
-      - 'hardbake/local-orchestrator-dots'
-      - 'hardbake/live-inference-honest-gate-20261230'
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'tools/inference-mesh/**'
+      - 'tools/readiness/**'
+      - 'UnifiedField/LocalOrchestrator/**'
+      - 'artifacts/supplied-inference/**'
+      - '.github/workflows/live-inference-benchmark.yml'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  # Keep each exact-HEAD signed throughput receipt; newer pushes queue rather than cancel the measurement.
-  group: live-inference-benchmark-${{ github.run_id }}
-  cancel-in-progress: false
+  # Latest hardbake revision wins; canceled attempts are not evidence.
+  group: live-inference-benchmark-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   benchmark:
     runs-on: ubuntu-latest
