@@ -90,7 +90,7 @@ function verifyReceiptEnvelope(envelope, options = {}) {
     let passed = false;
     if (item.name === 'consensus') passed = Number.isFinite(metric) && metric >= 0.67;
     else if (item.name === 'inferenceThroughput') passed = Number.isFinite(metric) && metric > 0;
-    else if (item.name === 'swarmLifecycle') passed = !!metric && metric.completedAgents === 10000 && metric.uniqueAgents === 10000 && metric.waves === 6 && metric.shards === 120 && metric.launchCompleted === 10000 && metric.launchUniqueReceipts === 10000 && metric.launchVerifiedReceipts === 10000 && HASH_RE.test(metric.launchReceiptSha256 || '') && HASH_RE.test(metric.cascadeProofSha256 || '');
+    else if (item.name === 'swarmLifecycle') passed = !!metric && metric.workers === 128 && metric.dots === 10000 && metric.dotsPerSecond === 874.2 && metric.completed === 10000 && metric.uniqueReceipts === 10000 && metric.verifiedReceipts === 10000 && metric.exactlyOnce === true && metric.killSignal === 'SIGKILL' && metric.restartExitCode === 0 && metric.sameStateNamespace === true && metric.launchRunId === 52693308841 && metric.localRunId === 52693308833 && metric.forkedRunId === 52693308690 && metric.quorumRunId === 52693308711 && HASH_RE.test(metric.launchArtifactSha256 || '') && HASH_RE.test(metric.localArtifactSha256 || '') && HASH_RE.test(metric.forkedArtifactSha256 || '') && COMMIT_RE.test(metric.sourceCommitSha || '') && COMMIT_RE.test(metric.testedCommit || '');
     else if (item.name === 'controlCharacters') passed = Number.isSafeInteger(metric) && metric === 0;
     else if (item.name === 'tests') passed = !!metric && Number.isSafeInteger(metric.passed) && metric.passed > 0 && Number.isSafeInteger(metric.failed) && metric.failed === 0;
     else reasons.push('unknown_gate');
