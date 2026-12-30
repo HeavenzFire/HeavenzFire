@@ -18,11 +18,17 @@ function verifySwarmLifecycleEvidence(e,head){
  if(e.status!=='PASS'||!e.proof)return fail('swarm_lifecycle_proof_digest_or_status_invalid');
  const p=e.proof;
  if(p.schema==='heavenzfire.exact-entrypoint-kill-restart-proof.v1'){
-  const bytes=Buffer.from(JSON.stringify(p,null,2)+'\n');
-  let signatureValid=false;
-  try{signatureValid=typeof e.proofSignature==='string'&&typeof e.proofPublicKeyPem==='string'&&crypto.verify(null,bytes,crypto.createPublicKey(e.proofPublicKeyPem),Buffer.from(e.proofSignature,'base64'));}catch{}
+  // Canonical receipt serialization reorders nested object keys. Preserve and verify the original signed proof bytes.
+  let bytes;
+  try { bytes=typeof e.proofBytesBase64==='string'?Buffer.from(e.proofBytesBase64,'base64'):Buffer.from(JSON.stringify(p,null,2)+'\\n'); } catch {}
+  let signatureValid=false,bytesBindProof=false;
+  try {
+   const decoded=JSON.parse(bytes.toString('utf8'));
+   bytesBindProof=canonical(decoded)===canonical(p);
+   signatureValid=bytesBindProof&&typeof e.proofSignature==='string'&&typeof e.proofPublicKeyPem==='string'&&crypto.verify(null,bytes,crypto.createPublicKey(e.proofPublicKeyPem),Buffer.from(e.proofSignature,'base64'));
+  }catch{}
   const m=metricFrom(p),once=p.exactlyOnce||{},workload=p.workload||{},interruption=p.interruption||{},restart=p.restart||{},measured=p.measured||{};
-  const valid=e.proofSha256===sha256(bytes)&&signatureValid&&e.entrypointReceiptVerified===true&&p.testedCommit===head&&p.entrypoint==='tools/swarm/launch-10k.cjs'&&workload.workers===128&&workload.dots===10000&&interruption.signal==='SIGKILL'&&interruption.firstExitSignal==='SIGKILL'&&Number.isSafeInteger(interruption.killCount)&&interruption.killCount>0&&Number.isSafeInteger(interruption.recoveryCount)&&interruption.recoveryCount>0&&restart.exitCode===0&&restart.sameStateNamespace===true&&once.completed===10000&&once.uniqueReceipts===10000&&once.verifiedReceipts===10000&&once.receiptCount===10000&&once.invariant===true&&measured.peakLiveWorkers===128&&measured.killCount===interruption.killCount&&measured.recoveryCount===interruption.recoveryCount&&/^[a-f0-9]{64}$/.test(p.entrypointReceiptSha256||'')&&canonical(e.metric)===canonical(m);
+  const valid=!!bytes&&bytesBindProof&&e.proofSha256===sha256(bytes)&&signatureValid&&e.entrypointReceiptVerified===true&&p.testedCommit===head&&p.entrypoint==='tools/swarm/launch-10k.cjs'&&workload.workers===128&&workload.dots===10000&&interruption.signal==='SIGKILL'&&interruption.firstExitSignal==='SIGKILL'&&Number.isSafeInteger(interruption.killCount)&&interruption.killCount>0&&Number.isSafeInteger(interruption.recoveryCount)&&interruption.recoveryCount>0&&restart.exitCode===0&&restart.sameStateNamespace===true&&once.completed===10000&&once.uniqueReceipts===10000&&once.verifiedReceipts===10000&&once.receiptCount===10000&&once.invariant===true&&measured.peakLiveWorkers===128&&measured.killCount===interruption.killCount&&measured.recoveryCount===interruption.recoveryCount&&/^[a-f0-9]{64}$/.test(p.entrypointReceiptSha256||'')&&canonical(e.metric)===canonical(m);
   return valid?{valid:true,status:'PASS',reason:null,metric:m}:fail('swarm_lifecycle_exact_entrypoint_kill_restart_invalid');
  }
  if(e.proofSha256!==sha256(Buffer.from(canonical(p))))return fail('swarm_lifecycle_proof_digest_or_status_invalid');
@@ -62,7 +68,7 @@ function inspectSwarmLifecycleReceipt(file,head){
    const key=crypto.createPublicKey(proofPublicKeyPem);
    entrypointReceiptVerified=crypto.verify(null,raw,key,Buffer.from(proofSignature,'base64'))&&verifyEntrypointReceipt(file,proof);
   }catch{}
-  const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:head,proof,proofSha256:sha256(raw),proofSignature,proofPublicKeyPem,entrypointReceiptVerified};
+  const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:head,proof,proofSha256:sha256(raw),proofBytesBase64:raw.toString('base64'),proofSignature,proofPublicKeyPem,entrypointReceiptVerified};
   const checked=verifySwarmLifecycleEvidence(evidence,head);
   return checked.valid?evidence:{...evidence,status:'FAIL',reason:checked.reason,metric:null};
  }
