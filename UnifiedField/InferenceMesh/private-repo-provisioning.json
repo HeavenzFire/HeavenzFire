@@ -3,12 +3,12 @@
   "owner": "HeavenzFire",
   "connectorRepositoryCreationSupported": false,
   "executionPerformed": false,
-  "policy": "GPT-only provisioning route requested for the eight canonical not-created private targets. No alternate route, clone, pull, model download, secret read, provider call, or spend.",
+  "policy": "Owner-created private repositories were independently verified in GitHub. Adapter and license-policy files are committed only to hardbake/adapters-license-20261229 branches; no main branch writes, upstream source copies, model pulls, secret reads, provider calls, or spend.",
   "repositories": [
     {
-      "name": "heavenzfire-inference-ollama",
+      "name": "hf-inference-ollama",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "ollama",
       "licenseRequirements": {
@@ -32,14 +32,23 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-ollama",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
-      "name": "heavenzfire-inference-llama-cpp",
+      "name": "hf-inference-llama-cpp",
       "licenseRequirements": {
         "status": "PENDING_EVIDENCE",
         "catalogSourceLicenseClaim": "MIT",
@@ -61,7 +70,16 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-llama-cpp",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
       "name": "hf-inference-vllm",
@@ -105,10 +123,10 @@
     },
     {
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
-      "name": "heavenzfire-inference-openai-compat",
+      "name": "hf-inference-openai-compat",
       "licenseRequirements": {
         "status": "PENDING_EVIDENCE",
         "catalogSourceLicenseClaim": "adapter-original",
@@ -130,7 +148,16 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-openai-compat",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
       "name": "hf-inference-transformers",
@@ -153,9 +180,9 @@
       "mergeCommitSha": "72b9315a50c5ad8c383416fa5d2df16c3fe323be"
     },
     {
-      "name": "heavenzfire-inference-whisper",
+      "name": "hf-inference-whisper",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "whisper",
       "licenseRequirements": {
@@ -179,12 +206,21 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-whisper",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
-      "name": "heavenzfire-inference-embeddings",
+      "name": "hf-inference-embeddings",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "embeddings",
       "licenseRequirements": {
@@ -208,12 +244,21 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-embeddings",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
-      "name": "heavenzfire-brain-samples-gpt",
+      "name": "hf-inference-supplied-gpt",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gpt",
       "licenseRequirements": {
@@ -234,12 +279,21 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": true
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-supplied-gpt",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
-      "name": "heavenzfire-brain-samples-gemini",
+      "name": "hf-inference-supplied-gemini",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gemini",
       "licenseRequirements": {
@@ -260,12 +314,21 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": true
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-supplied-gemini",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     },
     {
-      "name": "heavenzfire-brain-samples-muse",
+      "name": "hf-inference-supplied-muse",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "muse",
       "licenseRequirements": {
@@ -286,7 +349,16 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": true
-      }
+      },
+      "existingRepo": "HeavenzFire/hf-inference-supplied-muse",
+      "visibilityVerified": true,
+      "adapterStatus": "branch-committed-pending-CI-and-merge",
+      "adapterBranch": "hardbake/adapters-license-20261229",
+      "adapterFiles": [
+        "adapter.cjs",
+        "adapter.test.cjs",
+        "LICENSE-POLICY.md"
+      ]
     }
   ],
   "existingPrivateRepositories": [
@@ -341,11 +413,22 @@
       "mergeCommitSha": "83066d82a999396ec149206292d2244f1c4a0fe4"
     }
   ],
-  "provisioningRouteRequested": "GPT-only",
-  "provisioningBlocker": "The connected GitHub toolset exposes no GPT-only private repository creation route and no create-repository action. All eight targets remain not-created until GitHub confirms creation. No alternate CLI, shell, or external provisioning route was used.",
+  "provisioningRouteRequested": "owner-created-existing-private-repositories",
+  "provisioningBlocker": "The connector exposes no repository-create action. The eight owner-created targets now exist and were verified private; adapter branches are committed but not yet merged. License evidence remains pending.",
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
   "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
-  "provisioningRouteStatus": "blocked-unavailable",
+  "provisioningRouteStatus": "existing-private-repositories-verified",
   "provisioningAttempted": false,
-  "licensePolicy": "Catalog source-license claims are not completed attestations. Each runtime requires authoritative source-license evidence and exact model, revision, dataset, tokenizer, use, and redistribution review. GPT/Gemini/Muse targets store supplied-result receipts only and require provider-terms, provenance, retention, and redistribution review. No model weights are pulled or vendored."
+  "licensePolicy": "Catalog source-license claims are not completed attestations. Each runtime requires authoritative source-license evidence and exact model, revision, dataset, tokenizer, use, and redistribution review. GPT/Gemini/Muse targets store supplied-result receipts only and require provider-terms, provenance, retention, and redistribution review. No model weights are pulled or vendored.",
+  "status": "EXISTING_PRIVATE_REPOSITORIES_VERIFIED_ADAPTER_BRANCHES_PENDING_CI",
+  "ownerCreatedRepositoriesVerified": true,
+  "adapterBranch": "hardbake/adapters-license-20261229",
+  "provisioningStatus": "EXISTING_PRIVATE_REPOSITORIES_VERIFIED_ADAPTER_BRANCHES_PENDING_CI",
+  "licenseAttestationSummary": {
+    "targets": 8,
+    "pending": 8,
+    "completed": 0,
+    "weightsPulled": 0,
+    "weightsVendored": 0
+  }
 }
