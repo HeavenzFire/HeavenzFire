@@ -31,7 +31,7 @@ Use the existing least-privilege Manifest V3 extension in `UnifiedField/BrowserB
 - Never put secrets in worker specs, approvals, or ledger details. Protect the user profile and terminal session.
 - This UI is not a security boundary against malware already running as the same Windows user. It does not expose the machine to LAN clients.
 - The ledger is tamper-evident, not digitally signed or externally anchored. Hash chaining alone cannot prove who authored an event.
-- No merge endpoint exists. Required sequence remains GPT prepares branch → Muse verifies → Zach approves → a separately authorized maintainer performs any merge. This worker never merges to `main`.
+- No merge endpoint exists. Required sequence: an available, independently assigned verifier reviews the evidence; deterministic consensus and safeguarding requirements remain mandatory; Zach retains explicit owner authority for authorization and resolution; a separately authorized maintainer performs any merge. Zachary Dakota Hulse’s digital mirror (formerly Muse) may provide strategic advice, continuity, creative direction, or an optional challenge, but is never a required verifier, approver, dispatcher, execution prerequisite, evidence collector, or signoff gate. Mirror absence or timeout cannot block authorized work. This worker never merges to `main`.
 
 ## Configuration
 
