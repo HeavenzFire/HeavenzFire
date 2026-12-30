@@ -17,12 +17,12 @@ test('exact 128-worker 10000-dot signed restart proof binds source ancestor sepa
  const e={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',sourceCommitSha:head,proof:p,proofSha256:sha256(bytes),proofBytesBase64:bytes.toString('base64'),proofSignature:signature,proofPublicKeyPem:keys.publicKey.export({type:'spki',format:'pem'}),entrypointReceiptVerified:true,metric:metricFrom(p)};
  assert.equal(verifySwarmLifecycleEvidence(e,head,head).valid,true);
  const sourceHead='9'.repeat(40),testedHead='8'.repeat(40); p.testedCommit=testedHead;
- const reboundBytes=Buffer.from(JSON.stringify(p,null,2)+'\\n'),reboundSignature=crypto.sign(null,reboundBytes,keys.privateKey).toString('base64');
+ const reboundBytes=Buffer.from(JSON.stringify(p,null,2)+'\n'),reboundSignature=crypto.sign(null,reboundBytes,keys.privateKey).toString('base64');
  const rebound={...e,sourceCommitSha:sourceHead,proof:p,proofBytesBase64:reboundBytes.toString('base64'),proofSha256:sha256(reboundBytes),proofSignature:reboundSignature,metric:metricFrom(p)};
  assert.equal(verifySwarmLifecycleEvidence(rebound,sourceHead,testedHead).valid,true);
  assert.equal(verifySwarmLifecycleEvidence(rebound,head,testedHead).valid,false);
  assert.equal(verifySwarmLifecycleEvidence(rebound,sourceHead,head).valid,false);
- const roundTripped=JSON.parse(canonical(e));
+ const roundTripped=JSON.parse(canonical(rebound));
  assert.equal(verifySwarmLifecycleEvidence(roundTripped,sourceHead,testedHead).valid,true);
  e.proofSignature=Buffer.alloc(64,1).toString('base64');
  assert.equal(verifySwarmLifecycleEvidence(e,head,head).valid,false);
