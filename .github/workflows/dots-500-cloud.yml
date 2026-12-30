@@ -3,6 +3,7 @@ name: Dots Cascade 10000
 # Signoff HEAD refreshed after duplicate proof workflow removal; no external pulls.
 # Final cascade signoff is rerun after PR759 history merge; exact commit SHA is mandatory.
 # Frozen latest hardbake snapshot includes scoped source-license approval and cached-runtime probe; sign this exact HEAD.
+# Freeze the final branch here; cancel only its superseded pre-proof run.
 # Current-head proof rerun: native DER SHA-256 and observability consensus fix merged at b9e4f4dac4fd131f934982cf8d20101d7817384a.
 # Current-head verification marker: key-lifecycle DER hashing and observability consensus fixture fixed at 171ffa05141c63b690b2ebc604711fa91539fb22.
 # Current-head rerun marker: sweep read-only policy verified.
@@ -45,7 +46,7 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  group: dots-cascade-${{ github.ref }}-${{ github.sha }}
+  group: dots-cascade-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   wave1:
