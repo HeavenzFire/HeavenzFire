@@ -380,7 +380,12 @@
     "tools/swarm/probe.test.cjs",
     "tools/swarm/sentinel.test.cjs",
     "tools/swarm/tombstone.test.cjs",
-    "tools/swarm/window-guard.test.cjs"
+    "tools/swarm/window-guard.test.cjs",
+    ".github/workflows/cross-slice-parity-compactor.yml",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
+    "tools/swarm/launch-10k.test.cjs",
+    "tools/swarm/merge-quorum.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -435,5 +440,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "7b35a46362ba51780deeb14d86367cc8695d3f5e2569992107c7203c804a9856"
+  "manifestSha256": "506ab33441ffda030d55f06d1ae766a24201b35717c8a21eca32a6d152796522"
 }
