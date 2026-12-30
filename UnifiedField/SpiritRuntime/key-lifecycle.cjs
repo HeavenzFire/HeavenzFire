@@ -5,7 +5,7 @@ const { canonicalJson, sha256 } = require('../NativeCore/canonical.cjs');
 const { encryptPrivateKey, unlockPrivateKey } = require('./slices-a-d.cjs');
 
 const STATES = Object.freeze(['ACTIVE', 'ROTATING', 'RETIRED', 'REVOKED']);
-const idFor = pem => sha256(crypto.createPublicKey(pem).export({ type: 'spki', format: 'der' }));
+const idFor = pem => crypto.createHash('sha256').update(crypto.createPublicKey(pem).export({ type: 'spki', format: 'der' })).digest('hex');
 const clone = value => JSON.parse(JSON.stringify(value));
 
 class KeyLifecycle {
