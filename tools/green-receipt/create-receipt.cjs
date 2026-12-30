@@ -3,7 +3,7 @@ const crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),
 const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../..');
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
 const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
-const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');
+const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');\nconst {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
@@ -55,6 +55,9 @@ const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree)
 const inferenceThroughput=inferenceEvidence.metric;
 const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','head-proof','head-proof-envelope.json');
 const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,commit);
+const zdhDocument=JSON.parse(fs.readFileSync(path.join(root,'production-freeze','evidence','zdh-llama-server-evidence.v1.json'),'utf8'));
+const zdhExternalEvidence=verifyEvidenceDocument(zdhDocument,{expectedCommit:commit,resolveCommit(prefix){return git(['rev-parse','--verify',prefix+'^{commit}']);}});
+
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
 const totals=results.reduce((a,x)=>({tests:a.tests+x.tests,passed:a.passed+x.passed,failed:a.failed+x.failed}),{tests:0,passed:0,failed:0});
