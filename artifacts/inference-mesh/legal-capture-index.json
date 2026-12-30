@@ -1,6 +1,6 @@
 {
   "schema": "heavenzfire.inferencemesh.legal-capture-index.v1",
-  "captureStatus": "PARTIAL_CAPTURED_OWNER_APPROVED_SOURCE_ONLY",
+  "captureStatus": "PARTIAL_UPSTREAM_SOURCE_LICENSES_AND_FAIL_CLOSED_ADAPTER_NOTICES",
   "capturedAt": "2026-12-30T00:00:00Z",
   "sourceLicenseCaptures": [
     {
@@ -57,10 +57,10 @@
       "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
-      "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T02:50:00Z",
-      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "scope": "Root LICENSE is an all-rights-reserved proprietary notice; no adapter-source use grant. Project authorization is limited to integration/evidence collection and is not a copyright license.",
       "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     },
     {
@@ -71,10 +71,10 @@
       "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
-      "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T02:50:00Z",
-      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "scope": "Root LICENSE is an all-rights-reserved proprietary notice; no adapter-source use grant. Project authorization is limited to integration/evidence collection and is not a copyright license.",
       "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     },
     {
@@ -85,10 +85,10 @@
       "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
-      "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T02:50:00Z",
-      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "scope": "Root LICENSE is an all-rights-reserved proprietary notice; no adapter-source use grant. Project authorization is limited to integration/evidence collection and is not a copyright license.",
       "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     },
     {
@@ -99,50 +99,77 @@
       "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
-      "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T02:50:00Z",
-      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "scope": "Root LICENSE is an all-rights-reserved proprietary notice; no adapter-source use grant. Project authorization is limited to integration/evidence collection and is not a copyright license.",
       "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     }
   ],
   "providerTerms": [
     {
-      "repository": "hf-inference-supplied-gpt",
-      "provider": "OpenAI",
-      "reference": "https://openai.com/policies/services-agreement/",
-      "status": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
-      "sha256": null,
-      "reviewedBy": null,
-      "approved": false
-    },
-    {
-      "repository": "hf-inference-supplied-gemini",
-      "provider": "Google",
-      "reference": "https://ai.google.dev/gemini-api/terms",
-      "status": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
-      "sha256": null,
-      "reviewedBy": null,
-      "approved": false
-    },
-    {
-      "repository": "hf-inference-supplied-muse",
+      "repository": "HeavenzFire/hf-inference-openai-compat",
       "provider": null,
-      "reference": null,
       "status": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
-      "sha256": null,
-      "reviewedBy": null,
-      "approved": false
+      "approved": false,
+      "reference": null,
+      "documents": []
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-gpt",
+      "provider": "OpenAI",
+      "status": "CAPTURE_REPORTED_LOCAL_BYTES_NOT_REPOSITORY_VERIFIED_PENDING_HUMAN_REVIEW",
+      "approved": false,
+      "documents": [
+        {
+          "document": "OpenAI Service Terms",
+          "reference": "https://openai.com/policies/service-terms/",
+          "sha256": "81b1f8d4d053a6c6083d5a88a8268e96c35f14c28d29dd22896e80971b646db7",
+          "bytes": 406734,
+          "reportedLocalPath": "C:\\tmp\\hf-legal-evidence\\openai-service-terms.html"
+        },
+        {
+          "document": "OpenAI Services Agreement",
+          "reference": "https://openai.com/policies/services-agreement/",
+          "sha256": "00f8c89c0a565d66954550faba00bb293a328e33c929ce78bec83bb15ca136c2",
+          "bytes": 537444,
+          "reportedLocalPath": "C:\\tmp\\hf-legal-evidence\\openai-services-agreement.html"
+        }
+      ]
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-gemini",
+      "provider": "Google Gemini",
+      "status": "CAPTURE_REPORTED_LOCAL_BYTES_NOT_REPOSITORY_VERIFIED_PENDING_HUMAN_REVIEW",
+      "approved": false,
+      "documents": [
+        {
+          "document": "Gemini API Additional Terms of Service",
+          "reference": "https://ai.google.dev/gemini-api/terms",
+          "sha256": "2ee4d581ed5ce3f23d1799b5bfed73c25801b7ddddc4f2585bbdb5fe63e6dd22",
+          "bytes": 65198,
+          "reportedLocalPath": "C:\\tmp\\hf-legal-evidence\\gemini-api-terms.html"
+        }
+      ]
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-muse",
+      "provider": null,
+      "status": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
+      "approved": false,
+      "reference": null,
+      "documents": []
     }
   ],
   "remainingRequirements": [
-    "Exact model ID and immutable model revision for each runtime before model use",
-    "Authoritative model, dataset, and tokenizer license captures with exact-byte SHA-256",
-    "Usage restrictions and redistribution rights review for each model",
-    "OpenAI API/business terms captured as exact bytes and reviewed before GPT-provider use",
-    "Google Gemini API terms captured as exact bytes and reviewed before Gemini-provider use",
-    "Muse provider identity and authoritative terms before Muse-provider use",
-    "Provider/model-scope legal review and explicit useAllowed=true only for the precisely approved and evidenced scope"
+    "Explicit copyright-holder approval or a license for adapters/LICENSE in each of the eight repositories",
+    "Exact model ID and immutable revision for every model before model use",
+    "Authoritative model, dataset, and tokenizer license captures with exact-byte SHA-256 and reviewed usage/redistribution restrictions",
+    "Repository-verifiable exact-byte captures and human review of OpenAI terms before supplied-GPT provider use",
+    "Repository-verifiable exact-byte captures and human review of Google Gemini terms before supplied-Gemini provider use",
+    "Identify the actual provider and authoritative terms for supplied-Muse",
+    "Identify the actual provider for the generic OpenAI-compatible adapter before provider-specific use",
+    "Explicitly scoped approval for each exact model/provider use; default remains denied"
   ],
   "approvalPolicy": {
     "defaultUseAllowed": false,
@@ -150,5 +177,95 @@
     "approvalMustBeWrittenAndScoped": true,
     "sourceAndModelLicensesAreSeparate": true,
     "missingOrAmbiguousEvidenceMeans": "BLOCKED"
-  }
+  },
+  "adapterDirectoryLicenseCaptures": [
+    {
+      "repository": "HeavenzFire/hf-inference-ollama",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-llama-cpp",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-whisper",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-embeddings",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-openai-compat",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-gpt",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-gemini",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-muse",
+      "path": "adapters/LICENSE",
+      "branch": "main",
+      "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+      "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+      "bytes": 703,
+      "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+      "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+      "useAllowed": false
+    }
+  ]
 }
