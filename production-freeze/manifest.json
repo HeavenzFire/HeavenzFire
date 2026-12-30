@@ -241,11 +241,11 @@
       "productionCutover": false
     },
     "zdhLiveInferenceReceipt": {
-      "status": "CRYPTOGRAPHICALLY_VERIFIED_EXACT_SOURCE_HEAD_PARENT",
+      "status": "CRYPTOGRAPHICALLY_VERIFIED_EXACT_CODE_ANCESTOR",
       "sourceHead": "2a676d357f9ddd3b5b45bf289393030d9b1cf73e",
       "canonicalSha256": "de7a8be40568eddd2ff9ae078faf853446787fcee265d7cb25e2399d76fe7e2e",
       "canonicalSha256IndependentlyRecomputed": true,
-      "receiptFileSha256": "1375970a53a7225f82e9cc416bdd4a9c23dceb63a52a222b3c1ebe2359dda37d",
+      "receiptFileSha256": "21b0a26f13e5f1eb4bf61fdc3f2c8d24b9bf5795fd86c35c869cfd52af0cc64f",
       "receiptFileSha256Claimed": "9973e55c8dfa3bb36c5a300a1fcc69ca2f9a80edcde4017ead5e66bc131a2d76",
       "receiptFileSha256ClaimIndependentlyVerified": false,
       "model": "qwen2.5:0.5b",
@@ -255,7 +255,7 @@
       "endpoint": "127.0.0.1:18080/completion",
       "network": "loopback-only",
       "spendUsd": 0,
-      "bindingPolicy": "source_head must equal the immediate parent of the evidence-only binding commit; binding diff is restricted to receipt, manifest, verifier, and verifier tests",
+      "bindingPolicy": "source_head is the immediate code ancestor: every commit/path after source_head through the binding commit is evidence-only; diff paths are exactly receipt, manifest, verifier, and verifier tests",
       "freshReceiptRequired": false
     }
   },
@@ -468,5 +468,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "cb8285882856b242d5b42459cc67a3fe1ccc8871f81529dcd7e23355d5560096"
+  "manifestSha256": "245c6d617504831e856cbec95f8302e396def2cd10f42bdf783faec838a7cb91"
 }
