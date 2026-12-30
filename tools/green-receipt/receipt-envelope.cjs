@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 
 const HASH_RE = /^[a-f0-9]{64}$/;
 const COMMIT_RE = /^[a-f0-9]{40}$/;
-const REQUIRED_GATES = ['consensus', 'inferenceThroughput', 'controlCharacters', 'tests'];
+const REQUIRED_GATES = ['consensus', 'inferenceThroughput', 'swarmLifecycle', 'controlCharacters', 'tests'];
 
 function stable(value) {
   if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']';
@@ -29,12 +29,17 @@ function createReceiptEnvelope(input) {
 
   const consensusRatio = input.consensusRatio;
   const inferenceThroughput = input.inferenceThroughput;
+  const swarmLifecycleStatus = input.swarmLifecycleStatus;
+  const swarmLifecycleMetric = input.swarmLifecycleMetric;
+  const swarmLifecycleGap = swarmLifecycleStatus === 'GAP';
+  const swarmLifecyclePassed = swarmLifecycleStatus === 'PASS' && !!swarmLifecycleMetric && swarmLifecycleMetric.completedAgents === 10000 && swarmLifecycleMetric.uniqueAgents === 10000 && swarmLifecycleMetric.waves === 6 && swarmLifecycleMetric.shards === 120 && swarmLifecycleMetric.launchCompleted === 10000 && swarmLifecycleMetric.launchUniqueReceipts === 10000 && swarmLifecycleMetric.launchVerifiedReceipts === 10000;
   const controlCharacters = input.controlCharacters;
   const passed = input.testsPassed;
   const failed = input.testsFailed;
   const gates = [
     gate('consensus', consensusRatio, Number.isFinite(consensusRatio) && consensusRatio >= 0.67),
     gate('inferenceThroughput', inferenceThroughput, Number.isFinite(inferenceThroughput) && inferenceThroughput > 0, inferenceThroughput === 0),
+    gate('swarmLifecycle', swarmLifecycleMetric, swarmLifecyclePassed, swarmLifecycleGap),
     gate('controlCharacters', controlCharacters, Number.isSafeInteger(controlCharacters) && controlCharacters === 0),
     gate('tests', { passed, failed }, Number.isSafeInteger(passed) && passed > 0 && Number.isSafeInteger(failed) && failed === 0)
   ];
@@ -77,14 +82,15 @@ function verifyReceiptEnvelope(envelope, options = {}) {
       continue;
     }
     if (item.status === 'gap') {
-      if (item.name !== 'inferenceThroughput' || item.metric !== null) reasons.push('gate_shape_invalid');
-      else reasons.push('gate_gap:inferenceThroughput');
+      if (!['inferenceThroughput', 'swarmLifecycle'].includes(item.name) || item.metric !== null) reasons.push('gate_shape_invalid');
+      else reasons.push('gate_gap:' + item.name);
       continue;
     }
     const metric = item.metric;
     let passed = false;
     if (item.name === 'consensus') passed = Number.isFinite(metric) && metric >= 0.67;
     else if (item.name === 'inferenceThroughput') passed = Number.isFinite(metric) && metric > 0;
+    else if (item.name === 'swarmLifecycle') passed = !!metric && metric.completedAgents === 10000 && metric.uniqueAgents === 10000 && metric.waves === 6 && metric.shards === 120 && metric.launchCompleted === 10000 && metric.launchUniqueReceipts === 10000 && metric.launchVerifiedReceipts === 10000 && HASH_RE.test(metric.launchReceiptSha256 || '') && HASH_RE.test(metric.cascadeProofSha256 || '');
     else if (item.name === 'controlCharacters') passed = Number.isSafeInteger(metric) && metric === 0;
     else if (item.name === 'tests') passed = !!metric && Number.isSafeInteger(metric.passed) && metric.passed > 0 && Number.isSafeInteger(metric.failed) && metric.failed === 0;
     else reasons.push('unknown_gate');
@@ -97,7 +103,7 @@ function verifyReceiptEnvelope(envelope, options = {}) {
   else if (ageMs >= 24 * 60 * 60 * 1000) reasons.push('receipt_expired');
   if (options.signatureVerified !== true) reasons.push('signature_not_verified');
   return {
-    valid: !reasons.some(reason => !reason.startsWith('gate_not_green:') && reason !== 'receipt_expired' && reason !== 'timestamp_in_future' && reason !== 'signature_not_verified'),
+    valid: !reasons.some(reason => !reason.startsWith('gate_not_green:') && !reason.startsWith('gate_gap:') && reason !== 'receipt_expired' && reason !== 'timestamp_in_future' && reason !== 'signature_not_verified'),
     offlineEligible: reasons.length === 0,
     ageMs: Number.isFinite(ageMs) ? ageMs : null,
     reasons
