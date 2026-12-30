@@ -87,7 +87,8 @@ In PowerShell, set:
     $env:COMFY_CFG = "1.5"
 
 Then run the same `probe`, `run`, and `verify` commands above. Set
-`$env:COMFY_LCM = "0"` (or remove it) to return to baseline. LCM is a speed/quality
+`$env:COMFY_LCM = "0"` (or remove it), and restore `$env:COMFY_STEPS = "20"` and
+`$env:COMFY_CFG = "7"` (or remove both overrides), to return to baseline. LCM is a speed/quality
 experiment, not a promised speedup; benchmark it on the TUF using PERF.md before
 adopting it. The runner does not download or install LoRA weights. Set `COMFY_SEED` to a positive integer to make baseline and LCM runs use the same seed; otherwise a time-derived seed is used. Set `COMFY_PROMPT_OVERRIDE` to a fixed prompt to keep A/B image comparisons identical; Ollama still runs and its latency remains included in `reason_ms`.
 
