@@ -117,6 +117,21 @@ jobs:
           print('secret_pattern_scan_passed')
           PY
 
+      - name: Validate separately reported ZDH llama-server evidence (fail closed)
+        run: |
+          node --test tools/green-receipt/zdh-external-evidence.test.cjs
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const { verifyExternalZdhEvidence } = require('./tools/green-receipt/zdh-external-evidence.cjs');
+          const evidence = JSON.parse(fs.readFileSync('production-freeze/evidence/zdh-inference.v1.json', 'utf8'));
+          const head = execFileSync('git', ['rev-parse','HEAD'], {encoding:'utf8'}).trim();
+          const tree = execFileSync('git', ['rev-parse','HEAD^{tree}'], {encoding:'utf8'}).trim();
+          const result = verifyExternalZdhEvidence(evidence, head, tree);
+          if (!result.valid || result.status !== 'PENDING_ORIGINAL') throw new Error('ZDH external evidence must remain PENDING_ORIGINAL until signed original bytes and public key bind to exact HEAD: ' + JSON.stringify(result));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### External ZDH inference: PENDING_ORIGINAL\\n\\nLoopback llama-server metadata and hash formats validated. Original receipt/blob bytes, Ed25519 public key, and exact-HEAD signature binding are absent; this is distinct from the hosted Ollama GAP and does not satisfy inferenceThroughput.\\n');
+          console.log(JSON.stringify(result));
+          NODE
       - name: Probe one already-running loopback Ollama runtime without pulling models
         env:
           HF_INFER_ENGINE: ollama

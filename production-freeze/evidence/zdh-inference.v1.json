@@ -1,0 +1,19 @@
+{
+  "schema": "heavenzfire.zdh-external-inference-evidence.v1",
+  "status": "PENDING_ORIGINAL",
+  "source": "external-zdh-reported",
+  "engine": "llama-server",
+  "endpoint": "http://127.0.0.1:18080/completion",
+  "model": "qwen2.5:0.5b",
+  "wall_ms": 2781,
+  "tokens_predicted": 100,
+  "tokens_evaluated": 16,
+  "predicted_per_second": 39.037,
+  "timestamp": "2026-12-30T06:37:25.6185236Z",
+  "blob_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+  "receipt_sha256": "9ce47275677ee724cff2f83de3a2d86614b8cd86bf838bdd4282bb0e4b1eb1e2",
+  "original_receipt_raw": null,
+  "original_blob_raw": null,
+  "public_key_pem": null,
+  "reason": "ORIGINAL_SIGNED_RECEIPT_BLOB_AND_PUBLIC_KEY_REQUIRED_FOR_EXACT_HEAD_PASS"
+}

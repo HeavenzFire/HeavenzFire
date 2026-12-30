@@ -35,12 +35,14 @@ test('production swarm API authenticates, idempotently launches 64 workers x 100
     assert.equal(replayBody.job.jobId, first.job.jobId);
     const deadline = Date.now() + 150000;
     let final;
+    let pollDelayMs = 1000;
     while (Date.now() < deadline) {
       const response = await fetch(base + '/swarm/status?job_id=' + encodeURIComponent(first.job.jobId), { headers: { authorization: 'Bearer ' + token } });
       assert.equal(response.status, 200);
       final = (await response.json()).job;
       if (final.status === 'completed' || final.status === 'failed') break;
-      await new Promise(resolve => setTimeout(resolve, 250));
+      await new Promise(resolve => setTimeout(resolve, pollDelayMs));
+      pollDelayMs = Math.min(10000, pollDelayMs * 2);
     }
     assert.equal(final.status, 'completed', JSON.stringify(final));
     assert.equal(final.result.completed, 10000);
