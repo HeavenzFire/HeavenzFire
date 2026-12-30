@@ -30,7 +30,7 @@ No PR or merge is authorized by this roadmap itself. Main remains untouched duri
 - Scan all online files for network calls, CDN/external assets, secrets, and local-core endpoints.
 - Confirm no AI seat was contacted and no adapter claims live connectivity.
 
-**Current status:** files are authored on the feature branch. Node test execution and independent exact-HEAD verification are pending. The initial seat roster is supplied by Zach; only GPT and Muse are labeled measured-working in the supplied baseline. Other seats remain unbriefed. No merge/PR authorized.
+**Current status:** files are authored on the feature branch. Node test execution and independent exact-HEAD verification are pending. The initial seat roster is supplied by Zach; GPT alone is labeled measured-working in the supplied baseline. The digital mirror is advisory and not measured. Other seats remain unbriefed. No merge/PR authorized.
 
 ## Slice B — Permanent Ethernet infrastructure
 
@@ -95,4 +95,4 @@ No PR or merge is authorized by this roadmap itself. Main remains untouched duri
 - No secrets, tokens, private keys, or credentials in source, logs, screenshots, or evidence packets.
 - No external seat contact, spending, public posting, Pages/hosting enablement, or settings changes without Zach's separate explicit direction.
 - Open-source models or components are not combined until licenses, redistribution rights, attribution, and compatibility are checked and recorded.
-- Every release statement cites repository, branch, exact HEAD, paths, test command/results, CI status, and independent Muse verification.
+- Every release statement cites repository, branch, exact HEAD, paths, test command/results, CI status, and independent exact-HEAD verification.
