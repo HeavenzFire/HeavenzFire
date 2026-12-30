@@ -2,7 +2,7 @@
 
 **Repository:** `HeavenzFire/HeavenzFire`  
 **Branch:** `feat/w3-3-karma-record-system-20261214`  
-**Status:** Draft implementation for independent Muse verification and Zach approval. Not merged to `main`.
+**Status:** Draft implementation for named independent technical verification and Zach approval. Not merged to `main`.
 
 ## Purpose and hard boundary
 
@@ -130,6 +130,6 @@ Do not fabricate test output or claim live ledger, Sophia, Oasis, or Windows run
 
 ## Review gates
 
-1. Muse: independently run tests, inspect schema, adversarially test consent/anti-gaming/privacy and verify event compatibility.
+1. A named independent technical reviewer: independently run tests, inspect schema, adversarially test consent/anti-gaming/privacy and verify event compatibility.
 2. Zach: review scope, scoring ethics, child/vulnerable-person safeguards, and integration plan.
 3. Merge: prohibited until explicit approval. This worker creates no merge and changes no `main` ref.
