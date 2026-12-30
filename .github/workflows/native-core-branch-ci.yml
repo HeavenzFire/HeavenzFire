@@ -156,9 +156,15 @@ jobs:
           const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
           const check = verifyReceipt(receipt, publicKey, head);
           if (!check.ok || check.commitSha !== head) throw new Error('signed_receipt_verification_failed:' + (check.reason || 'unknown'));
-          if (receipt.payload.bindingCommit !== (process.env.GITHUB_HEAD_SHA || head)) throw new Error('zdh_binding_commit_mismatch');
+          const manifest = require('./production-freeze/manifest.json');
+          const bindingCommit = execFileSync('git', ['log', '-1', '--format=%H', '--', 'production-freeze/manifest.json'], { encoding: 'utf8' }).trim();
+          const testedHead = process.env.GITHUB_HEAD_SHA || head;
+          if (receipt.payload.sourceHead !== manifest.evidence.zdhLiveInferenceReceipt.sourceHead || receipt.payload.bindingCommit !== bindingCommit || receipt.payload.testedHead !== testedHead) throw new Error('zdh_three_head_identity_mismatch');
           console.log(JSON.stringify({
             signatureAndExactHead: true,
+            sourceHead: receipt.payload.sourceHead,
+            bindingCommit,
+            testedHead,
             readiness: check.readiness,
             inferenceThroughput: receipt.payload.inferenceEvidence.status,
             swarmLifecycle: receipt.payload.swarmLifecycleEvidence.status,
