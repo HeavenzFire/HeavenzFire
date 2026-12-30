@@ -35,7 +35,7 @@ function createWalCompactor(o={}){
   function readLogPreview(p,state,isActive){
    if(!fs.existsSync(p))return 0;
    const bytes=fs.readFileSync(p),lastNewline=bytes.lastIndexOf(10),valid=isActive?(lastNewline<0?Buffer.alloc(0):bytes.subarray(0,lastNewline+1)):(lastNewline<0?Buffer.alloc(0):bytes.subarray(0,lastNewline+1));
-   for(const [i,line] of valid.toString('utf8').split('\\n').entries()){
+   for(const [i,line] of valid.toString('utf8').split('\n').entries()){
     if(!line)continue;
     if(Buffer.byteLength(line)>MAX_LINE)throw Error('wal_record_too_large_'+(i+1));
     let r;try{r=JSON.parse(line);}catch{throw Error('wal_corrupt_record_'+(i+1));}
@@ -53,7 +53,7 @@ function createWalCompactor(o={}){
   if(activeValidBytes>0)candidates.push({path:file,bytes:activeValidBytes});
   const retained=candidates.slice(-maxSegments);
   const envelope={version:VERSION,sequence:state.sequence,records:state.records};
-  const snapshotBytes=Buffer.byteLength(json({...envelope,checksum:hash(envelope)})+'\\n');
+  const snapshotBytes=Buffer.byteLength(json({...envelope,checksum:hash(envelope)})+'\n');
   const activeBytes=fs.existsSync(file)?fs.statSync(file).size:0;
   const segmentBytes=priorSegments.reduce((n,p)=>n+p.bytes,0);
   const currentSnapshotBytes=(fs.existsSync(snap)?fs.statSync(snap).size:0)+(fs.existsSync(prev)?fs.statSync(prev).size:0);
