@@ -28,10 +28,11 @@ function main() {
   const unsigned={
     schema:'heavenzfire.inference-receipt.v1',
     generatedAt:new Date().toISOString(),
-    status:validation.accepted?'GAP':'HOLD',
+    status:validation.accepted?'HOLD':'HOLD',
     verificationStatus:validation.accepted?'PASS':'HOLD',
-    inferenceThroughput:{live:{count:0,status:'GAP',reason:'supplied-result-consumer-does-not-execute-a-local-model'},
-      supplied:{count:validation.modelInferenceEvents,status:validation.modelInferenceEvents>0?'RECORDED':'NONE'}},
+    inferenceThroughput:{live:{events:0,eventsPerSecond:null,status:'GAP',evidence:null},
+      supplied:{events:validation.modelInferenceEvents,assignments:validation.assignments.length,status:'SUPPLIED_ONLY'},
+      policy:'Supplied provider results are not live inference and never contribute to live throughput.'},
 
     engines:validation.accepted?manifest.results.map(r=>({id:r.provider,kind:'supplied-result',model:r.model,available:true})):[],
     counts:{
