@@ -1,19 +1,13 @@
-HEAVENZFIRE PROPRIETARY NOTICE
+PROPRIETARY NOTICE - ALL RIGHTS RESERVED
 
-Copyright (c) 2026 HeavenzFire. All rights reserved.
+Copyright (c) 2026 HeavenzFire.
 
-This repository contains HeavenzFire adapter and integration materials. Except
-where a separate third-party license is expressly identified in legal/evidence.json,
-the HeavenzFire-authored materials in this repository are proprietary and may not
-be copied, modified, redistributed, sublicensed, or used to create derivative
-works without prior written permission from HeavenzFire.
+This repository contains original HeavenzFire adapter code. No license or
+permission is granted to use, copy, modify, distribute, sublicense, or create
+derivative works from this code without prior written permission from the
+repository owner.
 
-This notice does not grant rights to any third-party model weights, model outputs,
-provider APIs, trademarks, datasets, tokenizers, or hosted services. Those remain
-subject to their respective owners' licenses and terms. The exact provider and
-model terms have not been reviewed or approved by this notice. Do not infer
-permission to use, redistribute, or deploy any supplied model from this file.
-
-No third-party model weights were downloaded, copied, or vendored as part of
-preparing this notice. All model-specific and provider-specific use remains
-blocked pending authoritative evidence and review.
+This notice does not grant rights to any third-party model, API, provider,
+dataset, weights, outputs, trademarks, or service. Such rights and terms must
+be reviewed and obtained separately before use. No external provider calls,
+model-weight downloads, or spending are authorized by this notice.
