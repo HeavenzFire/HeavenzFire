@@ -244,13 +244,13 @@
     },
     {
       "repository": "hf-inference-openai-compat",
-      "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
+      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-openai-compat/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "adapter-original",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
@@ -272,15 +272,18 @@
       "suppliedResultsOnly": false,
       "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
         "repository": "hf-inference-openai-compat",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
         "bytes": 616,
-        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+        "reviewedBy": "Zachary Dakota Hulse",
+        "reviewedAt": "2026-12-30T02:50:00Z",
+        "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
+      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
       "repositoryLicenseBytes": 616,
@@ -292,23 +295,26 @@
       },
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T02:50:00Z",
         "statement": "all is approved",
-        "approvedAt": "2026-12-29T20:50:00-06:00",
-        "approvedAtUtc": "2026-12-30T02:50:00Z",
         "timezone": "America/Chicago",
-        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
-        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+        "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
+      },
+      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
+      "adapterSourceUseAllowed": true,
+      "modelUseAllowed": false,
+      "providerUseAllowed": false
     },
     {
       "repository": "hf-inference-supplied-gpt",
-      "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
+      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "not-applicable",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
@@ -327,15 +333,18 @@
       "suppliedResultsOnly": true,
       "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
         "repository": "hf-inference-supplied-gpt",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
         "bytes": 616,
-        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+        "reviewedBy": "Zachary Dakota Hulse",
+        "reviewedAt": "2026-12-30T02:50:00Z",
+        "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
+      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -348,23 +357,26 @@
       },
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T02:50:00Z",
         "statement": "all is approved",
-        "approvedAt": "2026-12-29T20:50:00-06:00",
-        "approvedAtUtc": "2026-12-30T02:50:00Z",
         "timezone": "America/Chicago",
-        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
-        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+        "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
+      },
+      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
+      "adapterSourceUseAllowed": true,
+      "modelUseAllowed": false,
+      "providerUseAllowed": false
     },
     {
       "repository": "hf-inference-supplied-gemini",
-      "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
+      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "not-applicable",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
@@ -383,15 +395,18 @@
       "suppliedResultsOnly": true,
       "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
         "repository": "hf-inference-supplied-gemini",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
         "bytes": 616,
-        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+        "reviewedBy": "Zachary Dakota Hulse",
+        "reviewedAt": "2026-12-30T02:50:00Z",
+        "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
+      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -404,23 +419,26 @@
       },
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T02:50:00Z",
         "statement": "all is approved",
-        "approvedAt": "2026-12-29T20:50:00-06:00",
-        "approvedAtUtc": "2026-12-30T02:50:00Z",
         "timezone": "America/Chicago",
-        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
-        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+        "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
+      },
+      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
+      "adapterSourceUseAllowed": true,
+      "modelUseAllowed": false,
+      "providerUseAllowed": false
     },
     {
       "repository": "hf-inference-supplied-muse",
-      "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
+      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-muse/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "not-applicable",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
@@ -439,15 +457,18 @@
       "suppliedResultsOnly": true,
       "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
         "repository": "hf-inference-supplied-muse",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
         "bytes": 616,
-        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+        "reviewedBy": "Zachary Dakota Hulse",
+        "reviewedAt": "2026-12-30T02:50:00Z",
+        "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
+      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
       "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -460,13 +481,16 @@
       },
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T02:50:00Z",
         "statement": "all is approved",
-        "approvedAt": "2026-12-29T20:50:00-06:00",
-        "approvedAtUtc": "2026-12-30T02:50:00Z",
         "timezone": "America/Chicago",
-        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
-        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+        "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
+      },
+      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
+      "adapterSourceUseAllowed": true,
+      "modelUseAllowed": false,
+      "providerUseAllowed": false
     }
   ]
 }
