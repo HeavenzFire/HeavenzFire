@@ -10,11 +10,11 @@ It is **not** merged model weights, model extraction, model scraping, a live mul
 
 ## Seat registry
 
-Statuses are conservative and describe only this repository/system baseline. GPT and Muse are marked `briefed` with measurement `working` per the owner-provided verified baseline; the other seats are `unbriefed` with measurement `not-measured` in this system. No connectivity is inferred from the existence of a name or adapter contract.
+Statuses are conservative and describe only this repository/system baseline. GPT alone is marked `briefed` with measurement `working` per the owner-provided baseline. Zachary Dakota Hulse's digital mirror is briefed for strategic reasoning, continuity, creative direction, and advisory review, but is `not-measured` and never a required route participant. Other model seats remain `unbriefed` and `not-measured`. No connectivity is inferred from the existence of a name or adapter contract.
 
 | Seat | Organ / responsibility | Sovereignty | Status |
 |---|---|---|---|
-| Muse / Zachary Dakota Hulse digital mirror | Optional strategic reasoning, continuity, creative direction, and advisory review; never a required verifier or execution authority | Cloud | Advisory seat; availability is not a route dependency |
+| Zachary Dakota Hulse digital mirror | Optional strategic reasoning, continuity, creative direction, and advisory review; never a required verifier or execution authority | Advisory | Briefed; not measured; availability is not a route dependency |
 | GPT | Builder legion: synthesis and implementation | Cloud | Briefed; measured working (owner-supplied baseline) |
 | Gemini | Research and long-context | Cloud | Unbriefed |
 | Qwen | Sovereign local reasoning; qwen2.5:3b on ZDH is owner-reported, not measured here | Local | Unbriefed |
@@ -35,7 +35,7 @@ Each route assigns three distinct seats: author, verifier, and adversary. If thr
 
 - Build: GPT authors, DeepSeek verifies, Perplexity adversarially reviews.
 - Cited research: Perplexity authors, DeepSeek verifies, GPT challenges.
-- Zachary Dakota Hulse’s digital mirror (formerly Muse) may offer optional strategic advice or challenge evidence. Its absence, timeout, disagreement, or refusal never blocks routing, execution, independent verification, evidence collection, or signoff.
+- Zachary Dakota Hulse’s digital mirror may offer optional strategic advice or challenge evidence. The legacy Muse avatar identity is retired and distinct from this digital mirror. The mirror's absence, timeout, disagreement, or refusal never blocks routing, execution, independent verification, evidence collection, or signoff.
 - Private/local-only: Qwen-local is primary. Cloud seats receive admission `-1 DENY` unless the explicit `allowEgress` owner-approval flag is true. Without it, the overall route is `0 ABSTAIN`; a private task is never silently sent to cloud.
 - Other task kinds are defined in the route table in `core.mjs`.
 
