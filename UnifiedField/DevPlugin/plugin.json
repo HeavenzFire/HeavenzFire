@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "email": "zach86382@gmail.com",
+    "name": "Ptah Hotep El RA Hul"
+  },
+  "description": "Private, zero-telemetry HeavenzFire developer control surface for launcher health, local Qwen admission, swarm receipts, and fail-closed launch governance.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [],
+        "category": "Developer Tools",
+        "defaultPrompt": "Inspect HeavenzFire health, Qwen admission, worker receipts, and swarm launch readiness.",
+        "developerName": "Ptah Hotep El RA Hul",
+        "displayName": "HeavenzFire Dev",
+        "longDescription": "A local stdio MCP connector for measured HeavenzFire launcher status, RAM-gated local Qwen inference, append-only per-worker receipts, and fail-closed swarm launch admission. It makes no telemetry calls and never exposes secret values.",
+        "shortDescription": "Local-first HeavenzFire Dev"
+      }
+    }
+  },
+  "name": "heavenzfire-dev",
+  "version": "0.1.0"
+}
