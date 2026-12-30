@@ -55,3 +55,12 @@ test('local OpenAI-compatible embeddings route and remote hosts fail closed',asy
  await assert.rejects(adapter({endpoint:'https://remote.example',model:'x',payload:{input:'a'}}),/local_embeddings_endpoint_must_be_loopback/);
  assert.equal(calls,1);
 });
+
+
+test('local OpenAI-compatible adapter preserves an existing /v1 base path and accepts bracketed IPv6 loopback',async()=>{
+ let seen;
+ const adapter=createLlamaCppAdapter({fetchImpl:async(url,options)=>{seen={url:String(url),options};return response({choices:[{message:{content:'ok'}}]});}});
+ const result=await adapter({endpoint:'http://[::1]:8080/v1/',model:'local-model',payload:{input:'hello'}});
+ assert.equal(seen.url,'http://[::1]:8080/v1/chat/completions');
+ assert.equal(result.choices[0].message.content,'ok');
+});
