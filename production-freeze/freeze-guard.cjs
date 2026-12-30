@@ -31,7 +31,7 @@ function evaluateFreeze(manifest, changedPaths) {
   if (!Array.isArray(changedPaths)) throw new TypeError('changed_paths_array_required');
   verifyInventory(manifest);
   const actual = digestManifest(manifest);
-  if (actual !== manifest.manifestSha256) throw new Error('freeze_manifest_sha256_mismatch');
+  if (actual !== manifest.manifestSha256) throw new Error('freeze_manifest_sha256_mismatch:actual=' + actual + ':expected=' + manifest.manifestSha256);
   const allowed = new Set(manifest.allowedChanges || []);
   const normalized = [...new Set(changedPaths.map(p => String(p).replace(/\\/g, '/')))].sort();
   const unsafe = normalized.filter(p => !p || p.startsWith('/') || p.split('/').includes('..'));
