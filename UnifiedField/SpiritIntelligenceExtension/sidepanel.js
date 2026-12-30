@@ -59,7 +59,7 @@ $("send").addEventListener("click", async () => {
     const rawResult = r?.result || r?.secondResult || r;
     const output = rawResult?.content?.map(x => x.text || "").join("\n") || rawResult?.text || JSON.stringify(rawResult);
     if (r?.route) { addBubble("system", "ROUTER " + r.route.status + " · " + (r.route.profile || r.route.taskClass) + " · RAM required " + (r.route.requiredMemoryMb ?? "unknown") + " MiB / measured " + (r.route.availableRamMb ?? "GAP") + " MiB"); await sealReceipt("routing-decision", { route:r.route, lane:r.lane, requestedModel:r.requestedModel || null, activeModel:r.activeModel || null, modelIdentity:r.modelIdentity || "GAP", hosted:r.hosted || "GAP" }); }
-    if (r?.consensus) { addBubble("system", "CONSENSUS " + r.consensus.status + (r.consensus.reason ? " · " + r.consensus.reason : "")); await sealReceipt("consensus-decision", { consensus:r.consensus, route:r.route || null, humanHandoff:r.humanHandoff === true }); }
+    if (r?.consensus) { addBubble("system", "CONSENSUS " + r.consensus.status + (r.consensus.reason ? " · " + r.consensus.reason : "")); await sealReceipt("consensus-decision", { status:r.consensus.status, quorum:r.consensus.quorum, voteCount:r.consensus.voteCount, similarity:r.consensus.similarity ?? null, similarityThreshold:r.consensus.similarityThreshold ?? 0.85, humanHandoff:r.humanHandoff === true }); }
     if (r?.takeWheel) await sealReceipt("take-the-wheel-decision", r.takeWheel);
     if (r?.ok) {
       lastAnswer = output; addBubble("assistant", output, r.lane + " · " + (r.model || r.provider || "named brain"));
