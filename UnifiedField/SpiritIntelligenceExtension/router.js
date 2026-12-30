@@ -26,7 +26,7 @@ export function planRoute(prompt,{availableRamMb=null,processRssMb=null,installe
   if(availableRamMb<requiredMemoryMb(profile)) {
     const fallback=MODEL_PROFILES.qwenFallback;
     if(profile!==fallback && availableRamMb>=requiredMemoryMb(fallback)) return {...task,status:"ROUTED_FALLBACK",model:fallback.model,profile:fallback.id,requiredMemoryMb:requiredMemoryMb(fallback),requestedProfile:profile.id,availableRamMb,processRssMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
-    return {...task,status:"MEMORY_HOLD",model:null,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,reason:"insufficient_measured_free_memory_no_silent_model_load"};
+    return {...task,status:"MEMORY_HOLD",model:null,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,processRssMb,reason:"insufficient_measured_free_memory_no_silent_model_load"};
   }
   if(Array.isArray(installedModels)&&!installedModels.includes(profile.model)) return {...task,status:"MODEL_NOT_CONFIRMED",model:null,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,reason:"model_inventory_not_confirmed_no_download"};
   return {...task,status:"ROUTED",model:profile.model,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,processRssMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
