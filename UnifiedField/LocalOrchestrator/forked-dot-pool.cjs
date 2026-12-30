@@ -140,7 +140,6 @@ async function runForkedDotBatch(options = {}) {
     try {
       const status = fs.readFileSync('/proc/' + pid + '/smaps_rollup', 'utf8');
       return parsePssBytes(status);
-      return match ? Number(match[1]) * 1024 : 0;
     } catch { return 0; }
   }
   let rssSampleCount = 0;
