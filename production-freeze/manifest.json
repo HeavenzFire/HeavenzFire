@@ -326,9 +326,11 @@
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
     "UnifiedField/LocalOrchestrator/orchestrator.test.cjs",
+    "UnifiedField/LocalOrchestrator/quota-scheduler.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-control-api.integration.test.cjs",
@@ -336,6 +338,7 @@
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.test.cjs",
+    "UnifiedField/LocalOrchestrator/worker-lease-api.test.cjs",
     "artifacts/inference-mesh/legal-capture-index.json",
     "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
@@ -351,6 +354,14 @@
     "schemas/inference-receipt.schema.json",
     "scripts/attest-inferencemesh-licenses.cjs",
     "scripts/validate-inferencemesh-provisioning.cjs",
+    "src/core/audit-trail.js",
+    "src/core/heartbeat-monitor.js",
+    "src/core/ledger-anchor.js",
+    "src/core/parity-attestor.js",
+    "src/core/readiness-probe.js",
+    "src/core/retention-ledger.js",
+    "src/core/sweep-digest.js",
+    "src/core/tombstone.js",
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
@@ -369,7 +380,13 @@
     "tools/inference-mesh/verify-live-throughput-receipt.test.cjs",
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
-    "tools/swarm/launch-10k.cjs"
+    "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/launch-10k.cjs",
+    "tools/swarm/merge-quorum.test.cjs",
+    "tools/swarm/probe.test.cjs",
+    "tools/swarm/sentinel.test.cjs",
+    "tools/swarm/tombstone.test.cjs",
+    "tools/swarm/window-guard.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -424,5 +441,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "df8870625e9407a7eb73c4452fa432a34ab6d80471b2224b017a7453cc2b0003"
+  "manifestSha256": "49ec18ef57c886adf60c83384c319e471fb63f5863630f7fc617aa86e172b87a"
 }
