@@ -2,7 +2,7 @@ import fs from "node:fs";import os from "node:os";import path from "node:path";i
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."),testDir=path.join(root,"tests");
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()&&e.name!=="node_modules"?walk(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]);}
 const files=walk(root).sort(),fileHashes=files.map(file=>({path:path.relative(root,file).replaceAll(path.sep,"/"),sha256:crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")}));
-const js=["service-worker.js","sidepanel.js","options.js","consensus.js","receipts.js"].map(x=>path.join(root,x));
+const js=["service-worker.js","sidepanel.js","options.js","consensus.js","receipts.js","router.js"].map(x=>path.join(root,x));
 const syntax=js.map(file=>({file:path.relative(root,file),...spawnSync(process.execPath,["--check",file],{encoding:"utf8"})}));
 let manifestValid=true;try{const m=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));if(m.manifest_version!==3||m.side_panel?.default_path!=="sidepanel.html")manifestValid=false;}catch{manifestValid=false;}
 const testFiles=fs.readdirSync(testDir).filter(x=>x.endsWith(".test.js")).sort().map(x=>path.join(testDir,x));
