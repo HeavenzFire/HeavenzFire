@@ -146,6 +146,7 @@ jobs:
       - name: Generate exact-checkout signed green receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
+          HF_SWARM_LIFECYCLE_PROOF_FILE: artifacts/launch-10k-restart-proof/freeze-lifecycle-proof.json
         run: node tools/green-receipt/create-receipt.cjs
       - name: Verify signed receipt, exact checkout, and explicit inference HOLD
         shell: bash
