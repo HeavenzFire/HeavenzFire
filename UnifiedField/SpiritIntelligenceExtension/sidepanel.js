@@ -10,7 +10,7 @@ function addBubble(role, text, meta = "") {
   const body = document.createElement("div"); body.textContent = text;
   el.append(small, body); convo.append(el); convo.scrollTop = convo.scrollHeight;
 }
-async function saveMemory(role, content) {
+async function saveMemory(role, content) {\n  if (/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(String(content))) return false;
   const now = Date.now(), cutoff = now - 30 * 86400000;
   const data = await chrome.storage.local.get(["hf_memory"]);
   const memory = (Array.isArray(data.hf_memory) ? data.hf_memory : []).filter(x => Date.parse(x.createdAt) >= cutoff);
@@ -62,13 +62,13 @@ $("send").addEventListener("click", async () => {
         const consensus = decideConsensus([{ agent: "dots-router", text: output }], 2);
         addBubble("system", "Deterministic consensus: " + consensus.status + " (1 local vote; quorum 2). Single-agent output is a draft, not consensus.");
       }
-      await saveMemory("assistant", output);
+      if (memoryAllowed) await saveMemory("assistant", output);
     } else {
       addBubble("system", "INFERENCE " + (r.lane || "GAP") + ": " + (r.error || JSON.stringify(r)));
       $("hosted").textContent = "Hosted GAP";
     }
     await sealReceipt("inference", { lane: r?.lane || "GAP", hosted: r?.hosted || "GAP", tool: r?.tool || null, model: r?.model || null, provider: r?.provider || null, promptLength: prompt.length, responseLength: output.length });
-  } catch (e) { addBubble("system", "Inference GAP: " + String(e)); }
+  } catch (e) { addBubble("system", "Inference GAP: " + String(e)); await sealReceipt("routing-decision", { status:"ERROR", error:String(e), hosted:"GAP" }); }
   finally { $("send").disabled = false; $("hostedConsent").checked = false; }
 });
 $("voiceIn").addEventListener("click", () => {
