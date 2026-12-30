@@ -24,7 +24,7 @@ if (manifest.connectorRepositoryCreationSupported !== false) errors.push('reposi
 if (manifest.executionPerformed !== false) errors.push('repository_creation_execution_must_not_be_claimed');
 if (actual.length !== 8 || actual.some((name, index) => name !== expected[index])) errors.push('verified_eight_private_targets_mismatch');
 if (targets.some(item => item.visibility !== 'private' || item.visibilityVerified !== true)) errors.push('target_private_visibility_not_verified');
-if (targets.some(item => item.status !== 'existing-private-adapter-branch-committed' || item.adapterBranch !== 'hardbake/adapters-license-20261229')) errors.push('adapter_branch_not_committed');
+if (targets.some(item => item.status !== 'existing-private-adapter-merged-to-hardbake-integration' || item.adapterBranch !== 'hardbake/adapters-license-20261229' || item.mergeTargetBranch !== 'hardbake/integration-20261229')) errors.push('adapter_branch_not_committed');
 for (const item of targets) {
   const license = item.licenseRequirements;
   if (!license || license.status !== 'PENDING_EVIDENCE' ||
