@@ -67,7 +67,7 @@ const envelope=createReceiptEnvelope({
   swarmLifecycleStatus:swarmLifecycleEvidence.status,swarmLifecycleMetric:swarmLifecycleEvidence.metric,controlCharacters,
   testsPassed:totals.passed,testsFailed:totals.failed
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,testedHead,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);
