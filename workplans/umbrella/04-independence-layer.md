@@ -18,4 +18,4 @@ Protocol schema and compatibility matrix, state-transition traces, fault-injecti
 - Branch-only. Never write to main, merge, or push to main.
 - No spend, external contact, credential collection, or production deployment.
 - Record claimed and measured separately; a source file or synthetic test is not production evidence.
-- Muse independently verifies exact commit, test execution, artifacts, and limitations.
+- A named independent technical reviewer verifies exact commit, test execution, artifacts, and limitations; advisory personas are not mandatory technical signers.
