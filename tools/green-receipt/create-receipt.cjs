@@ -57,8 +57,9 @@ const bindingCommit=process.env.GITHUB_HEAD_SHA||commit;
 const zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);
 const inferenceThroughput=zdhEvidence.derivedTokensPerSecond;
 const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','launch-10k-restart-proof','restart-proof.json');
-const testedHead=zdhEvidence.sourceHead;
-const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,testedHead);
+const sourceHead=zdhEvidence.sourceHead;
+const testedHead=bindingCommit;
+const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,sourceHead,testedHead);
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
 const totals=results.reduce((a,x)=>({tests:a.tests+x.tests,passed:a.passed+x.passed,failed:a.failed+x.failed}),{tests:0,passed:0,failed:0});
@@ -70,7 +71,7 @@ const envelope=createReceiptEnvelope({
   swarmLifecycleStatus:swarmLifecycleEvidence.status,swarmLifecycleMetric:swarmLifecycleEvidence.metric,controlCharacters,
   testsPassed:totals.passed,testsFailed:totals.failed
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,testedHead,bindingCommit,hostedInferenceStatus:inferenceEvidence.status==='BLOCKED'&&inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':inferenceEvidence.status,zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,sourceHead,testedHead,bindingCommit,hostedInferenceStatus:inferenceEvidence.status==='BLOCKED'&&inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':inferenceEvidence.status,zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);

@@ -11,9 +11,9 @@ function metricFrom(proof){
  const launch=proof&&proof.evidence&&proof.evidence.launch||{},cascade=proof&&proof.evidence&&proof.evidence.cascade||{},lm=launch.metrics||{};
  return{completedAgents:cascade.agentsCompleted,uniqueAgents:cascade.uniqueAgents,waves:cascade.waves,shards:cascade.shards,launchWorkers:lm.distinctPids,launchDots:lm.completed,launchCompleted:lm.completed,launchUniqueReceipts:lm.uniqueReceipts,launchVerifiedReceipts:lm.verifiedReceipts,killCount:lm.killCount,recoveries:lm.recoveries,launchReceiptSha256:launch.receiptSha256,cascadeProofSha256:cascade.proofSha256};
 }
-function verifySwarmLifecycleEvidence(e,head){
+function verifySwarmLifecycleEvidence(e,sourceHead,testedCommit=sourceHead){
  const fail=reason=>({valid:false,reason});
- if(!e||e.schema!=='heavenzfire.swarm-lifecycle-evidence.v1'||e.sourceCommitSha!==head)return fail('swarm_lifecycle_evidence_shape_or_commit_invalid');
+ if(!e||e.schema!=='heavenzfire.swarm-lifecycle-evidence.v1'||e.sourceCommitSha!==sourceHead)return fail('swarm_lifecycle_evidence_shape_or_commit_invalid');
  if(e.status==='GAP')return e.proof===null&&e.proofSha256===null&&e.metric===null&&['SWARM_LIFECYCLE_PROOF_NOT_PROVIDED','SWARM_LIFECYCLE_PROOF_UNREADABLE'].includes(e.reason)?{valid:true,status:'GAP',reason:e.reason}:{valid:false,reason:'swarm_lifecycle_gap_shape_invalid'};
  if(e.status!=='PASS'||!e.proof)return fail('swarm_lifecycle_proof_digest_or_status_invalid');
  const p=e.proof;
@@ -28,12 +28,12 @@ function verifySwarmLifecycleEvidence(e,head){
    signatureValid=bytesBindProof&&typeof e.proofSignature==='string'&&typeof e.proofPublicKeyPem==='string'&&crypto.verify(null,bytes,crypto.createPublicKey(e.proofPublicKeyPem),Buffer.from(e.proofSignature,'base64'));
   }catch{}
   const m=metricFrom(p),once=p.exactlyOnce||{},workload=p.workload||{},interruption=p.interruption||{},restart=p.restart||{},measured=p.measured||{};
-  const valid=!!bytes&&bytesBindProof&&e.proofSha256===sha256(bytes)&&signatureValid&&e.entrypointReceiptVerified===true&&p.testedCommit===head&&p.entrypoint==='tools/swarm/launch-10k.cjs'&&workload.workers===128&&workload.dots===10000&&interruption.signal==='SIGKILL'&&interruption.firstExitSignal==='SIGKILL'&&Number.isSafeInteger(interruption.killCount)&&interruption.killCount>0&&Number.isSafeInteger(interruption.recoveryCount)&&interruption.recoveryCount>0&&restart.exitCode===0&&restart.sameStateNamespace===true&&once.completed===10000&&once.uniqueReceipts===10000&&once.verifiedReceipts===10000&&once.receiptCount===10000&&once.invariant===true&&measured.peakLiveWorkers===128&&measured.killCount===interruption.killCount&&measured.recoveryCount===interruption.recoveryCount&&/^[a-f0-9]{64}$/.test(p.entrypointReceiptSha256||'')&&canonical(e.metric)===canonical(m);
+  const valid=!!bytes&&bytesBindProof&&e.proofSha256===sha256(bytes)&&signatureValid&&e.entrypointReceiptVerified===true&&p.testedCommit===testedCommit&&p.entrypoint==='tools/swarm/launch-10k.cjs'&&workload.workers===128&&workload.dots===10000&&interruption.signal==='SIGKILL'&&interruption.firstExitSignal==='SIGKILL'&&Number.isSafeInteger(interruption.killCount)&&interruption.killCount>0&&Number.isSafeInteger(interruption.recoveryCount)&&interruption.recoveryCount>0&&restart.exitCode===0&&restart.sameStateNamespace===true&&once.completed===10000&&once.uniqueReceipts===10000&&once.verifiedReceipts===10000&&once.receiptCount===10000&&once.invariant===true&&measured.peakLiveWorkers===128&&measured.killCount===interruption.killCount&&measured.recoveryCount===interruption.recoveryCount&&/^[a-f0-9]{64}$/.test(p.entrypointReceiptSha256||'')&&canonical(e.metric)===canonical(m);
   return valid?{valid:true,status:'PASS',reason:null,metric:m}:fail('swarm_lifecycle_exact_entrypoint_kill_restart_invalid');
  }
  if(e.proofSha256!==sha256(Buffer.from(canonical(p))))return fail('swarm_lifecycle_proof_digest_or_status_invalid');
  const g=p.gates||{},l=p.evidence&&p.evidence.launch,c=p.evidence&&p.evidence.cascade,lm=l&&l.metrics||{},m=metricFrom(p);
- const valid=p.schema==='heavenzfire.head-proof-envelope.v1'&&p.commitSha===head&&p.evidence.requestedHeadSha===head&&p.signing&&p.signing.algorithm==='Ed25519'&&p.signing.verified===true&&verifySignedDocument(p)&&g.launch===true&&g.killRestart===true&&g.cascade===true&&g.commitBinding===true&&g.swarmLifecycle===true&&g.signature===true&&lm.completed===10000&&lm.uniqueReceipts===10000&&lm.verifiedReceipts===10000&&lm.exactlyOnce===true&&lm.distinctPids>=256&&lm.peakLiveWorkers>=256&&lm.killCount===128&&lm.recoveries===128&&lm.errors===0&&lm.staleResultMessages===0&&c.agentsCompleted===10000&&c.uniqueAgents===10000&&c.waves===6&&c.shards===120&&/^[a-f0-9]{64}$/.test(m.launchReceiptSha256||'')&&/^[a-f0-9]{64}$/.test(m.cascadeProofSha256||'')&&canonical(e.metric)===canonical(m);
+ const valid=p.schema==='heavenzfire.head-proof-envelope.v1'&&p.commitSha===sourceHead&&p.evidence.requestedHeadSha===sourceHead&&p.signing&&p.signing.algorithm==='Ed25519'&&p.signing.verified===true&&verifySignedDocument(p)&&g.launch===true&&g.killRestart===true&&g.cascade===true&&g.commitBinding===true&&g.swarmLifecycle===true&&g.signature===true&&lm.completed===10000&&lm.uniqueReceipts===10000&&lm.verifiedReceipts===10000&&lm.exactlyOnce===true&&lm.distinctPids>=256&&lm.peakLiveWorkers>=256&&lm.killCount===128&&lm.recoveries===128&&lm.errors===0&&lm.staleResultMessages===0&&c.agentsCompleted===10000&&c.uniqueAgents===10000&&c.waves===6&&c.shards===120&&/^[a-f0-9]{64}$/.test(m.launchReceiptSha256||'')&&/^[a-f0-9]{64}$/.test(m.cascadeProofSha256||'')&&canonical(e.metric)===canonical(m);
  return valid?{valid:true,status:'PASS',reason:null,metric:m}:fail('swarm_lifecycle_forked_or_cascade_receipt_invalid');
 }
 function verifyEntrypointReceipt(file,proof){
@@ -57,8 +57,8 @@ function verifyEntrypointReceipt(file,proof){
  }
  return ids.size===10000;
 }
-function inspectSwarmLifecycleReceipt(file,head){
- if(!file||!fs.existsSync(file))return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'GAP',reason:'SWARM_LIFECYCLE_PROOF_NOT_PROVIDED',metric:null,sourceCommitSha:head,proof:null,proofSha256:null};
+function inspectSwarmLifecycleReceipt(file,sourceHead,testedCommit=sourceHead){
+ if(!file||!fs.existsSync(file))return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'GAP',reason:'SWARM_LIFECYCLE_PROOF_NOT_PROVIDED',metric:null,sourceCommitSha:sourceHead,proof:null,proofSha256:null};
  let proof,raw;try{raw=fs.readFileSync(file);proof=JSON.parse(raw.toString('utf8'));}catch{return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'GAP',reason:'SWARM_LIFECYCLE_PROOF_UNREADABLE',metric:null,sourceCommitSha:head,proof:null,proofSha256:null};}
  if(proof&&proof.schema==='heavenzfire.exact-entrypoint-kill-restart-proof.v1'){
   let proofSignature='',proofPublicKeyPem='',entrypointReceiptVerified=false;
@@ -68,11 +68,11 @@ function inspectSwarmLifecycleReceipt(file,head){
    const key=crypto.createPublicKey(proofPublicKeyPem);
    entrypointReceiptVerified=crypto.verify(null,raw,key,Buffer.from(proofSignature,'base64'))&&verifyEntrypointReceipt(file,proof);
   }catch{}
-  const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:head,proof,proofSha256:sha256(raw),proofBytesBase64:raw.toString('base64'),proofSignature,proofPublicKeyPem,entrypointReceiptVerified};
-  const checked=verifySwarmLifecycleEvidence(evidence,head);
+  const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:sourceHead,proof,proofSha256:sha256(raw),proofBytesBase64:raw.toString('base64'),proofSignature,proofPublicKeyPem,entrypointReceiptVerified};
+  const checked=verifySwarmLifecycleEvidence(evidence,sourceHead,testedCommit);
   return checked.valid?evidence:{...evidence,status:'FAIL',reason:checked.reason,metric:null};
  }
- const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:head,proof,proofSha256:sha256(Buffer.from(canonical(proof)))};
+ const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:sourceHead,proof,proofSha256:sha256(Buffer.from(canonical(proof)))};
  const checked=verifySwarmLifecycleEvidence(evidence,head);
  return checked.valid?evidence:{...evidence,status:'FAIL',reason:checked.reason,metric:null};
 }

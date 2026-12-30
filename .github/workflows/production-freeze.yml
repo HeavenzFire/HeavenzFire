@@ -145,6 +145,13 @@ jobs:
           HF_INFER_ENGINE: ollama
           HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/live-inference-receipt.json
         run: node tools/inference-mesh/live-throughput-probe.cjs
+      - name: Require ZDH source ancestor of the exact tested PR head
+        shell: bash
+        run: |
+          SOURCE_HEAD=$(node -e "const m=require('./production-freeze/manifest.json'); process.stdout.write(m.evidence.zdhLiveInferenceReceipt.sourceHead)")
+          TESTED_HEAD="${{ github.event.pull_request.head.sha || github.sha }}"
+          git merge-base --is-ancestor "$SOURCE_HEAD" "$TESTED_HEAD" || { echo 'zdh_source_head_not_ancestor_of_tested_head' >&2; exit 1; }
+          echo "ZDH source ancestor verified: $SOURCE_HEAD -> $TESTED_HEAD"
       - name: Generate exact-checkout signed green receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
