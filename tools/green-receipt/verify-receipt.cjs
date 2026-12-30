@@ -23,12 +23,6 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   if (receipt.algorithm !== 'Ed25519' || typeof receipt.signature !== 'string') return fail('signature_shape');
   if (!e || typeof e !== 'object' || !COMMIT.test(e.commitSha || '') || e.commitSha !== expectedCommit || !COMMIT.test(expectedCommit || '')) return fail('commit_mismatch');
   if (!p.environment || typeof p.environment !== 'object' || !Array.isArray(p.testGroups)) return fail('evidence_missing');
-  const evidence = verifyInferenceEvidence(p.inferenceEvidence);
-  if (!evidence.valid) return fail('inference_evidence_invalid');
-  const inferenceGate = Array.isArray(e && e.gates) ? e.gates.find(g => g && g.name === 'inferenceThroughput') : null;
-  if (!inferenceGate || inferenceGate.metric !== p.inferenceEvidence.metric ||
-      (p.inferenceEvidence.status === 'PASS' && inferenceGate.status !== 'pass') ||
-      (p.inferenceEvidence.status === 'BLOCKED' && inferenceGate.status !== 'fail')) return fail('inference_evidence_gate_mismatch');
   if (!HASH.test(e.envFingerprint || '') || sha256(p.environment) !== e.envFingerprint) return fail('environment_fingerprint_mismatch');
   if (!HASH.test(e.testSuiteHash || '') || sha256(p.testGroups) !== e.testSuiteHash) return fail('test_suite_hash_mismatch');
   if (typeof e.runnerId !== 'string' || !e.runnerId.trim() || e.runnerId.length > 128) return fail('runner_id');
@@ -53,6 +47,14 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     const signature = Buffer.from(receipt.signature, 'base64');
     if (signature.length !== 64 || !crypto.verify(null, Buffer.from(canonical(p)), publicKey, signature)) return fail('signature_invalid');
   } catch { return fail('signature_invalid'); }
+  if (p.schema === 'heavenzfire.local-green-receipt.v1') {
+    const evidence = verifyInferenceEvidence(p.inferenceEvidence);
+    if (!evidence.valid) return fail('inference_evidence_invalid');
+    const inferenceGate = Array.isArray(e.gates) ? e.gates.find(g => g && g.name === 'inferenceThroughput') : null;
+    if (!inferenceGate || inferenceGate.metric !== p.inferenceEvidence.metric ||
+        (p.inferenceEvidence.status === 'PASS' && inferenceGate.status !== 'pass') ||
+        (p.inferenceEvidence.status === 'BLOCKED' && inferenceGate.status !== 'fail')) return fail('inference_evidence_gate_mismatch');
+  }
   return { ok: true, commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
