@@ -55,7 +55,11 @@ test('zero live throughput is an explicit GAP, never a numeric PASS', () => {
   gapGates[1] = { name: 'inferenceThroughput', status: 'gap', metric: null };
   const blockedEvidence = evaluateLiveInferenceReceipt(makeGapReceipt(), commit, tree);
   assert.equal(blockedEvidence.status, 'BLOCKED');
-  assert.equal(check(signed({ gates: gapGates, inferenceEvidence: blockedEvidence })).reason, 'gate_gap:inferenceThroughput');
+  const verified = check(signed({ gates: gapGates, inferenceEvidence: blockedEvidence }));
+  assert.equal(verified.ok, true);
+  assert.equal(verified.readiness, 'HOLD');
+  assert.equal(verified.offlineEligible, false);
+  assert.equal(verified.reason, 'gate_gap:inferenceThroughput');
 });
 test('evidence tampering fails its canonical SHA-256 fingerprint', () => {
   assert.equal(check(signed({ environment: { node: 'tampered' } })).reason, 'environment_fingerprint_mismatch');
