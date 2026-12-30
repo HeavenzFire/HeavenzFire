@@ -52,4 +52,4 @@ jobs:
         run: |
           node --check tools/inference-mesh/consume-supplied-results.cjs
           node --check tools/inference-mesh/validate-private-repo-provisioning.cjs
-          node --test tools/inference-mesh/validate-private-repo-provisioning.test.cjs tests/supplied-inference.test.cjs tests/head-proof.test.cjs
+          node --test tools/inference-mesh/validate-private-repo-provisioning.test.cjs tools/inference-mesh/live-throughput.test.cjs tests/supplied-inference.test.cjs tests/head-proof.test.cjs
