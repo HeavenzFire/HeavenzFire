@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{fork}=require('node:child_process'),{performance}=require('node:perf_hooks');
 const {canonicalJson,sha256}=require('../NativeCore/canonical.cjs');
 const {TransactionalStore}=require('./transactional-store.cjs');
-const keyId=p=>sha256(crypto.createPublicKey(p).export({type:'spki',format:'der'}));
+const keyId=p=>crypto.createHash('sha256').update(crypto.createPublicKey(p).export({type:'spki',format:'der'})).digest('hex');
 class PrincipalRegistry{
  constructor({store,storePath}={}){this.store=store||new TransactionalStore(storePath||path.join(process.cwd(),'.heavenzfire','principal-wal'));this.principals=new Map();this.events=this.store.entries('principal-event:').map(x=>x[1]).sort((a,b)=>a.sequence-b.sequence);for(const e of this.events)this._apply(e);}
  _apply(e){const old=this.principals.get(e.principalId)||{principalId:e.principalId,revoked:false};if(e.type==='PRINCIPAL_ENROLLED'||e.type==='PRINCIPAL_ROTATED')this.principals.set(e.principalId,{principalId:e.principalId,keyId:e.keyId,publicKey:e.publicKey,revoked:false,ts:e.ts});else this.principals.set(e.principalId,{...old,revoked:true,ts:e.ts});}
