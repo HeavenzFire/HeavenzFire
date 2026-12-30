@@ -30,8 +30,9 @@ function verifyExactKillRestartProof(p,head){
  const once=p.exactlyOnce||{},w=p.workload||{},i=p.interruption||{},r=p.restart||{},m=metricFrom(p);
  const valid=p.schema==='heavenzfire.exact-entrypoint-kill-restart-proof.v1'&&p.entrypoint==='tools/swarm/launch-10k.cjs'&&
   p.testedCommit===head&&/^[a-f0-9]{40}$/.test(p.testedCommit||'')&&w.workers===128&&w.dots===10000&&
-  i.signal==='SIGKILL'&&i.firstExitSignal==='SIGKILL'&&i.killCount>0&&p.killCount===i.killCount&&
-  p.recoveries>0&&p.measured&&p.measured.recoveryCount===p.recoveries&&r.exitCode===0&&r.sameStateNamespace===true&&
+  i.signal==='SIGKILL'&&i.firstExitSignal==='SIGKILL'&&i.workerKillCount>0&&i.orchestratorKillCount===1&&i.restartRecoveredPending>0&&
+  i.killCount===i.workerKillCount+i.orchestratorKillCount&&p.killCount===i.killCount&&p.recoveries===i.workerKillCount+i.restartRecoveredPending&&
+  p.measured&&p.measured.recoveryCount===p.recoveries&&r.exitCode===0&&r.sameStateNamespace===true&&
   once.completed===10000&&once.uniqueReceipts===10000&&once.verifiedReceipts===10000&&once.receiptCount===10000&&once.invariant===true&&
   /^[a-f0-9]{64}$/.test(p.entrypointReceiptSha256||'')&&verifySignedDocument(p);
  return valid?{valid:true,status:'PASS',reason:null,metric:m}:{valid:false,reason:'exact_entrypoint_kill_restart_proof_invalid'};
