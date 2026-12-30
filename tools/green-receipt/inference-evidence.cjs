@@ -4,7 +4,7 @@ const {URL}=require('node:url');
 function canonical(v){if(Array.isArray(v))return'['+v.map(canonical).join(',')+']';if(v&&typeof v==='object')return'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';return JSON.stringify(v);}
 function sha256(v){return crypto.createHash('sha256').update(v).digest('hex');}
 function isLoopback(v){try{const u=new URL(v),h=u.hostname.toLowerCase().replace(/^\[|\]$/g,'');return['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash&&(h==='localhost'||h==='::1'||/^127(?:\.\d{1,3}){3}$/.test(h));}catch{return false;}}
-function runtimeAllowed(r){return r.engine==='ollama'?isLoopback(r.runtimeEndpoint):r.engine==='llama.cpp'&&r.runtimeEndpoint==='local-process://llama-cli';}
+function runtimeAllowed(r){if(r.engine==='ollama')return isLoopback(r.runtimeEndpoint);if(r.engine==='llama.cpp')return r.runtimeEndpoint==='local-process://llama-cli';if(r.engine==='llama-server'){try{const u=new URL(r.runtimeEndpoint);return u.protocol==='http:'&&u.hostname==='127.0.0.1'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/completion';}catch{return false;}}return false;}
 function blocked(reason,commit,tree,receipt=null,errors=[]){return{schema:'heavenzfire.inference-throughput-evidence.v1',status:'BLOCKED',reason,errors,metric:0,sourceCommitSha:commit,sourceTreeSha:tree,liveReceipt:receipt,liveReceiptSha256:receipt?sha256(Buffer.from(canonical(receipt))):null,modelPulls:0,externalNetworkCalls:0,spendUsd:0};}
 function verifyLiveInferenceReceipt(r,commit,tree){
  const fail=reason=>({valid:false,reason});
