@@ -57,6 +57,15 @@ jobs:
       - run: node --test UnifiedField/LocalOrchestrator/swarm-control-api.integration.test.cjs
       - run: node --test UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
       - run: node --test UnifiedField/LocalOrchestrator/worker-lease-api.test.cjs
+      - name: Run cross-slice parity and compactor regression gates
+        run: |
+          node --test UnifiedField/LocalOrchestrator/wal-compaction.test.cjs
+          node --test UnifiedField/LocalOrchestrator/cross-slice-parity.test.cjs
+      - name: Run production freeze manifest regression gates
+        run: |
+          node --check production-freeze/freeze-guard.cjs
+          node --test production-freeze/freeze-guard.test.cjs
+          node --test production-freeze/signoff.test.cjs
       - run: node --test UnifiedField/LocalOrchestrator/worker-agent.test.cjs
       - run: node --test UnifiedField/LocalOrchestrator/dpapi-approval-verifier.test.cjs
       - run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
