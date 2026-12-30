@@ -192,11 +192,13 @@ jobs:
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/amendments/cutover-burnin.v1.json
+          predicate-type: https://slsa.dev/provenance/v1
       - name: Sign cutover signoff pack with GitHub artifact attestation
         if: env.INFERENCE_GATE_STATUS == 'PASS'
         uses: actions/attest@v2
         with:
           subject-path: production-freeze/signoff/cutover-signoff.v1.json
+          predicate-type: https://slsa.dev/provenance/v1
 
 # hardbake exact-head proof dispatch marker
 # Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
