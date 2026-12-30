@@ -241,14 +241,14 @@
       "productionCutover": false
     },
     "zdhLiveInferenceReceipt": {
-      "status": "CRYPTOGRAPHICALLY_VERIFIED_EXACT_CODE_HEAD_EVIDENCE_ONLY_BOUND",
-      "sourceHead": "b5815ed09a9a9844cf70f0fe100046da0fbcc22a",
-      "canonicalSha256": "8d11cb62703bcb46559fb3b6362016dc455f99c96909e9f2693b4842b009e2d9",
-      "canonicalSha256IndependentlyRecomputed": true,
-      "signatureIndependentlyVerified": true,
+      "status": "PENDING_WORKFLOW_VERIFICATION",
+      "sourceHead": "20f28cae0cd36ddc7c6258eabe44709587c4f174",
+      "canonicalSha256": "3bd246ffa3098b5523e924843acbf81b55fd4b1c7b6ef4772ea5d5684ec953b9",
+      "canonicalSha256IndependentlyRecomputed": false,
+      "signatureIndependentlyVerified": false,
       "signer": "ZDH evidence key",
-      "receiptFileSha256": "72ace744c93871856c919e81949554b40bc372e7994e1ffd314ee2db6affebf1",
-      "receiptFileSha256Claimed": "1ced096699c3253ed52d1fa62d2f10fc344503cc7b8c2ad33e5e22925ce1bb61",
+      "receiptFileSha256": "bc1daddd81d47b9195db0311fca5b98478c23b1f00f477ff5b0bf30667dc80fb",
+      "receiptFileSha256Claimed": "5eb7c9f39771c5a5bb8f39b25f74f29b27274bb7b5316b4bf6f173e088566d32",
       "receiptFileSha256ClaimIndependentlyVerified": false,
       "receiptFileSha256ClaimDiscrepancy": "MISMATCH_RETAINED",
       "model": "qwen2.5:0.5b",
@@ -257,12 +257,12 @@
       "endpoint": "127.0.0.1:18080/completion",
       "tokensPredicted": 100,
       "tokensEvaluated": 16,
-      "predictedPerSecond": 20.655208242054005,
-      "predictedMs": 4792.98,
-      "wallMs": 5670,
+      "predictedPerSecond": 26.624504925398945,
+      "predictedMs": 3718.379,
+      "wallMs": 4509,
       "network": "loopback-only",
       "spendUsd": 0,
-      "boundAt": "2026-12-30T16:47:28.628Z",
+      "boundAt": "2026-12-30T17:04:45.535Z",
       "bindingPolicy": "source_head is the immediate code ancestor; independently derived Git diff from source_head through binding commit must contain exactly the receipt and manifest paths; manifest.receiptFileSha256 is authoritative for exact raw bytes; receiptFileSha256Claimed is informational and mismatches remain visible",
       "evidenceOnlyBinding": true,
       "freshReceiptRequired": false
@@ -477,5 +477,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "1b17c0643a848646b56c2a81f358540be5289c0e8ccb1bd53bd33e8306fa6ace"
+  "manifestSha256": "545f1df42aa8144b93ede85665ae9305d31908710c3535da9c4ee90bccc3318f"
 }
