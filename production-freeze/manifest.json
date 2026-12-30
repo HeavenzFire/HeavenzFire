@@ -242,28 +242,28 @@
     },
     "zdhLiveInferenceReceipt": {
       "status": "PENDING_WORKFLOW_VERIFICATION",
-      "sourceHead": "20f28cae0cd36ddc7c6258eabe44709587c4f174",
-      "canonicalSha256": "3bd246ffa3098b5523e924843acbf81b55fd4b1c7b6ef4772ea5d5684ec953b9",
-      "canonicalSha256IndependentlyRecomputed": false,
-      "signatureIndependentlyVerified": false,
+      "sourceHead": "b629e3d5ee8f35654032aeb613d1e2c61a286ab1",
+      "canonicalSha256": "a9facf82823471e07bdacdc3c42038b75fa871fdf54c2ae7e68ca2193732d1cb",
+      "canonicalSha256IndependentlyRecomputed": true,
+      "signatureIndependentlyVerified": true,
       "signer": "ZDH evidence key",
-      "receiptFileSha256": "bc1daddd81d47b9195db0311fca5b98478c23b1f00f477ff5b0bf30667dc80fb",
-      "receiptFileSha256Claimed": "5eb7c9f39771c5a5bb8f39b25f74f29b27274bb7b5316b4bf6f173e088566d32",
-      "receiptFileSha256ClaimIndependentlyVerified": false,
-      "receiptFileSha256ClaimDiscrepancy": "MISMATCH_RETAINED",
+      "receiptFileSha256": "5495b0ccb93bbf53ff06c06ee37343cc89d2bfae0e84ebcde1eada551ebebae8",
+      "receiptFileSha256Claimed": "5495b0ccb93bbf53ff06c06ee37343cc89d2bfae0e84ebcde1eada551ebebae8",
+      "receiptFileSha256ClaimIndependentlyVerified": true,
+      "receiptFileSha256ClaimDiscrepancy": null,
       "model": "qwen2.5:0.5b",
       "modelBlobSha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
       "engine": "llama-server (Ollama-bundled llama.cpp)",
       "endpoint": "127.0.0.1:18080/completion",
       "tokensPredicted": 100,
       "tokensEvaluated": 16,
-      "predictedPerSecond": 26.624504925398945,
-      "predictedMs": 3718.379,
-      "wallMs": 4509,
+      "predictedPerSecond": 29.86788439137548,
+      "predictedMs": 3314.597,
+      "wallMs": 4118,
       "network": "loopback-only",
       "spendUsd": 0,
-      "boundAt": "2026-12-30T17:04:45.535Z",
-      "bindingPolicy": "source_head is the immediate code ancestor; independently derived Git diff from source_head through binding commit must contain exactly the receipt and manifest paths; manifest.receiptFileSha256 is authoritative for exact raw bytes; receiptFileSha256Claimed is informational and mismatches remain visible",
+      "boundAt": "2026-12-30T17:26:51.456Z",
+      "bindingPolicy": "source_head is the immediate code ancestor; independently derived Git diff from source_head through binding commit must contain exactly the receipt and manifest paths; manifest.receiptFileSha256 is the SHA-256 of the exact written receipt bytes and receiptFileSha256Claimed is set to that same independently computed digest",
       "evidenceOnlyBinding": true,
       "freshReceiptRequired": false
     }
@@ -477,5 +477,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "545f1df42aa8144b93ede85665ae9305d31908710c3535da9c4ee90bccc3318f"
+  "manifestSha256": "2f805d0d621f841f40dc9702f0aec75e34d4b399e7e12ced4d8e8b336d1dd899"
 }
