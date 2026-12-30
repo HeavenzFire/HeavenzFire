@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
+// Read-only audit: workflow-file writeback requires a separately authorized workflow-capable credential.
+
 const fs = require('node:fs');
 const path = require('node:path');
 
