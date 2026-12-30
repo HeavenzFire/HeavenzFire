@@ -1,9 +1,9 @@
 # GitHub Actions runner debug and release-gate runbook
 
-**Status:** PRE-PRODUCTION / OPERATIONAL DRAFT  
-**Repository:** `HeavenzFire/HeavenzFire`  
-**Target branch:** `hardbake/local-orchestrator-dots`  
-**Evidence SHA:** `d7b32722821d7b66be6d79c7ab44cfe6e7897c75`  
+**Status:** PRE-PRODUCTION / OPERATIONAL DRAFT
+**Repository:** `HeavenzFire/HeavenzFire`
+**Target branch:** `hardbake/local-orchestrator-dots`
+**Evidence SHA:** `d7b32722821d7b66be6d79c7ab44cfe6e7897c75`
 **Historical PR:** #792 (merged; this does not imply release approval)
 
 ## 1. Scope and safety
