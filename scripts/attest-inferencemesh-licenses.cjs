@@ -71,7 +71,19 @@ for (const entry of attestations) {
   if (entry.modelLicenseClass === 'per-model' && entry.suppliedResultsOnly !== false) {
     errors.push(entry.repository + ': runtime target must require per-model license evidence');
   }
-  if (entry.useAllowed !== true) errors.push(entry.repository + ': useAllowed must be explicitly true');
+  if (entry.useAllowed !== true) errors.push(entry.repository + ': scoped source-code use must be explicitly approved');
+  if (typeof entry.scope !== 'string' || !/only/i.test(entry.scope)) {
+    errors.push(entry.repository + ': useAllowed requires an explicit narrow source-only scope');
+  }
+  if (entry.adapterSourceUseAllowed !== true) {
+    errors.push(entry.repository + ': adapterSourceUseAllowed must be explicitly true');
+  }
+  if (entry.modelUseAllowed !== false) {
+    errors.push(entry.repository + ': modelUseAllowed must remain false until exact model rights are evidenced');
+  }
+  if (entry.providerUseAllowed !== false) {
+    errors.push(entry.repository + ': providerUseAllowed must remain false until provider terms are captured and reviewed');
+  }
 }
 const result = {
   schema: 'heavenzfire.inferencemesh.license-validation.v2',
@@ -81,9 +93,14 @@ const result = {
   networkCalls: 0,
   modelPulls: 0,
   spendUsd: 0,
+  scopedSourceApprovals: attestations.filter(entry => entry.useAllowed === true && entry.adapterSourceUseAllowed === true).length,
+  modelUseAllowed: attestations.filter(entry => entry.modelUseAllowed === true).length,
+  providerUseAllowed: attestations.filter(entry => entry.providerUseAllowed === true).length,
+  thirdPartyRightsPending: attestations.filter(entry => typeof entry.modelLicenseEvidenceStatus === 'string' && entry.modelLicenseEvidenceStatus.startsWith('PENDING_')).length,
   sourceAndModelLicenseSeparationVerified: attestations.length === 8 && attestations.every(entry =>
     typeof entry.catalogSourceLicenseClaim === 'string' && typeof entry.modelLicenseClass === 'string' &&
-    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false)
+    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false &&
+    entry.modelUseAllowed === false && entry.providerUseAllowed === false)
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
