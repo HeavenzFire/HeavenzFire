@@ -3,11 +3,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { canonical, sha256, verifyReceipt } = require('./verify-receipt.cjs');
+const { evaluateBenchmark } = require('./inference-evidence.cjs');
 const pair = crypto.generateKeyPairSync('ed25519');
 const commit = 'a'.repeat(40);
 const now = Date.parse('2026-12-29T04:00:00.000Z');
 const environment = { node: 'v22', platform: 'linux' };
 const testGroups = [{ name: 'unit', tests: 12, passed: 12, failed: 0 }];
+const inferenceEvidence = evaluateBenchmark({benchmark:'ollama-local-inference',endpoint:'http://127.0.0.1:11434',requestedModel:'qwen2.5:0.5b',reportedModel:'qwen2.5:0.5b',workers:1,tasks:1,successes:1,failures:[],durationMs:10000,generatedTokens:24,generatedTokensPerSecond:2.4,modelPullPerformed:false});
 const gates = [
   { name: 'consensus', status: 'pass', metric: 0.67 },
   { name: 'inferenceThroughput', status: 'pass', metric: 2.4 },
@@ -17,7 +19,7 @@ const gates = [
 function signed(overrides = {}) {
   const envelope = { commitSha: commit, envFingerprint: sha256(environment), testSuiteHash: sha256(testGroups),
     gates: gates.map(g => ({ ...g })), timestamp: new Date(now).toISOString(), runnerId: 'local-test', ...(overrides.envelope || {}) };
-  const payload = { environment, testGroups, envelope };
+  const payload = { environment, testGroups, inferenceEvidence, envelope };
   if (overrides.environment) payload.environment = overrides.environment;
   if (overrides.testGroups) payload.testGroups = overrides.testGroups;
   if (overrides.gates) payload.envelope.gates = overrides.gates;
@@ -47,3 +49,5 @@ test('missing required gate is rejected', () =>
 test('evidence tampering fails its canonical SHA-256 fingerprint', () => {
   assert.equal(check(signed({ environment: { node: 'tampered' } })).reason, 'environment_fingerprint_mismatch');
 });
+
+test('signed receipt rejects a tampered inference benchmark evidence digest', () => { const receipt=signed(); receipt.payload.inferenceEvidence.benchmarkSha256='0'.repeat(64); receipt.signature=crypto.sign(null,Buffer.from(canonical(receipt.payload)),pair.privateKey).toString('base64'); assert.equal(check(receipt).reason,'inference_evidence_invalid'); });
