@@ -8,6 +8,11 @@ on:
       - 'scripts/validate-inferencemesh-provisioning.cjs'
       - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
       - 'artifacts/inference-mesh/license-attestations.json'
+      - 'artifacts/inference-mesh/legal-capture-index.json'
+      - 'artifacts/inference-mesh/legal-captures/**'
+      - 'artifacts/inference-mesh/project-authorization-2026-12-29.json'
+      - 'scripts/attest-inferencemesh-licenses.test.cjs'
+      - 'docs/inference-mesh-legal-scope-2026-12-29.md'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
       - '.github/workflows/dots-500-cloud.yml'
       - '.github/workflows/live-inference-benchmark.yml'
@@ -20,6 +25,11 @@ on:
       - 'scripts/validate-inferencemesh-provisioning.cjs'
       - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
       - 'artifacts/inference-mesh/license-attestations.json'
+      - 'artifacts/inference-mesh/legal-capture-index.json'
+      - 'artifacts/inference-mesh/legal-captures/**'
+      - 'artifacts/inference-mesh/project-authorization-2026-12-29.json'
+      - 'scripts/attest-inferencemesh-licenses.test.cjs'
+      - 'docs/inference-mesh-legal-scope-2026-12-29.md'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
       - '.github/workflows/dots-500-cloud.yml'
       - '.github/workflows/live-inference-benchmark.yml'
@@ -45,15 +55,16 @@ jobs:
           node --check scripts/provision-inferencemesh-repos.cjs
           node --check scripts/attest-inferencemesh-licenses.cjs
           node --check scripts/validate-inferencemesh-provisioning.cjs
+          node --test scripts/attest-inferencemesh-licenses.test.cjs
           node -e "const m=require('./artifacts/inference-mesh/license-attestations.json'); if(m.attestations.length!==8) process.exit(1)"
       - name: Report private repository provisioning status (GAP is explicit)
         run: |
           node scripts/validate-inferencemesh-provisioning.cjs > provisioning-validation.json
           node -e "const r=require('./provisioning-validation.json'); if(r.status!=='GAP'||r.targetCount!==8||r.creationAvailable!==false) process.exit(1); console.log(JSON.stringify({provisioning:'GAP',targets:r.targetCount,privateVerified:r.repositoriesAlreadyExist,adapterPullRequestsOpen:r.adapterPullRequestsOpen,licensesPending:r.licenseAttestationsPending,created:0,repositoryPulls:0,modelPulls:0,spendUsd:0}));"
-      - name: Verify eight scoped source approvals while third-party model/provider rights remain blocked
+      - name: Verify root source licenses separately from unlicensed adapters, models, and providers
         run: |
           node scripts/attest-inferencemesh-licenses.cjs --report-only > license-validation.json
-          node -e "const r=require('./license-validation.json'); if(r.status!=='PASS' || r.checked!==8 || r.scopedSourceApprovals!==8 || r.modelUseAllowed!==0 || r.providerUseAllowed!==0 || r.thirdPartyRightsPending!==8 || !r.sourceAndModelLicenseSeparationVerified) process.exit(1); console.log(JSON.stringify({licenseGate:'PASS_SCOPED_SOURCE_ONLY',checked:r.checked,scopedSourceApprovals:r.scopedSourceApprovals,modelUseAllowed:r.modelUseAllowed,providerUseAllowed:r.providerUseAllowed,thirdPartyRightsPending:r.thirdPartyRightsPending,modelPulls:0,networkCalls:0,spendUsd:0}));"
+          node -e "const r=require('./license-validation.json'); if(r.status!=='PASS' || r.checked!==8 || r.repositoryLicenseUseAllowed!==4 || r.adapterSourceUseAllowed!==0 || r.modelUseAllowed!==0 || r.providerUseAllowed!==0 || r.adapterRightsPending!==8 || r.modelRightsPending!==8 || r.providerRightsPending!==4 || r.thirdPartyRightsPending!==8 || !r.sourceAndModelLicenseSeparationVerified || !r.adapterNoticeSeparationVerified || !r.approvalScopeVerified) process.exit(1); console.log(JSON.stringify({licenseGate:'PASS_SCOPE_CLASSIFICATION_ONLY',checked:r.checked,repositoryLicenseUseAllowed:r.repositoryLicenseUseAllowed,adapterSourceUseAllowed:r.adapterSourceUseAllowed,modelUseAllowed:r.modelUseAllowed,providerUseAllowed:r.providerUseAllowed,adapterRightsPending:r.adapterRightsPending,modelRightsPending:r.modelRightsPending,providerRightsPending:r.providerRightsPending,thirdPartyRightsPending:r.thirdPartyRightsPending,modelPulls:0,networkCalls:0,spendUsd:0}));"
       - name: Upload provisioning and license evidence reports
         if: always()
         uses: actions/upload-artifact@v4
