@@ -1,6 +1,6 @@
 {
   "schema": "heavenzfire.inferencemesh.license-attestations.v1",
-  "policy": "No license is inferred from repository or engine names. Supply reviewed SPDX expression, authoritative evidence URL, SHA-256 of captured evidence, reviewer, ISO-8601 review time, scope, and explicit useAllowed=true. Runtime model licenses are separate from adapter source licenses.",
+  "policy": "Zach's project authorization is recorded separately for all eight targets. For the four captured upstream runtime source licenses, Zach's approval is limited to source-code use under the cited MIT/Apache-2.0 license only. Exact runtime model, revision, dataset, tokenizer and redistribution rights remain pending. Provider terms and proprietary adapter rights remain fail-closed until exact terms/evidence are captured and reviewed. No license is inferred from repository or engine names.",
   "attestations": [
     {
       "repository": "hf-inference-whisper",
@@ -8,12 +8,12 @@
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
       "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ggml-org/whisper.cpp",
-      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -40,10 +40,18 @@
         "bytes": 1078,
         "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
       "repositoryLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "repositoryLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
-      "repositoryLicenseBytes": 1078
+      "repositoryLicenseBytes": 1078,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
     },
     {
       "repository": "hf-inference-embeddings",
@@ -51,12 +59,12 @@
       "licenseExpression": "Apache-2.0",
       "evidenceUrl": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
       "evidenceSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "Apache-2.0",
       "sourceUpstream": "https://github.com/UKPLab/sentence-transformers",
-      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -83,10 +91,18 @@
         "bytes": 11338,
         "sha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
       "repositoryLicenseSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
       "repositoryLicenseBlobSha": "8e5d3560eeeb3e6bb8f233d0ff7cee7372cca397",
-      "repositoryLicenseBytes": 11338
+      "repositoryLicenseBytes": 11338,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
     },
     {
       "repository": "hf-inference-ollama",
@@ -94,12 +110,12 @@
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
       "evidenceSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ollama/ollama",
-      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -126,10 +142,18 @@
         "bytes": 1058,
         "sha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
       "repositoryLicenseSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
       "repositoryLicenseBlobSha": "8e3dc978a7ca8c53f56bbedc5b558116140fc02e",
-      "repositoryLicenseBytes": 1058
+      "repositoryLicenseBytes": 1058,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
     },
     {
       "repository": "hf-inference-llama-cpp",
@@ -137,12 +161,12 @@
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
       "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
-      "reviewedBy": "PENDING_HUMAN_REVIEW",
-      "reviewedAt": "PENDING_HUMAN_REVIEW",
-      "useAllowed": false,
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "useAllowed": true,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ggml-org/llama.cpp",
-      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -169,10 +193,18 @@
         "bytes": 1078,
         "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
       "repositoryLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "repositoryLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
-      "repositoryLicenseBytes": 1078
+      "repositoryLicenseBytes": 1078,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
     },
     {
       "repository": "hf-inference-openai-compat",
@@ -212,10 +244,16 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
-      "repositoryLicenseBytes": 616
+      "repositoryLicenseBytes": 616,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      }
     },
     {
       "repository": "hf-inference-supplied-gpt",
@@ -252,11 +290,17 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
-      "repositoryLicenseBytes": 616
+      "repositoryLicenseBytes": 616,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      }
     },
     {
       "repository": "hf-inference-supplied-gemini",
@@ -293,11 +337,17 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
-      "repositoryLicenseBytes": 616
+      "repositoryLicenseBytes": 616,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      }
     },
     {
       "repository": "hf-inference-supplied-muse",
@@ -334,11 +384,17 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
       "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
-      "repositoryLicenseBytes": 616
+      "repositoryLicenseBytes": 616,
+      "projectAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "approvedAt": "2026-12-30T03:04:15.983Z",
+        "role": "authorized HeavenzFire project approver (as asserted by approver)",
+        "scope": "project integration and evidence collection only; no implied third-party grant"
+      }
     }
   ]
 }
