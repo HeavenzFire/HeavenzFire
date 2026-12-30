@@ -3,12 +3,22 @@ on:
   pull_request:
     paths:
       - 'tools/green-receipt/**'
+      - 'tools/inference-mesh/live-throughput-probe.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/Consensus/consensus-engine.cjs'
+      - 'UnifiedField/NativeCore/native-core.test.cjs'
+      - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
     paths:
       - 'tools/green-receipt/**'
+      - 'tools/inference-mesh/live-throughput-probe.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/Consensus/consensus-engine.cjs'
+      - 'UnifiedField/NativeCore/native-core.test.cjs'
+      - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
 
 permissions:
@@ -21,8 +31,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run zero-dependency receipt verifier tests
-        run: node --test tools/green-receipt/verify-receipt.test.cjs
+      - name: Run receipt and inference evidence tests
+        run: node --test tools/green-receipt/*.test.cjs
+      - name: Probe one already-running loopback Ollama runtime without pulling models
+        env:
+          HF_INFER_ENGINE: ollama
+          HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/live-inference-receipt.json
+        run: node tools/inference-mesh/live-throughput-probe.cjs
+      - name: Generate signed receipt with honest live-throughput status
+        env:
+          HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
+        run: node tools/green-receipt/create-receipt.cjs
+      - name: Assert live inference receipt and throughput gate agree
+        run: |
+          node -e "const fs=require('node:fs'),crypto=require('node:crypto'),r=require('./artifacts/green-receipt/receipt.json'),v=require('./tools/green-receipt/verify-receipt.cjs').verifyReceipt; const head=require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(); const check=v(r,crypto.createPublicKey(fs.readFileSync('artifacts/green-receipt/receipt-public.pem','utf8')),head); const e=r.payload.inferenceEvidence,g=r.payload.envelope.gates.find(x=>x.name==='inferenceThroughput'); const ok=check.ok||(check.reason==='gate_gap:inferenceThroughput'&&e.status==='BLOCKED'&&g.status==='gap'&&g.metric===null); if(!ok) process.exit(1); console.log(JSON.stringify({receipt:'SIGNED',signatureAndProbe:'VERIFIED',inferenceThroughput:e.status,reason:e.reason||check.reason,offlineEligible:check.ok}));"
+      - name: Upload signed honest receipt
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: honest-inference-throughput-receipt
+          path: artifacts/green-receipt/
+          if-no-files-found: error
+          retention-days: 30
