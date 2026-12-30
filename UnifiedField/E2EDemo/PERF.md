@@ -46,6 +46,8 @@ For each run, preserve:
 
 Repeat each configuration at least three times after the first warm-up run; report every sample and median, not just the best result. Do not mix warm and cold starts without labeling them.
 
+**Execution-cache control (required):** The installed ComfyUI version must run with execution caching disabled for every measured sample. For versions whose CLI exposes `--cache-none`, start the ComfyUI `main.py` process with that argument; verify it is supported with `python main.py --help` before the benchmark. Record the exact ComfyUI version and launch arguments in the capture sheet, and retain the console log showing the KSampler node executed for every sample. If the installed version does not support `--cache-none`, do not report a generation-time median until its documented cache-reset mechanism has been verified and applied before every sample. Do not silently treat a cache replay as a generation.
+
 ## Decision rule
 
 No speedup claim until the TUF measurements exist. A usable LCM result requires both measured time and Zach's explicit quality call. If LCM is faster but quality is unacceptable, report that plainly. If free RAM is below 3 GB before generation, defer the run rather than treating memory pressure as a benchmark result. Never infer speedup from step count alone.
