@@ -5,6 +5,8 @@ on:
     branches: [hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/InferenceMesh/**'
+      - 'UnifiedField/InferenceFabric/hybrid-provider-adapters.cjs'
+      - '.github/workflows/dots-500-cloud.yml'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - '.github/workflows/inference-mesh.yml'
