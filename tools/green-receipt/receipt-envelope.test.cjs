@@ -1,64 +1,11 @@
 'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { createReceiptEnvelope, verifyReceiptEnvelope } = require('./receipt-envelope.cjs');
-
-const commit = 'a'.repeat(40);
-const environment = { node: 'v22.0.0', platform: 'linux', arch: 'x64' };
-const testGroups = [{ name: 'unit', files: ['unit.test.cjs'], tests: 8, passed: 8, failed: 0 }];
-function make(overrides = {}) {
-  return createReceiptEnvelope({
-    commitSha: commit, environment, testGroups,
-    timestamp: '2026-12-29T04:00:00.000Z', runnerId: 'local-node',
-    consensusRatio: 0.75, inferenceThroughput: 1.25,
-    controlCharacters: 0, testsPassed: 8, testsFailed: 0, ...overrides
-  });
-}
-
-test('ReceiptEnvelope v1 is canonical, hashed, and eligible inside 24 hours', () => {
-  const envelope = make();
-  const result = verifyReceiptEnvelope(envelope, {
-    expectedCommitSha: commit, environment, testGroups,
-    now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true
-  });
-  assert.equal(result.valid, true);
-  assert.equal(result.offlineEligible, true);
-  assert.match(envelope.envFingerprint, /^[a-f0-9]{64}$/);
-  assert.match(envelope.testSuiteHash, /^[a-f0-9]{64}$/);
-});
-
-test('tampered fingerprints and test suite hashes reject', () => {
-  const envelope = { ...make(), envFingerprint: '0'.repeat(64) };
-  const result = verifyReceiptEnvelope(envelope, { expectedCommitSha: commit, environment, testGroups, now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
-  assert.equal(result.offlineEligible, false);
-  assert.ok(result.reasons.includes('environment_fingerprint_mismatch'));
-  const alteredSuite = [{ ...testGroups[0], passed: 7 }];
-  const suiteResult = verifyReceiptEnvelope(make(), { expectedCommitSha: commit, environment, testGroups: alteredSuite, now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
-  assert.ok(suiteResult.reasons.includes('test_suite_hash_mismatch'));
-});
-
-test('expired, future, and wrong-commit receipts reject', () => {
-  const envelope = make();
-  assert.ok(verifyReceiptEnvelope(envelope, { expectedCommitSha: commit, now: Date.parse('2026-12-30T04:00:00.000Z'), signatureVerified: true }).reasons.includes('receipt_expired'));
-  assert.ok(verifyReceiptEnvelope(envelope, { expectedCommitSha: 'b'.repeat(40), now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).reasons.includes('commit_mismatch'));
-  assert.ok(verifyReceiptEnvelope(envelope, { expectedCommitSha: commit, now: Date.parse('2026-12-28T05:00:00.000Z'), signatureVerified: true }).reasons.includes('timestamp_in_future'));
-});
-
-test('missing gate, failing metrics, and unverified signature reject', () => {
-  const envelope = make();
-  const missing = { ...envelope, gates: envelope.gates.slice(1) };
-  assert.ok(verifyReceiptEnvelope(missing, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).reasons.includes('required_gate_missing_or_duplicate'));
-  const gap = make({ inferenceThroughput: 0 });
-  const throughputGate = gap.gates.find(g => g.name === 'inferenceThroughput');
-  assert.deepEqual({ status: throughputGate.status, metric: throughputGate.metric }, { status: 'gap', metric: null });
-  const gapResult = verifyReceiptEnvelope(gap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
-  assert.equal(gapResult.valid, false);
-  assert.equal(gapResult.offlineEligible, false);
-  assert.ok(gapResult.reasons.includes('gate_gap:inferenceThroughput'));
-  assert.ok(verifyReceiptEnvelope(envelope, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: false }).reasons.includes('signature_not_verified'));
-});
-
-test('control characters and empty test runs cannot pass', () => {
-  assert.equal(verifyReceiptEnvelope(make({ controlCharacters: 1 }), { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
-  assert.equal(verifyReceiptEnvelope(make({ testsPassed: 0 }), { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
-});
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createReceiptEnvelope,verifyReceiptEnvelope}=require('./receipt-envelope.cjs');
+const commit='a'.repeat(40),environment={node:'v22.0.0',platform:'linux',arch:'x64'},testGroups=[{name:'unit',files:['unit.test.cjs'],tests:8,passed:8,failed:0}];
+const swarmMetric={completedAgents:10000,uniqueAgents:10000,waves:6,shards:120,launchReceiptSha256:'a'.repeat(64),cascadeProofSha256:'b'.repeat(64)};
+function make(overrides={}){return createReceiptEnvelope({commitSha:commit,environment,testGroups,timestamp:'2026-12-29T04:00:00.000Z',runnerId:'local-node',consensusRatio:.75,inferenceThroughput:1.25,swarmLifecycleStatus:'PASS',swarmLifecycleMetric:swarmMetric,controlCharacters:0,testsPassed:8,testsFailed:0,...overrides});}
+test('ReceiptEnvelope v1 is canonical, hashed, and eligible inside 24 hours',()=>{const e=make(),r=verifyReceiptEnvelope(e,{expectedCommitSha:commit,environment,testGroups,now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true});assert.equal(r.valid,true);assert.equal(r.offlineEligible,true);assert.match(e.envFingerprint,/^[a-f0-9]{64}$/);assert.match(e.testSuiteHash,/^[a-f0-9]{64}$/);});
+test('tampered fingerprints and test suite hashes reject',()=>{const e={...make(),envFingerprint:'0'.repeat(64)},r=verifyReceiptEnvelope(e,{expectedCommitSha:commit,environment,testGroups,now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true});assert.equal(r.offlineEligible,false);assert.ok(r.reasons.includes('environment_fingerprint_mismatch'));const altered=[{...testGroups[0],passed:7}],sr=verifyReceiptEnvelope(make(),{expectedCommitSha:commit,environment,testGroups:altered,now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true});assert.ok(sr.reasons.includes('test_suite_hash_mismatch'));});
+test('expired, future, and wrong-commit receipts reject',()=>{const e=make();assert.ok(verifyReceiptEnvelope(e,{expectedCommitSha:commit,now:Date.parse('2026-12-30T04:00:00.000Z'),signatureVerified:true}).reasons.includes('receipt_expired'));assert.ok(verifyReceiptEnvelope(e,{expectedCommitSha:'b'.repeat(40),now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true}).reasons.includes('commit_mismatch'));assert.ok(verifyReceiptEnvelope(e,{expectedCommitSha:commit,now:Date.parse('2026-12-28T05:00:00.000Z'),signatureVerified:true}).reasons.includes('timestamp_in_future'));});
+test('missing gate, failing metrics, and unverified signature reject',()=>{const e=make(),missing={...e,gates:e.gates.slice(1)};assert.ok(verifyReceiptEnvelope(missing,{now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true}).reasons.includes('required_gate_missing_or_duplicate'));const gap=make({inferenceThroughput:0,swarmLifecycleStatus:'GAP',swarmLifecycleMetric:null}),ig=gap.gates.find(g=>g.name==='inferenceThroughput'),sg=gap.gates.find(g=>g.name==='swarmLifecycle');assert.deepEqual({status:ig.status,metric:ig.metric},{status:'gap',metric:null});assert.deepEqual({status:sg.status,metric:sg.metric},{status:'gap',metric:null});const gr=verifyReceiptEnvelope(gap,{now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true});assert.equal(gr.valid,true);assert.equal(gr.offlineEligible,false);assert.ok(gr.reasons.includes('gate_gap:inferenceThroughput'));assert.ok(gr.reasons.includes('gate_gap:swarmLifecycle'));assert.ok(verifyReceiptEnvelope(e,{now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:false}).reasons.includes('signature_not_verified'));});
+test('control characters and empty test runs cannot pass',()=>{assert.equal(verifyReceiptEnvelope(make({controlCharacters:1}),{now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true}).offlineEligible,false);assert.equal(verifyReceiptEnvelope(make({testsPassed:0}),{now:Date.parse('2026-12-29T05:00:00.000Z'),signatureVerified:true}).offlineEligible,false);});
