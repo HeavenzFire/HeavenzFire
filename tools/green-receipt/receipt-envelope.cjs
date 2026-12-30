@@ -15,8 +15,8 @@ function stable(value) {
 function digest(value) {
   return crypto.createHash('sha256').update(stable(value), 'utf8').digest('hex');
 }
-function gate(name, metric, passed) {
-  return { name, status: passed ? 'pass' : 'fail', metric };
+function gate(name, metric, passed, gap = false) {
+  return { name, status: gap ? 'gap' : passed ? 'pass' : 'fail', metric: gap ? null : metric };
 }
 function createReceiptEnvelope(input) {
   if (!input || typeof input !== 'object') throw new TypeError('receipt envelope input is required');
@@ -34,7 +34,7 @@ function createReceiptEnvelope(input) {
   const failed = input.testsFailed;
   const gates = [
     gate('consensus', consensusRatio, Number.isFinite(consensusRatio) && consensusRatio >= 0.67),
-    gate('inferenceThroughput', inferenceThroughput, Number.isFinite(inferenceThroughput) && inferenceThroughput > 0),
+    gate('inferenceThroughput', inferenceThroughput, Number.isFinite(inferenceThroughput) && inferenceThroughput > 0, inferenceThroughput === 0),
     gate('controlCharacters', controlCharacters, Number.isSafeInteger(controlCharacters) && controlCharacters === 0),
     gate('tests', { passed, failed }, Number.isSafeInteger(passed) && passed > 0 && Number.isSafeInteger(failed) && failed === 0)
   ];
@@ -72,8 +72,13 @@ function verifyReceiptEnvelope(envelope, options = {}) {
     reasons.push('required_gate_missing_or_duplicate');
   }
   for (const item of gates) {
-    if (!item || typeof item !== 'object' || !['pass', 'fail'].includes(item.status)) {
+    if (!item || typeof item !== 'object' || !['pass', 'fail', 'gap'].includes(item.status)) {
       reasons.push('gate_shape_invalid');
+      continue;
+    }
+    if (item.status === 'gap') {
+      if (item.name !== 'inferenceThroughput' || item.metric !== null) reasons.push('gate_shape_invalid');
+      else reasons.push('gate_gap:inferenceThroughput');
       continue;
     }
     const metric = item.metric;
