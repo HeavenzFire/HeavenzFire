@@ -1,3 +1,4 @@
+# Exact-HEAD freeze receipt trigger after PR809 merge; no behavior change.
 name: Production freeze manifest and guard
 
 concurrency:
