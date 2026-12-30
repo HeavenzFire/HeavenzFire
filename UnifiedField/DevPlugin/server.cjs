@@ -135,6 +135,12 @@ async function callTool(name, args = {}) {
   if (name === 'hf_dev_receipts') return receipts(args);
   if (name === 'hf_dev_swarm_launch') {
     const { logicalWorkers, shards, workersPerShard, sourceCommit, dispatchApproved } = args;
+    if (!Number.isSafeInteger(logicalWorkers) || logicalWorkers < 1 || logicalWorkers > 10000 ||
+        !Number.isSafeInteger(shards) || shards < 1 || shards > 100 ||
+        !Number.isSafeInteger(workersPerShard) || workersPerShard < 1 || workersPerShard > 100 ||
+        !/^[a-f0-9]{40}$/.test(String(sourceCommit || '')) || typeof dispatchApproved !== 'boolean') {
+      throw new Error('invalid_swarm_launch_request');
+    }
     if (logicalWorkers !== shards * workersPerShard) throw new Error('logical_worker_count_must_equal_shards_times_workers_per_shard');
     const receipt = appendReceipt({ runId: `admission-${Date.now()}`, shardId: 'admission', workerId: 'dev-admission', logical: logicalWorkers, concurrent: 0, inference: 0, failClosed: logicalWorkers, error: 'NO_VERIFIED_JOB_SCOPED_GITHUB_TOKEN_OR_DISPATCH_ADAPTER' });
     return { status: 'FAIL_CLOSED_NO_DISPATCH', logical: logicalWorkers, concurrent: 0, inference: 0, failClosed: logicalWorkers, sourceCommit, dispatchApproved, githubTokenIdentity: process.env.GITHUB_TOKEN ? 'PRESENT_IN_PROCESS_NOT_PROVEN_JOB_SCOPED' : 'MISSING', dispatchAdapter: 'NOT_CONFIGURED', launched: false, receipt, required: ['verified workflow dispatch adapter', 'job-scoped GITHUB_TOKEN identity with least-privilege workflow permissions', 'explicit dispatch approval'] };
