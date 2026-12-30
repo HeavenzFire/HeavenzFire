@@ -97,10 +97,22 @@ for (const entry of attestations) {
     }
   }
 }
+const scopedSourceLicenseApproved = attestations.filter(entry => entry.useAllowed === true && entry.modelLicenseClass === 'per-model' && entry.sourceLicenseEvidenceStatus === 'OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY').length;
+const providerTermsApproved = attestations.filter(entry => entry.useAllowed === true && entry.modelLicenseClass === 'provider-terms' && entry.modelLicenseEvidenceStatus === 'REVIEWED_PROVIDER_TERMS').length;
+const fullRightsApproved = attestations.filter(entry => entry.useAllowed === true &&
+  (entry.modelLicenseClass === 'per-model' ? !String(entry.modelLicenseEvidenceStatus || '').startsWith('PENDING_') :
+    entry.modelLicenseEvidenceStatus === 'REVIEWED_PROVIDER_TERMS')).length;
+const providerTermsCaptured = (captureIndex.providerTerms || []).filter(terms => terms.status === 'CAPTURED_BYTES' &&
+  Number.isSafeInteger(terms.bytes) && terms.bytes > 0 && /^[a-f0-9]{64}$/.test(terms.sha256 || '')).length;
 const result = {
   schema: 'heavenzfire.inferencemesh.license-validation.v2',
   status: errors.length ? 'BLOCKED' : 'PASS',
   checked: attestations.length,
+  scopedSourceLicenseApproved,
+  providerTermsApproved,
+  fullRightsApproved,
+  pendingFullRights: attestations.length - fullRightsApproved,
+  providerTermsCaptured,
   errors,
   networkCalls: 0,
   modelPulls: 0,
