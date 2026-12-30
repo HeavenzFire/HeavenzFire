@@ -2,6 +2,7 @@ name: Dots Cascade 10000
 # Exact-HEAD rerun: supplied events stay separate; local 100-token benchmark only; zero live is GAP.
 # Signoff HEAD refreshed after duplicate proof workflow removal; no external pulls.
 # Final cascade signoff is rerun after PR759 history merge; exact commit SHA is mandatory.
+# Frozen latest hardbake snapshot includes scoped source-license approval and cached-runtime probe; sign this exact HEAD.
 # Current-head proof rerun: native DER SHA-256 and observability consensus fix merged at b9e4f4dac4fd131f934982cf8d20101d7817384a.
 # Current-head verification marker: key-lifecycle DER hashing and observability consensus fixture fixed at 171ffa05141c63b690b2ebc604711fa91539fb22.
 # Current-head rerun marker: sweep read-only policy verified.
@@ -14,7 +15,7 @@ name: Dots Cascade 10000
 'on':
   workflow_dispatch:
   push:
-    branches: [hardbake/local-orchestrator-dots]
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230-r2]
     paths:
       - '.github/workflows/dots-500-cloud.yml'
       - '.github/workflows/inference-mesh.yml'
@@ -44,8 +45,8 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  group: dots-cascade-${{ github.ref }}
-  cancel-in-progress: false
+  group: dots-cascade-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
 jobs:
   wave1:
     runs-on: ubuntu-latest
