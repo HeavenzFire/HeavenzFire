@@ -13,9 +13,11 @@ on:
       - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
       - '.github/workflows/live-inference-benchmark.yml'
+      - '.github/workflows/dots-500-cloud.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
+      - hardbake/final-signoff-20261230-r2
     paths:
       - 'tools/green-receipt/**'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
