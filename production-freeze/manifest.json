@@ -366,7 +366,7 @@
     {
       "id": "cutover-signoff-pack",
       "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
-      "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2",
+      "amendmentSha256": "2eb7208b60f80b53249bd424eea5c23ae825449248d7d86314f12c3834066814",
       "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
       "paths": [
         "production-freeze/amendments/signoff-pack.v1.json",
@@ -398,5 +398,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "7734d6456b67c2fe8c46e4dcc0a465b56a2da3181383dd09e465dde3dfb0f438"
+  "manifestSha256": "09d339417a9ce8d8fcf564babaca8c3f5451a7e731dd811cc25467335d357fd4"
 }
