@@ -130,8 +130,8 @@ function main() {
   envelope.readiness = Object.values(envelope.gates).every(Boolean) ? 'PASS' : 'HOLD';
   fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'head-proof-envelope.json'),JSON.stringify(envelope,null,2)+'\n',{mode:0o600});
-  process.stdout.write(JSON.stringify({readiness:envelope.readiness,commitSha:envelope.commitSha,gates:envelope.gates,artifact:path.join(out,'head-proof-envelope.json')})+'\n');
-  if (envelope.readiness !== 'PASS') process.exitCode=2;
+  process.stdout.write(JSON.stringify({readiness:envelope.readiness,verificationStatus:envelope.verificationStatus,commitSha:envelope.commitSha,gates:envelope.gates,artifact:path.join(out,'head-proof-envelope.json')})+'\n');
+  if (envelope.verificationStatus !== 'PASS') process.exitCode=2;
 }
 if (require.main === module) { try { main(); } catch(error) { process.stderr.write(String(error && error.message || error)+'\n'); process.exitCode=1; } }
 module.exports = {evaluate,signEnvelope,verifySignedDocument,verifyLaunchArtifacts,canonical};
