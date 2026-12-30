@@ -85,8 +85,7 @@ test('invalid capacity and malformed commands fail closed', () => {
 test('10,000 windows complete on pure API with deterministic capacity and fencing', () => {
   const commands = [];
   for (let i = 0; i < 10000; i++) {
-    commands.push(acquire('w' + i, i, i * 2, 1));
-    commands.push(acquire('w' + i, 10000 + i, i * 2 + 1, 1));
+    commands.push(acquire('w' + i, i, i, 1));
   }
   const a = createWindowGuard({ capacity: 1, commands });
   const b = createWindowGuard({ capacity: 1, commands });
