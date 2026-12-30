@@ -223,7 +223,7 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
     }
   };
   fs.writeFileSync(path.join(OUT, 'freeze-lifecycle-proof.json'),
-    JSON.stringify(freezeLifecycleProof, null, 2) + '\\n');
+    JSON.stringify(freezeLifecycleProof, null, 2) + '\n');
   fs.writeFileSync(path.join(OUT, 'restart-proof.sha256'),
     crypto.createHash('sha256').update(signed.payload).digest('hex') + '\n');
 
