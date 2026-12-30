@@ -55,7 +55,7 @@ function main() {
   });
   const ledgerValid = validation.accepted && manifestSignatureVerified && verifyLedger(ledger);
   const counts = {
-    actualInference: validation.modelInferenceEvents,
+    actualInference: 0,
     suppliedResult: validation.modelInferenceEvents,
     inferenceEvents: validation.events.length,
     dotAssignments: validation.assignments.length,
@@ -68,15 +68,20 @@ function main() {
     spendUsd: 0,
     deterministicFallback: 0
   };
-  const accountingPass = counts.actualInference === 2 && counts.suppliedResult === 2 &&
+  const accountingPass = counts.actualInference === 0 && counts.suppliedResult === 2 &&
     counts.inferenceEvents === 2 && counts.dotAssignments === 200 &&
     counts.assignments === 200 && counts.events === 2 && counts.uniqueSampledDots === 100;
-  const status = ledgerValid && accountingPass ? 'PASS' : 'HOLD';
+  const status = ledgerValid && accountingPass && counts.actualInference > 0 ? 'PASS' : 'HOLD';
   const sourceCommitSha = process.env.GITHUB_SHA || 'unknown';
   const unsigned = {
     schema: 'heavenzfire.inference-receipt.v1',
     mode: 'supplied-result-only',
     status,
+    inferenceThroughput: {
+      live: { events: 0, eventsPerSecond: null, status: 'GAP', evidence: null },
+      supplied: { events: counts.suppliedResult, assignments: counts.dotAssignments, status: 'SUPPLIED_ONLY' },
+      policy: 'Supplied provider results are not live inference and never contribute to live throughput.'
+    },
     generatedAt: new Date().toISOString(),
     sourceCommitSha,
     sourceCommitSha256: sha256(Buffer.from(sourceCommitSha)),
@@ -116,18 +121,19 @@ function main() {
   const receipt = {
     ...signedPayload,
     signing: { algorithm: 'Ed25519', publicKey: verificationKey,
-      signature: receiptSignature, signatureVerified }
+      signature: receiptSignature, verified: signatureVerified }
   };
   const output = path.join(process.cwd(), 'artifacts', 'inference-mesh-hosted-receipt.json');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', { mode: 0o600 });
   process.stdout.write(JSON.stringify({
-    status, actualInference: counts.actualInference, assignments: counts.assignments,
+    status, actualInference: counts.actualInference,
+    inferenceThroughput: unsigned.inferenceThroughput, assignments: counts.assignments,
     events: counts.events, uniqueSampledDots: counts.uniqueSampledDots,
     manifestSignatureVerified, providerIdentityAttested: false,
     receiptSha256, modelPulls: 0, spendUsd: 0, artifact: output
   }) + '\n');
-  if (status !== 'PASS' || !signatureVerified) process.exitCode = 2;
+  if (!ledgerValid || !accountingPass || !signatureVerified) process.exitCode = 2;
 }
 
 try { main(); }
