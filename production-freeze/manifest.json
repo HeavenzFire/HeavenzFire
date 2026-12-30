@@ -211,10 +211,10 @@
     "secretScan": "PENDING exact freeze branch; no pass claimed.",
     "receipt": "Exact-head signed receipt must be verified; a live inferenceThroughput GAP receipt produces HOLD, never production PASS.",
     "blockers": [
-      "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
-      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
-      "Live inferenceThroughput remains BLOCKED until the exact-head loopback Ollama probe returns a signed PASS; GAP receipt is not production signoff.",
-      "Eight canonical hf-inference private repositories are visibility-verified; adapter PR #1 remains open in each and license evidence is PENDING with useAllowed=false."
+      "PR #759 is the consolidated implementation branch; exact-head CI must complete successfully before merge. No signoff is claimed while required workflows remain pending or failing.",
+      "Live inferenceThroughput remains BLOCKED: the local Ollama endpoint is reachable but reports zero installed models and zero running models. No model pull was performed; a real exact-head loopback measurement is still required for PASS.",
+      "All eight canonical private repositories contain adapter implementations and fail-closed LICENSE notices merged to hardbake/adapter-license-integration-20261229; default main branches are untouched. All eight legal attestations remain PENDING with useAllowed=false.",
+      "Production signoff remains NOT_APPROVED and productionCutover=false until exact-head CI, signed evidence, and operator approval are complete."
     ],
     "cutover": {
       "pr": 470,
@@ -411,5 +411,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "b671e278386e8dd3e2cae068c29d96091487838242327e8b6d5ddc7b9ad615a9"
+  "manifestSha256": "14a12ba9fc6339391780001cafaeb2f0472495d67ffa01e1b18066ef59e699aa"
 }
