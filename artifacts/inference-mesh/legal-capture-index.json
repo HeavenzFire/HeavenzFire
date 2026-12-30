@@ -57,7 +57,11 @@
       "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "bytes": 1071,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     },
     {
       "repository": "HeavenzFire/hf-inference-supplied-gpt",
@@ -67,7 +71,11 @@
       "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "bytes": 1071,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     },
     {
       "repository": "HeavenzFire/hf-inference-supplied-gemini",
@@ -77,7 +85,11 @@
       "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "bytes": 1071,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     },
     {
       "repository": "HeavenzFire/hf-inference-supplied-muse",
@@ -87,7 +99,11 @@
       "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
       "bytes": 1071,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+      "reviewedBy": "Zachary Dakota Hulse",
+      "reviewedAt": "2026-12-30T02:50:00Z",
+      "scope": "Private internal use of original HeavenzFire adapter source code only. No provider/API/model/dataset/tokenizer/weights/output rights, redistribution, sublicensing, or external distribution.",
+      "ownerAuthorization": "artifacts/inference-mesh/owner-authorization-2026-12-29.json"
     }
   ],
   "providerTerms": [
@@ -120,12 +136,13 @@
     }
   ],
   "remainingRequirements": [
-    "Exact model ID and immutable model revision for each runtime",
+    "Exact model ID and immutable model revision for each runtime before model use",
     "Authoritative model, dataset, and tokenizer license captures with exact-byte SHA-256",
-    "Usage restrictions and redistribution rights review",
-    "OpenAI API/business terms and Google Gemini API terms captured as exact bytes and reviewed",
-    "Muse provider identity and authoritative terms",
-    "Provider/model-scope legal review and explicit useAllowed=true only where authoritative evidence supports it"
+    "Usage restrictions and redistribution rights review for each model",
+    "OpenAI API/business terms captured as exact bytes and reviewed before GPT-provider use",
+    "Google Gemini API terms captured as exact bytes and reviewed before Gemini-provider use",
+    "Muse provider identity and authoritative terms before Muse-provider use",
+    "Provider/model-scope legal review and explicit useAllowed=true only for the precisely approved and evidenced scope"
   ],
   "approvalPolicy": {
     "defaultUseAllowed": false,
