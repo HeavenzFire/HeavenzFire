@@ -135,7 +135,8 @@ const result = {
   providerUseAllowed: attestations.filter(entry => entry.providerUseAllowed === true).length,
   sourceAndModelLicenseSeparationVerified: attestations.length === 8 && attestations.every(entry =>
     typeof entry.catalogSourceLicenseClaim === 'string' && typeof entry.modelLicenseClass === 'string' &&
-    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false &&\n    entry.modelUseAllowed === false && entry.providerUseAllowed === false)
+    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false &&
+    entry.modelUseAllowed === false && entry.providerUseAllowed === false)
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
