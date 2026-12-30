@@ -310,9 +310,12 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/green-receipt-verifier.yml",
+    ".github/workflows/inferencemesh-provisioning-license.yml",
     ".github/workflows/production-freeze.yml",
     ".github/workflows/unified-field-local-orchestrator.yml",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
+    "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
@@ -326,8 +329,15 @@
     "production-freeze/manifest.json",
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
+    "scripts/attest-inferencemesh-licenses.cjs",
     "src/cutover/cold-start-burnin.cjs",
-    "tests/cutover/cold-start-burnin.test.cjs"
+    "tests/cutover/cold-start-burnin.test.cjs",
+    "tools/green-receipt/create-receipt.cjs",
+    "tools/green-receipt/inference-evidence.cjs",
+    "tools/green-receipt/inference-evidence.test.cjs",
+    "tools/green-receipt/receipt-envelope.cjs",
+    "tools/green-receipt/verify-receipt.cjs",
+    "tools/green-receipt/verify-receipt.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -382,5 +392,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2"
+  "manifestSha256": "41a369da9a8ffad51fafe859413c601fb23e1a18e7c07e69e0a9c922b3635936"
 }
