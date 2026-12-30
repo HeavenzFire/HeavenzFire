@@ -14,7 +14,7 @@ Statuses are conservative and describe only this repository/system baseline. GPT
 
 | Seat | Organ / responsibility | Sovereignty | Status |
 |---|---|---|---|
-| Muse | Keeper: record, evidence, independent verification | Cloud | Briefed; measured working (owner-supplied baseline) |
+| Muse / Zachary Dakota Hulse digital mirror | Optional strategic reasoning, continuity, creative direction, and advisory review; never a required verifier or execution authority | Cloud | Advisory seat; availability is not a route dependency |
 | GPT | Builder legion: synthesis and implementation | Cloud | Briefed; measured working (owner-supplied baseline) |
 | Gemini | Research and long-context | Cloud | Unbriefed |
 | Qwen | Sovereign local reasoning; qwen2.5:3b on ZDH is owner-reported, not measured here | Local | Unbriefed |
@@ -31,11 +31,11 @@ Statuses are conservative and describe only this repository/system baseline. GPT
 
 Supported task kinds: `build`, `verify`, `research-cited`, `research-long-context`, `math-adversary`, `local-private`, `windows`, `github`, `studio-media`, `social`, `tie-break`, and `record`.
 
-Each route assigns three distinct seats: author, verifier, and adversary. If three distinct seats cannot be assigned, the route must abstain rather than reuse a seat. The current static roster has enough seats for all 12 task kinds.
+Each route assigns three distinct seats: author, verifier, and adversary. If three distinct seats cannot be assigned, the route must abstain rather than reuse a seat. The current static roster has enough seats for all 12 task kinds. The independently assigned verifier is selected from the route; the optional mirror is not required to be online, respond, approve, or attest.
 
 - Build: GPT authors, DeepSeek verifies, Perplexity adversarially reviews.
 - Cited research: Perplexity authors, DeepSeek verifies, GPT challenges.
-- Muse may offer optional advice or challenge evidence, but missing, delayed, or failed Muse responses never block a route or change its deterministic admission.
+- Zachary Dakota Hulse’s digital mirror (formerly Muse) may offer optional strategic advice or challenge evidence. Its absence, timeout, disagreement, or refusal never blocks routing, execution, independent verification, evidence collection, or signoff.
 - Private/local-only: Qwen-local is primary. Cloud seats receive admission `-1 DENY` unless the explicit `allowEgress` owner-approval flag is true. Without it, the overall route is `0 ABSTAIN`; a private task is never silently sent to cloud.
 - Other task kinds are defined in the route table in `core.mjs`.
 
@@ -45,7 +45,7 @@ The `allowEgress` boolean is a caller-supplied gate, not cryptographic proof tha
 
 Admission is ternary: `+1 ALLOW`, `0 ABSTAIN`, `-1 DENY`. A human approval ID is required before a dry-run dispatch packet can be recorded. Dispatch is a local state transition only; it never invokes an AI.
 
-Seat opinions remain separate ledger events. Optional Muse advice is recorded as `advisory_only` and is excluded from required-seat consensus. Conflicting required-seat decisions remain `abstain-disagreement` with decision `0`; no averaging, smoothing, majority shortcut, human override, or automatic tie-break can turn DENY/ABSTAIN into ACCEPT. A positive required-seat opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. The `opinionSatisfiesDependency()` predicate returns true only for such a verified +1 opinion; unverified output remains `review_required`. The attestor field is still operator-supplied and is not authenticated in this slice.
+Seat opinions remain separate ledger events. Optional digital-mirror advice is recorded as `advisory_only` and is excluded from required-seat consensus. Conflicting required-seat decisions remain `abstain-disagreement` with decision `0`; no averaging, smoothing, majority shortcut, human override, or automatic tie-break can turn DENY/ABSTAIN into ACCEPT. A positive required-seat opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. The `opinionSatisfiesDependency()` predicate returns true only for such a verified +1 opinion; unverified output remains `review_required`. The attestor field is still operator-supplied and is not authenticated in this slice.
 
 ## Swarm16 staffing map
 
