@@ -136,3 +136,5 @@ jobs:
         with:
           name: swarm-gate-benchmark
           path: swarm-gate-benchmark.json
+
+# hardbake exact-head proof dispatch marker

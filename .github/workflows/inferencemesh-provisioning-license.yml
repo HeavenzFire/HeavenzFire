@@ -64,3 +64,5 @@ jobs:
             license-validation.json
           if-no-files-found: warn
           retention-days: 30
+
+# hardbake exact-head proof dispatch marker

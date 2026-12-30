@@ -54,3 +54,5 @@ jobs:
           path: artifacts/head-proof/live-inference-receipt.json
           if-no-files-found: error
           retention-days: 14
+
+# hardbake exact-head proof dispatch marker
