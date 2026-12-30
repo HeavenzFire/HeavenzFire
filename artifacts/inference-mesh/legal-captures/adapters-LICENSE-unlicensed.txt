@@ -1,0 +1,15 @@
+UNLICENSED — ADAPTER LICENSE REVIEW PENDING
+
+Copyright and licensing terms for the adapter code in this directory have not
+yet been approved.
+
+No permission is granted to use, copy, modify, distribute, sublicense, or
+incorporate this adapter code. This file is a fail-closed notice, not an
+open-source license and not an SPDX grant.
+
+Before enabling use, the repository owner must identify the applicable
+copyright holder and approve a license with authoritative evidence. Runtime,
+model, dataset, tokenizer, and provider terms are separate and require their
+own review. Do not infer model or provider rights from adapter code.
+
+No model weights are included, downloaded, or vendored by this adapter.
