@@ -42,11 +42,15 @@ function verifyEvidenceDocument(document, options = {}) {
   const blobBytesVerified = Buffer.isBuffer(options.blobBytes) &&
     sha256(options.blobBytes) === receipt.blob_sha256;
   const exactSignedCommit = prefix.length === 40;
-  const productionEligible = receiptBytesVerified && blobBytesVerified && exactSignedCommit;
+  const exactSignedTree = /^[a-f0-9]{40}$/.test(payload.source_tree_sha || '');
+  const exactExpectedHead = typeof options.expectedCommit === 'string' && resolvedCommit === options.expectedCommit;
+  const productionEligible = receiptBytesVerified && blobBytesVerified && exactSignedCommit && exactSignedTree && exactExpectedHead;
   const reasons = [];
   if (!receiptBytesVerified) reasons.push('original_receipt_bytes_not_verified');
   if (!blobBytesVerified) reasons.push('model_blob_bytes_not_verified');
   if (!exactSignedCommit) reasons.push('signed_source_commit_is_prefix_only');
+  if (!exactSignedTree) reasons.push('signed_source_tree_missing');
+  if (!exactExpectedHead) reasons.push('signed_source_commit_not_current_freeze_head');
   return Object.freeze({
     schema: 'heavenzfire.zdh-external-evidence-verification.v1',
     status: productionEligible ? 'VERIFIED' : 'PROVENANCE_ONLY',
@@ -55,6 +59,8 @@ function verifyEvidenceDocument(document, options = {}) {
     sourceCommitPrefix: prefix,
     resolvedSourceCommit: resolvedCommit,
     exactSignedCommit,
+    exactSignedTree,
+    exactExpectedHead,
     receiptBytesVerified,
     blobBytesVerified,
     productionEligible,
@@ -66,6 +72,7 @@ function main() {
   const file = path.resolve(process.argv[2] || 'production-freeze/evidence/zdh-llama-server-evidence.v1.json');
   const document = JSON.parse(fs.readFileSync(file, 'utf8'));
   const result = verifyEvidenceDocument(document, {
+    expectedCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     resolveCommit(prefix) {
       return execFileSync('git', ['rev-parse', '--verify', prefix + '^{commit}'], { encoding: 'utf8' }).trim();
     },
