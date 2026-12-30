@@ -3,12 +3,18 @@ on:
   pull_request:
     paths:
       - 'tools/green-receipt/**'
+      - 'UnifiedField/Consensus/consensus-engine.cjs'
+      - 'UnifiedField/NativeCore/native-core.test.cjs'
+      - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
     paths:
       - 'tools/green-receipt/**'
+      - 'UnifiedField/Consensus/consensus-engine.cjs'
+      - 'UnifiedField/NativeCore/native-core.test.cjs'
+      - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
 
 permissions:
@@ -21,8 +27,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run zero-dependency receipt verifier tests
-        run: node --test tools/green-receipt/verify-receipt.test.cjs
+      - name: Run receipt and inference evidence tests
+        run: node --test tools/green-receipt/*.test.cjs
+      - name: Generate signed receipt with honest live-throughput status
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: node tools/green-receipt/create-receipt.cjs
+      - name: Assert missing live benchmark remains explicitly blocked
+        run: |
+          node -e "const r=require('./artifacts/green-receipt/receipt.json'); const g=r.payload.envelope.gates.find(x=>x.name==='inferenceThroughput'); if(r.payload.inferenceEvidence.status!=='BLOCKED'||r.payload.inferenceEvidence.reason!=='LIVE_BENCHMARK_NOT_PROVIDED'||g.status!=='fail'||g.metric!==0) process.exit(1); console.log(JSON.stringify({receipt:'SIGNED',inferenceThroughput:'BLOCKED',reason:g.reason,offlineEligible:false}));"
+      - name: Upload signed honest receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: honest-inference-throughput-receipt
+          path: artifacts/green-receipt/
+          if-no-files-found: error
+          retention-days: 30
