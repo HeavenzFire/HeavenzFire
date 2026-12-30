@@ -1,0 +1,18 @@
+import fs from "node:fs";import os from "node:os";import path from "node:path";import crypto from "node:crypto";import{spawnSync}from"node:child_process";import{fileURLToPath}from"node:url";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."),testDir=path.join(root,"tests");
+const js=["service-worker.js","sidepanel.js","options.js","consensus.js","receipts.js"].map(x=>path.join(root,x));
+const syntax=js.map(file=>({file:path.relative(root,file),...spawnSync(process.execPath,["--check",file],{encoding:"utf8"})}));
+const tests=fs.readdirSync(testDir).filter(x=>x.endsWith(".test.js")).sort().map(x=>path.join(testDir,x));
+const run=spawnSync(process.execPath,["--test","--test-reporter=tap",...tests],{cwd:root,encoding:"utf8"});
+const output=(run.stdout||"")+(run.stderr||"");const pick=n=>Number((output.match(new RegExp("^# "+n+" (\\\\d+)$","m"))||[])[1]||0);
+const counts={total:pick("tests"),passed:pick("pass"),failed:pick("fail")},bad=syntax.filter(x=>x.status!==0);
+const status=run.status===0&&bad.length===0&&counts.total>0&&counts.passed===counts.total&&counts.failed===0?"PASS":"FAIL";
+const state=process.env.LOCALAPPDATA?path.join(process.env.LOCALAPPDATA,"HeavenzFire","SpiritIntelligence","receipts"):path.join(os.homedir(),".local","state","heavenzfire","spirit-intelligence","receipts");fs.mkdirSync(state,{recursive:true});
+const keyFile=path.join(state,"receipt-hmac.key");if(!fs.existsSync(keyFile))fs.writeFileSync(keyFile,crypto.randomBytes(32),{mode:0o600,flag:"wx"});
+let head="UNBOUND";const git=spawnSync("git",["rev-parse","HEAD"],{cwd:path.resolve(root,"../.."),encoding:"utf8"});if(git.status===0)head=git.stdout.trim();
+const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
+const payload={schema:"heavenzfire.spirit-avatar.validation.v1",status,testedHead:head,manifestVersion:manifest.version,syntax:{total:syntax.length,passed:syntax.length-bad.length,failed:bad.length},tests:counts,output,createdAt:new Date().toISOString(),signatureScope:"local-machine-only-not-GitHub-attestation"};
+const signature=crypto.createHmac("sha256",fs.readFileSync(keyFile)).update(JSON.stringify(payload)).digest("hex");
+const receipt={...payload,signature:{algorithm:"HMAC-SHA256",value:signature,scope:"local-machine-only",externalAttestation:false}};
+const file=path.join(state,"validation-"+Date.now()+".json");fs.writeFileSync(file,JSON.stringify(receipt,null,2)+"\n",{mode:0o600});
+process.stdout.write(output);process.stdout.write(JSON.stringify({receipt:file,status,head,syntax:payload.syntax,tests:counts,signature:receipt.signature.scope})+"\n");if(status!=="PASS")process.exitCode=1;
