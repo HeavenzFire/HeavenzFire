@@ -21,7 +21,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  # Preserve every exact-HEAD legal evidence report; never cancel validation on later pushes.
+  # Preserve every exact-HEAD legal evidence report; never cancel validation on later pushes or supersede its evidence.
   group: inferencemesh-provisioning-license-${{ github.sha }}
   cancel-in-progress: false
 jobs:
