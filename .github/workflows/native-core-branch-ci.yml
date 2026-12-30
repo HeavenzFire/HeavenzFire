@@ -71,7 +71,7 @@ jobs:
       - name: Generate signed full-suite receipt
         run: node tools/green-receipt/create-receipt.cjs
       - name: Independently verify signature, tree, counts, and rejection cases
-        run: node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem
+        run: node tools/green-receipt/verify-receipt.cjs artifacts/green-receipt/receipt.json artifacts/green-receipt/receipt-public.pem --commit "$GITHUB_SHA"
       - name: Upload signed green receipt and public key
         uses: actions/upload-artifact@v4
         with:
