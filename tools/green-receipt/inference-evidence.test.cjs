@@ -1,0 +1,8 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {evaluateBenchmark,verifyInferenceEvidence,inspectInferenceBenchmark}=require('./inference-evidence.cjs');
+const good=()=>({benchmark:'ollama-local-inference',endpoint:'http://127.0.0.1:11434',requestedModel:'qwen2.5:0.5b',reportedModel:'qwen2.5:0.5b',workers:2,tasks:4,successes:4,failures:[],durationMs:10000,generatedTokens:240,generatedTokensPerSecond:24,modelPullPerformed:false});
+test('valid loopback benchmark produces digest-bound positive throughput evidence',()=>{const e=evaluateBenchmark(good());assert.equal(e.status,'PASS');assert.equal(e.metric,24);assert.equal(verifyInferenceEvidence(e).valid,true);});
+test('missing benchmark is explicitly BLOCKED with zero metric',()=>{const e=inspectInferenceBenchmark(null);assert.equal(e.status,'BLOCKED');assert.equal(e.reason,'LIVE_BENCHMARK_NOT_PROVIDED');assert.equal(e.metric,0);assert.equal(verifyInferenceEvidence(e).valid,true);});
+test('cloud endpoint, model mismatch, pulls, failures and inconsistent throughput are rejected',()=>{for(const patch of [{endpoint:'https://api.example.com'},{reportedModel:'different-model'},{modelPullPerformed:true},{failures:[{task:1,code:'failed'}]},{generatedTokensPerSecond:99}]){const e=evaluateBenchmark({...good(),...patch});assert.equal(e.status,'BLOCKED');assert.equal(e.metric,0);assert.equal(verifyInferenceEvidence(e).valid,true);}});
+test('tampered benchmark or digest is rejected',()=>{const e=evaluateBenchmark(good());assert.equal(verifyInferenceEvidence({...e,benchmarkSha256:'0'.repeat(64)}).valid,false);assert.equal(verifyInferenceEvidence({...e,benchmark:{...e.benchmark,generatedTokens:1}}).valid,false);});
