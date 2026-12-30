@@ -80,7 +80,7 @@ function evaluate({headSha,gitHead,launch,inference,cascade}) {
   const cascadePass = !!cascade && cascade.schema === 'heavenzfire.cascade-proof.v1' && cascade.commitSha === gitHead && cascade.agentsCompleted === 10000 && cascade.uniqueAgents === 10000 && cascade.waves === 6 && cascade.shards === 120 && cascade.allCompleted === true && cascade.signing && cascade.signing.algorithm === 'Ed25519' && cascade.signing.verified === true && (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
   const evidenceSignatures = launchSignature.summarySignatureVerified === true &&
     launchSignature.workerReceiptsVerified === true && inferencePass;
-  const gates = {launch:launchPass,killRestart,inference:inferencePass,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
+  const gates = {launch:launchPass,killRestart,inference:inferencePass,inferenceThroughput,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
   return {gates,readiness:Object.values(gates).every(Boolean)?'PASS':'HOLD'};
 }
 function signEnvelope(unsigned) {
