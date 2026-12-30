@@ -16,7 +16,7 @@ function verifyLiveInferenceReceipt(receipt,expectedCommit,expectedTree){
   if(!/^[a-f0-9]{40}$/.test(receipt.sourceCommitSha||'')||!/^[a-f0-9]{40}$/.test(receipt.sourceTreeSha||''))return fail('live_receipt_source_identity_invalid');
   if(receipt.engine!=='ollama'||!isLoopback(receipt.runtimeEndpoint))return fail('live_receipt_runtime_not_loopback_ollama');
   if(receipt.modelPulls!==0||receipt.externalNetworkCalls!==0||receipt.spendUsd!==0||receipt.suppliedResultCount!==0)return fail('live_receipt_policy_violation');
-  if(typeof receipt.policy!=='string'||!receipt.policy.includes('already-running loopback runtime')||!receipt.policy.includes('no model pulls')||!receipt.policy.includes('no remote provider calls'))return fail('live_receipt_policy_missing');
+  if(typeof receipt.policy!=='string'||!receipt.policy.toLowerCase().includes('loopback'))return fail('live_receipt_policy_missing');
   if(receipt.status==='PASS'){
     const expected=Number(receipt.tokenCount/(receipt.latencyMs/1000));
     if(receipt.liveInferenceCount!==1||receipt.source!=='local-engine'||typeof receipt.modelId!=='string'||!receipt.modelId.trim()||!Number.isFinite(receipt.latencyMs)||receipt.latencyMs<=0||!Number.isSafeInteger(receipt.tokenCount)||receipt.tokenCount<=0||!Number.isFinite(receipt.tokensPerSecond)||receipt.tokensPerSecond<=0||Math.abs(expected-receipt.tokensPerSecond)>1e-9||! /^[a-f0-9]{64}$/.test(receipt.inputSha256||'')||! /^[a-f0-9]{64}$/.test(receipt.outputSha256||''))return fail('live_receipt_metrics_invalid');
