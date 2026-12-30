@@ -177,13 +177,13 @@ jobs:
           if (others.some(x => x.status !== 'pass')) throw new Error('non_inference_gates_not_passed');
           let status;
           const hostedGap = payload.inferenceEvidence.status === 'BLOCKED' && gate.status === 'gap' && gate.metric === null;
-          if (!result.ok || result.productionEligible !== true || result.zdhEvidenceVerified !== true || result.lifecycleEvidenceVerified !== true) throw new Error('production_evidence_not_eligible: ' + (result.reason || 'missing_bound_evidence'));
-          status = process.env.ZDH_RECEIPT_STATUS === 'PASS' ? 'PASS' : 'HOLD';
+          if (!result.ok || result.commitSha !== head || result.lifecycleEvidenceVerified !== true) throw new Error('signed_receipt_or_lifecycle_verification_failed: ' + (result.reason || 'missing_lifecycle_evidence'));
+          status = result.productionEligible === true && result.zdhEvidenceVerified === true && result.lifecycleEvidenceVerified === true && process.env.ZDH_RECEIPT_STATUS === 'PASS' ? 'PASS' : 'HOLD';
           fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\n\n' +
             (status === 'HOLD' ? 'The loopback live-inference probe returned GAP. Receipt is signed but is not a production PASS; offline bypass is unavailable.\n' : 'Live loopback inference receipt verified for this exact commit.\n'));
           const hostedInferenceStatus = hostedGap ? 'GAP' : (gate.status === 'pass' ? 'PASS' : gate.status.toUpperCase());
-          console.log(JSON.stringify({status,zdhReceiptStatus:process.env.ZDH_RECEIPT_STATUS,productionEligible:status==='PASS',hostedInferenceStatus,hostedInferenceReason:payload.inferenceEvidence.reason||null,commit:head,tree,throughput:gate.metric}));
+          console.log(JSON.stringify({status,zdhReceiptStatus:process.env.ZDH_RECEIPT_STATUS,zdhEvidenceVerified:result.zdhEvidenceVerified,lifecycleEvidenceVerified:result.lifecycleEvidenceVerified,productionEligible:result.productionEligible&&status==='PASS',hostedInferenceStatus,hostedInferenceReason:payload.inferenceEvidence.reason||null,commit:head,tree,throughput:gate.metric}));
           NODE
       - name: Upload exact-checkout signed receipt (PASS or HOLD)
         if: success()

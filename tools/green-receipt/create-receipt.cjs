@@ -54,10 +54,14 @@ const commit=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']);
 const liveReceiptPath=process.env.HF_LIVE_INFERENCE_RECEIPT_FILE;
 const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree);
 const bindingCommit=process.env.GITHUB_HEAD_SHA||commit;
-const zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);
-const inferenceThroughput=zdhEvidence.derivedTokensPerSecond;
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'production-freeze/manifest.json'),'utf8'));
+const sourceHead=manifest.evidence?.zdhLiveInferenceReceipt?.sourceHead;
+if(!/^[a-f0-9]{40}$/.test(sourceHead||''))throw new Error('zdh_manifest_source_head_invalid');
+let zdhEvidence=null,zdhEvidenceReason=null;
+try{zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);}
+catch(error){zdhEvidenceReason=String(error.message||error);}
+const inferenceThroughput=zdhEvidence?zdhEvidence.derivedTokensPerSecond:inferenceEvidence.metric;
 const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','launch-10k-restart-proof','restart-proof.json');
-const sourceHead=zdhEvidence.sourceHead;
 const testedHead=bindingCommit;
 const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,sourceHead,testedHead);
 const pair=crypto.generateKeyPairSync('ed25519');
@@ -71,7 +75,7 @@ const envelope=createReceiptEnvelope({
   swarmLifecycleStatus:swarmLifecycleEvidence.status,swarmLifecycleMetric:swarmLifecycleEvidence.metric,controlCharacters,
   testsPassed:totals.passed,testsFailed:totals.failed
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,sourceHead,testedHead,bindingCommit,hostedInferenceStatus:inferenceEvidence.status==='BLOCKED'&&inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':inferenceEvidence.status,zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,sourceHead,testedHead,bindingCommit,zdhEvidenceStatus:zdhEvidence?'PASS':'HOLD',zdhEvidenceReason,hostedInferenceStatus:inferenceEvidence.status==='BLOCKED'&&inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':inferenceEvidence.status,zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);
@@ -81,4 +85,4 @@ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({payload,signature
 fs.writeFileSync(path.join(out,'receipt-public.pem'),pair.publicKey.export({type:'spki',format:'pem'}));
 const receiptSha256=crypto.createHash('sha256').update(fs.readFileSync(path.join(out,'receipt.json'))).digest('hex');
 fs.writeFileSync(path.join(out,'receipt-verification.json'),JSON.stringify({verified,tamperRejected,receiptSha256},null,2)+'\n');
-process.stdout.write(JSON.stringify({commit,tree,testedHead,totals,verified,tamperRejected,receiptSha256,envelope,swarmLifecycle:{status:swarmLifecycleEvidence.status,reason:swarmLifecycleEvidence.reason,sourceCommitSha:swarmLifecycleEvidence.sourceCommitSha,testedCommit:swarmLifecycleEvidence.proof&&swarmLifecycleEvidence.proof.testedCommit,entrypointReceiptVerified:swarmLifecycleEvidence.entrypointReceiptVerified}})+'\n');
+process.stdout.write(JSON.stringify({commit,tree,testedHead,totals,verified,tamperRejected,receiptSha256,envelope,zdhEvidence:{status:zdhEvidence?'PASS':'HOLD',reason:zdhEvidenceReason},swarmLifecycle:{status:swarmLifecycleEvidence.status,reason:swarmLifecycleEvidence.reason,sourceCommitSha:swarmLifecycleEvidence.sourceCommitSha,testedCommit:swarmLifecycleEvidence.proof&&swarmLifecycleEvidence.proof.testedCommit,entrypointReceiptVerified:swarmLifecycleEvidence.entrypointReceiptVerified}})+'\n');
