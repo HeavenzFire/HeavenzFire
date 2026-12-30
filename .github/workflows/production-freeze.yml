@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   pull_request:
-    branches: [hardbake/local-orchestrator-dots]
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230-r2]
     paths:
       - 'production-freeze/**'
       - 'UnifiedField/LocalOrchestrator/**'
@@ -15,7 +15,7 @@ on:
       - '.github/workflows/production-freeze.yml'
       - '.github/workflows/dots-500-cloud.yml'
   push:
-    branches: [hardbake/local-orchestrator-dots, work/gpt-freeze-manifest]
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230-r2, work/gpt-freeze-manifest]
     paths:
       - 'production-freeze/**'
       - 'UnifiedField/LocalOrchestrator/**'
