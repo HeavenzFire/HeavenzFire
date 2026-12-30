@@ -1,17 +1,15 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {verify,verifyBinding,verifyFile,EVIDENCE_ONLY_PATHS}=require('./verify-zdh-live-inference-receipt.cjs');
+const {verify,validateEvidenceOnlyPaths,EVIDENCE_ONLY_PATHS}=require('./verify-zdh-live-inference-receipt.cjs');
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../../production-freeze/evidence/zdh-live-inference-receipt.v1.json'),'utf8'));
-const sourceHead='2a676d357f9ddd3b5b45bf289393030d9b1cf73e',bindingCommit='b'.repeat(40),bindingPaths=[...EVIDENCE_ONLY_PATHS];
-test('fresh receipt signature, canonical hash, model/blob and exact source head verify',()=>{const r=verify(fixture,sourceHead);assert.equal(r.valid,true);assert.equal(r.status,'PASS');assert.equal(r.canonicalSha256,'de7a8be40568eddd2ff9ae078faf853446787fcee265d7cb25e2399d76fe7e2e');});
-test('evidence-only binding accepts the immediate code ancestor',()=>{const r=verifyBinding(fixture,bindingCommit,sourceHead,bindingPaths);assert.equal(r.valid,true);assert.equal(r.evidenceOnlyBinding,true);});
-test('rejects tampered payload',()=>{const r=structuredClone(fixture);r.payload.predicted_per_second+=1;assert.equal(verify(r,sourceHead).valid,false);});
+const sourceHead='2a676d357f9ddd3b5b45bf289393030d9b1cf73e';
+test('pinned signer, signature, canonical hash, model/blob and interval throughput verify',()=>{const r=verify(fixture,sourceHead);assert.equal(r.valid,true);assert.equal(r.status,'PASS');assert.equal(r.canonicalSha256,'de7a8be40568eddd2ff9ae078faf853446787fcee265d7cb25e2399d76fe7e2e');assert.ok(Math.abs(r.derivedTokensPerSecond-20.552535186355442)<1e-9);});
+test('rejects tampered payload and canonical digest',()=>{const r=structuredClone(fixture);r.payload.tokens_predicted++;assert.equal(verify(r,sourceHead).valid,false);r.canonical_sha256='0'.repeat(64);assert.equal(verify(r,sourceHead).valid,false);});
 test('rejects tampered Ed25519 signature',()=>{const r=structuredClone(fixture);r.signature_base64='A'.repeat(88);assert.equal(verify(r,sourceHead).valid,false);});
-test('rejects tampered canonical hash',()=>{const r=structuredClone(fixture);r.canonical_sha256='0'.repeat(64);assert.equal(verify(r,sourceHead).valid,false);});
-test('rejects tampered source_head',()=>{const r=structuredClone(fixture);r.payload.source_head='c615164fcefec821071e48ad8e152355fec83d48';assert.equal(verify(r,sourceHead).valid,false);});
-test('rejects a receipt whose source_head is not the immediate code ancestor',()=>{const r=verifyBinding(fixture,bindingCommit,'c615164fcefec821071e48ad8e152355fec83d48',bindingPaths);assert.equal(r.valid,false);assert.equal(r.reason,'source_head_not_immediate_code_ancestor');});
-test('rejects any non-evidence code diff after source_head',()=>{const r=verifyBinding(fixture,bindingCommit,sourceHead,[...bindingPaths,'UnifiedField/LocalOrchestrator/swarm-advance.cjs']);assert.equal(r.valid,false);assert.equal(r.reason,'binding_diff_contains_non_evidence_or_unexpected_path');});
-test('rejects missing or unexpected evidence paths in binding diff',()=>{const r=verifyBinding(fixture,bindingCommit,sourceHead,bindingPaths.slice(1));assert.equal(r.valid,false);});
-test('stored receipt file hash is bound to the manifest value',()=>{const file=path.join(__dirname,'../../production-freeze/evidence/zdh-live-inference-receipt.v1.json');const r=verifyFile(file,bindingCommit,cryptoHash(fs.readFileSync(file)),{codeAncestorHead:sourceHead,changedPaths:bindingPaths});assert.equal(r.valid,true);assert.equal(r.status,'PASS');});
-test('stored receipt file tampering fails its manifest file hash',()=>{const file=path.join(__dirname,'../../production-freeze/evidence/zdh-live-inference-receipt.v1.json');const r=verifyFile(file,bindingCommit,'0'.repeat(64),{codeAncestorHead:sourceHead,changedPaths:bindingPaths});assert.equal(r.valid,false);assert.equal(r.reason,'receipt_file_hash_mismatch');});
-function cryptoHash(bytes){return require('node:crypto').createHash('sha256').update(bytes).digest('hex');}
+test('rejects receipt-supplied signer key substitution',()=>{const r=structuredClone(fixture);r.public_key_pem='-----BEGIN PUBLIC KEY-----\\nAAAA\\n-----END PUBLIC KEY-----\\n';assert.equal(verify(r,sourceHead).reason,'trusted_signer_identity_or_key_mismatch');});
+test('rejects wrong signer identity',()=>{const r=structuredClone(fixture);r.payload.signer='untrusted';assert.equal(verify(r,sourceHead).reason,'trusted_signer_identity_or_key_mismatch');});
+test('rejects interval throughput mismatch',()=>{const r=structuredClone(fixture);r.payload.predicted_per_second=100;assert.equal(verify(r,sourceHead).reason,'receipt_claims_or_interval_throughput_invalid');});
+test('rejects model, blob, engine, route, token, network and spend tampering',()=>{for(const [k,v] of [['model','other'],['model_blob_sha256','0'.repeat(64)],['engine','other'],['endpoint','https://example.invalid'],['tokens_evaluated',0],['network','internet'],['spend_usd',1]]){const r=structuredClone(fixture);r.payload[k]=v;assert.equal(verify(r,sourceHead).valid,false,k);}});
+test('source-head mismatch is HOLD, never PASS',()=>{const r=verify(fixture,'c'.repeat(40));assert.equal(r.status,'HOLD');assert.equal(r.exactHeadBound,false);});
+test('evidence-only path policy accepts the exact four declared paths',()=>{assert.equal(validateEvidenceOnlyPaths(EVIDENCE_ONLY_PATHS).valid,true);});
+test('evidence-only path policy rejects code, missing and unexpected paths',()=>{for(const paths of [[...EVIDENCE_ONLY_PATHS,'src/app.cjs'],EVIDENCE_ONLY_PATHS.slice(1),[...EVIDENCE_ONLY_PATHS,'extra.json']])assert.equal(validateEvidenceOnlyPaths(paths).valid,false);});
