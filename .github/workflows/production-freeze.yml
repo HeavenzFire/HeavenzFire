@@ -125,7 +125,7 @@ jobs:
       - name: Verify preserved ZDH receipt and enforce exact-final-HEAD binding
         run: |
           node --test tools/inference-mesh/verify-zdh-live-inference-receipt.test.cjs
-          node tools/inference-mesh/verify-zdh-live-inference-receipt.cjs production-freeze/evidence/zdh-live-inference-receipt.v1.json "$GITHUB_HEAD_SHA"
+          node tools/inference-mesh/verify-zdh-live-inference-receipt.cjs production-freeze/evidence/zdh-live-inference-receipt.v1.json "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Probe one already-running loopback Ollama runtime without pulling models
         env:
           HF_INFER_ENGINE: ollama
