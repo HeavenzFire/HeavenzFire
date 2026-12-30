@@ -209,10 +209,12 @@
       ]
     },
     "secretScan": "PENDING exact freeze branch; no pass claimed.",
-    "receipt": "PENDING: no completed signed receipt verified for exact base 927b1fcbd8cc8945715437ce9c7af4c72b46c790.",
+    "receipt": "Exact-head signed receipt must be verified; a live inferenceThroughput GAP receipt produces HOLD, never production PASS.",
     "blockers": [
       "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
-      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt."
+      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt.",
+      "Live inferenceThroughput remains BLOCKED until the exact-head loopback Ollama probe returns a signed PASS; GAP receipt is not production signoff.",
+      "Eight canonical private adapter/sample repositories remain not-created; repository creation connector unavailable and license attestations remain PENDING."
     ],
     "cutover": {
       "pr": 470,
@@ -310,6 +312,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/head-proof.yml",
     ".github/workflows/inference-mesh-hosted.yml",
     ".github/workflows/inferencemesh-provisioning-license.yml",
@@ -338,6 +341,9 @@
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
+    "tools/green-receipt/create-receipt.cjs",
+    "tools/green-receipt/inference-evidence.cjs",
+    "tools/green-receipt/inference-evidence.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
     "tools/green-receipt/receipt-envelope.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
@@ -400,5 +406,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "2a705301168ba15f3163221c09fbbdfdc447bd66801542467976fc1c0e95b8ee"
+  "manifestSha256": "a3bdbfdae6aa88b9f1d136a04e39baab3eb991f6090fc61d1e14ac8ab3fd8a9f"
 }
