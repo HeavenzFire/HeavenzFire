@@ -30,7 +30,7 @@ function argsFor(tool,prompt,model,provider){const p=tool.inputSchema?.propertie
 function findNumeric(value,keys,depth=0){if(!value||typeof value!=="object"||depth>5)return null;for(const k of keys)if(Number.isFinite(value[k])&&value[k]>=0)return value[k];for(const v of Object.values(value)){const found=findNumeric(v,keys,depth+1);if(found!==null)return found;}return null;}
 function resultText(result){const c=result?.content;if(Array.isArray(c)){const t=c.filter(x=>typeof x?.text==="string").map(x=>x.text).join("\n");if(t)return t;}if(typeof result?.text==="string")return result.text;return JSON.stringify(result);}
 function resultEmbedding(result){return result?.structuredContent?.embedding||result?.embedding||null;}
-async function memorySnapshot(statusTool){const raw=await rpc("tools/call",{name:statusTool.name,arguments:{}});const availableRamMb=findNumeric(raw,["availableRamMb","freeRamMb","freeMemoryMb","memoryAvailableMb"]);return{availableRamMb,raw};}
+async function memorySnapshot(statusTool){const raw=await rpc("tools/call",{name:statusTool.name,arguments:{}});const availableRamMb=findNumeric(raw,["availableRamMb","freeRamMb","freeMemoryMb","memoryAvailableMb"]);const processRssMb=findNumeric(raw,["processRssMb","rssMb","memoryRssMb"]);return{availableRamMb,processRssMb,raw};}
 async function unloadModel(tool,model){const field=schemaField(tool,["model","model_name","name"]);if(!field)throw Error("unload_tool_schema_missing_model_field");return rpc("tools/call",{name:tool.name,arguments:{[field]:model}});}
 async function hostedFallback(all,prompt,s){if(s.hostedEnabled!==true)return{ok:false,lane:"HOSTED_GAP",hosted:"GAP",error:"hosted_rotation_disabled"};const tool=all.find(t=>HOSTED_TOOLS.has(t.name));if(!tool)return{ok:false,lane:"HOSTED_GAP",hosted:"GAP",error:"no_own_MCP_hosted_rotation_tool"};const outcomes=[];for(const provider of(s.hostedRotation||DEFAULTS.hostedRotation)){if(!["gpt","gemini","grok"].includes(provider))continue;try{const result=await rpc("tools/call",{name:tool.name,arguments:argsForHosted(tool,prompt,provider)});return{ok:true,lane:"HOSTED_RESPONSE_UNVERIFIED",hosted:"MEASURED_RESPONSE",provider,providerIdentity:"GAP",tool:tool.name,result};}catch(e){outcomes.push({provider,error:String(e.message||e)});}}return{ok:false,lane:"HOSTED_GAP",hosted:"GAP",outcomes};}
 async function infer(prompt,allowHosted){
@@ -39,9 +39,9 @@ async function infer(prompt,allowHosted){
  const all=await tools(),statusTool=all.find(t=>t.name==="heavenzfire_status"),local=all.find(t=>LOCAL_TOOLS.has(t.name));
  if(!statusTool)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"own_MCP_status_tool_missing",route:{status:"MEMORY_GAP"}};
  let memory;try{memory=await memorySnapshot(statusTool);}catch(e){return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"measured_memory_unavailable:"+String(e.message||e),route:{status:"MEMORY_GAP"}};}
- const route=planRoute(prompt,{availableRamMb:memory.availableRamMb});
+ const route=planRoute(prompt,{availableRamMb:memory.availableRamMb,processRssMb:memory.processRssMb});
  if(route.status==="HUMAN_HANDOFF")return{ok:false,lane:"HUMAN_HANDOFF",hosted:"GAP",error:route.reason,route,takeWheel:evaluateTakeWheel({preauthorized:false,local:true,reversible:true,safeguarding:route.taskClass==="safeguarding",irreversible:route.taskClass==="privileged_or_external"})};
- if(route.status==="MEMORY_GAP"||route.status==="MEMORY_HOLD")return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:route.reason,route};
+ if(route.status==="MEMORY_GAP"||route.status==="MEMORY_HOLD"||route.status==="PROCESS_RSS_HOLD")return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:route.reason,route};
  if(!local)return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:"no_named_local_inference_tool_advertised_by_own_MCP",route};
  let first;
  try{first=await rpc("tools/call",{name:local.name,arguments:argsFor(local,prompt,route.model,"local")});}
@@ -56,7 +56,7 @@ async function infer(prompt,allowHosted){
   const refreshed=await memorySnapshot(statusTool);
   const alternate=route.model.includes("qwen2.5:7b")?"gemma3:4b-it-q4_K_M":"qwen2.5:7b-instruct-q4_K_M";
   const altProfile=alternate.startsWith("gemma")?{approximateWeightsMb:2560,kvCacheMb:768,runtimeMb:512,reserveMb:1024}:{approximateWeightsMb:4813,kvCacheMb:768,runtimeMb:512,reserveMb:1024};
-  if(refreshed.availableRamMb===null||refreshed.availableRamMb<requiredMemoryMb(altProfile))return{ok:true,lane:"LOCAL_DRAFT",requestedModel:route.model,activeModel:firstModel,modelIdentity:"GAP",tool:local.name,result:first,route,consensus:{status:"DUAL_RUN_GAP",reason:"second model memory budget not measured or not available"}};
+  if(refreshed.availableRamMb===null||refreshed.processRssMb===null||refreshed.processRssMb>6144||refreshed.availableRamMb<requiredMemoryMb(altProfile))return{ok:true,lane:"LOCAL_DRAFT",requestedModel:route.model,activeModel:firstModel,modelIdentity:"GAP",tool:local.name,result:first,route,consensus:{status:"DUAL_RUN_GAP",reason:"second model memory budget not measured or not available"}};
   const second=await rpc("tools/call",{name:local.name,arguments:argsFor(local,prompt,alternate,"local")});
   const secondModel=second?.structuredContent?.model||second?.model||null;
   const votes=[firstVote,{agent:alternate,text:resultText(second),embedding:resultEmbedding(second)}];
