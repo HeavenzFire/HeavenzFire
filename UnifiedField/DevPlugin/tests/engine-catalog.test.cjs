@@ -49,5 +49,5 @@ test('catalog does not overclaim current runtime, weights, or CI availability', 
 
 test('catalog contains no credential values or authorization headers', () => {
   const raw = fs.readFileSync(path.join(__dirname, '..', 'engine-catalog.json'), 'utf8');
-  assert.doesNotMatch(raw, /Bearer\\s+[A-Za-z0-9._-]{12,}|gh[pousr]_[A-Za-z0-9_]{20,}|api[_-]?key\\s*[:=]\\s*["'][^"']+["']/i);
+  assert.doesNotMatch(raw, /Bearer\s+[A-Za-z0-9._-]{12,}|gh[pousr]_[A-Za-z0-9_]{20,}|api[_-]?key\s*[:=]\s*["'][^"']+["']/i);
 });
