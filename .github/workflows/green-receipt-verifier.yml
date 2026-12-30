@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'tools/green-receipt/**'
+      - 'production-freeze/evidence/zdh-live-inference-receipt.v1.json'
+      - 'production-freeze/manifest.json'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
       - 'tools/readiness/**'
       - 'tools/swarm/**'
@@ -18,6 +20,8 @@ on:
       - hardbake/local-orchestrator-dots
     paths:
       - 'tools/green-receipt/**'
+      - 'production-freeze/evidence/zdh-live-inference-receipt.v1.json'
+      - 'production-freeze/manifest.json'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
       - 'tools/readiness/**'
       - 'tools/swarm/**'
