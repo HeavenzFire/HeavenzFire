@@ -104,8 +104,8 @@ elif engine=="llama.cpp":
     result=run([llama,"-m",model,"-p",PROMPT,"-n","100","--temp","0","--no-display-prompt"],300)
     elapsed=(time.perf_counter()-start)*1000
     output=(result.stdout if result else "")+"\n"+(result.stderr if result else "")
-    completion=re.search(r"eval time\\s*=\\s*[\\d.]+\\s*ms\\s*/\\s*(\\d+)\\s*tokens",output,re.I)
-    prompt=re.search(r"prompt eval time\\s*=\\s*[\\d.]+\\s*ms\\s*/\\s*(\\d+)\\s*tokens",output,re.I)
+    completion=re.search(r"eval time\s*=\s*[\\d.]+\s*ms\s*/\s*(\\d+)\s*tokens",output,re.I)
+    prompt=re.search(r"prompt eval time\s*=\s*[\\d.]+\s*ms\s*/\s*(\\d+)\s*tokens",output,re.I)
     count=int(completion.group(1)) if completion else 0
     if result and result.returncode==0 and count:
         receipt.update(promptTokens=int(prompt.group(1)) if prompt else 0,completionTokens=count,
