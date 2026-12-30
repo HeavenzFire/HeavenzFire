@@ -1,0 +1,137 @@
+{
+  "schema": "heavenzfire.inferencemesh.legal-capture-index.v1",
+  "captureStatus": "PARTIAL_CAPTURED_NOT_APPROVED",
+  "capturedAt": "2026-12-30T00:00:00Z",
+  "sourceLicenseCaptures": [
+    {
+      "repository": "ollama/ollama",
+      "revision": "213dce9551b99ccf679f8b31fb5c095c3a46ae50",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
+      "spdx": "MIT",
+      "sha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc",
+      "bytes": 1058,
+      "storedAt": "artifacts/inference-mesh/legal-captures/ollama-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "ggml-org/llama.cpp",
+      "revision": "2bbde6cd123cb9e344cb7fe4f58746c7f28a204d",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
+      "spdx": "MIT",
+      "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
+      "bytes": 1078,
+      "storedAt": "artifacts/inference-mesh/legal-captures/llama-cpp-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "ggml-org/whisper.cpp",
+      "revision": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
+      "spdx": "MIT",
+      "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
+      "bytes": 1078,
+      "storedAt": "artifacts/inference-mesh/legal-captures/whisper-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "huggingface/sentence-transformers",
+      "revision": "a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
+      "spdx": "Apache-2.0",
+      "sha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a",
+      "bytes": 11338,
+      "storedAt": "artifacts/inference-mesh/legal-captures/embeddings-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    }
+  ],
+  "adapterLicenseCaptures": [
+    {
+      "repository": "HeavenzFire/hf-inference-openai-compat",
+      "path": "LICENSE",
+      "branch": "hardbake/adapter-license-integration-20261229",
+      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "bytes": 1071,
+      "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-gpt",
+      "path": "LICENSE",
+      "branch": "hardbake/adapter-license-integration-20261229",
+      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "bytes": 1071,
+      "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-gemini",
+      "path": "LICENSE",
+      "branch": "hardbake/adapter-license-integration-20261229",
+      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "bytes": 1071,
+      "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-muse",
+      "path": "LICENSE",
+      "branch": "hardbake/adapter-license-integration-20261229",
+      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "bytes": 1071,
+      "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    }
+  ],
+  "providerTerms": [
+    {
+      "repository": "hf-inference-supplied-gpt",
+      "provider": "OpenAI",
+      "reference": "https://openai.com/policies/services-agreement/",
+      "status": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
+      "sha256": null,
+      "reviewedBy": null,
+      "approved": false
+    },
+    {
+      "repository": "hf-inference-supplied-gemini",
+      "provider": "Google",
+      "reference": "https://ai.google.dev/gemini-api/terms",
+      "status": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
+      "sha256": null,
+      "reviewedBy": null,
+      "approved": false
+    },
+    {
+      "repository": "hf-inference-supplied-muse",
+      "provider": null,
+      "reference": null,
+      "status": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
+      "sha256": null,
+      "reviewedBy": null,
+      "approved": false
+    }
+  ],
+  "remainingRequirements": [
+    "Exact model ID and immutable model revision for each runtime",
+    "Authoritative model, dataset, and tokenizer license captures with exact-byte SHA-256",
+    "Usage restrictions and redistribution rights review",
+    "OpenAI API/business terms and Google Gemini API terms captured as exact bytes and reviewed",
+    "Muse provider identity and authoritative terms",
+    "Named authorized human legal reviewer, review timestamp, written approval, and explicit useAllowed=true"
+  ],
+  "approvalPolicy": {
+    "defaultUseAllowed": false,
+    "reviewerMustBeNamedAndAuthorized": true,
+    "approvalMustBeWrittenAndScoped": true,
+    "sourceAndModelLicensesAreSeparate": true,
+    "missingOrAmbiguousEvidenceMeans": "BLOCKED"
+  }
+}
