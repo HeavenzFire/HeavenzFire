@@ -59,7 +59,7 @@ function verifyEntrypointReceipt(file,proof){
 }
 function inspectSwarmLifecycleReceipt(file,sourceHead,testedCommit=sourceHead){
  if(!file||!fs.existsSync(file))return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'GAP',reason:'SWARM_LIFECYCLE_PROOF_NOT_PROVIDED',metric:null,sourceCommitSha:sourceHead,proof:null,proofSha256:null};
- let proof,raw;try{raw=fs.readFileSync(file);proof=JSON.parse(raw.toString('utf8'));}catch{return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'GAP',reason:'SWARM_LIFECYCLE_PROOF_UNREADABLE',metric:null,sourceCommitSha:head,proof:null,proofSha256:null};}
+ let proof,raw;try{raw=fs.readFileSync(file);proof=JSON.parse(raw.toString('utf8'));}catch{return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'GAP',reason:'SWARM_LIFECYCLE_PROOF_UNREADABLE',metric:null,sourceCommitSha:sourceHead,proof:null,proofSha256:null};}
  if(proof&&proof.schema==='heavenzfire.exact-entrypoint-kill-restart-proof.v1'){
   let proofSignature='',proofPublicKeyPem='',entrypointReceiptVerified=false;
   try{
@@ -73,7 +73,7 @@ function inspectSwarmLifecycleReceipt(file,sourceHead,testedCommit=sourceHead){
   return checked.valid?evidence:{...evidence,status:'FAIL',reason:checked.reason,metric:null};
  }
  const evidence={schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,metric:metricFrom(proof),sourceCommitSha:sourceHead,proof,proofSha256:sha256(Buffer.from(canonical(proof)))};
- const checked=verifySwarmLifecycleEvidence(evidence,head);
+ const checked=verifySwarmLifecycleEvidence(evidence,sourceHead,testedCommit);
  return checked.valid?evidence:{...evidence,status:'FAIL',reason:checked.reason,metric:null};
 }
 module.exports={canonical,sha256,verifySignedDocument,metricFrom,verifySwarmLifecycleEvidence,inspectSwarmLifecycleReceipt};

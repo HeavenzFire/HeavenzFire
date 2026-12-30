@@ -177,7 +177,7 @@ jobs:
           if (others.some(x => x.status !== 'pass')) throw new Error('non_inference_gates_not_passed');
           let status;
           const hostedGap = payload.inferenceEvidence.status === 'BLOCKED' && gate.status === 'gap' && gate.metric === null;
-          if (!(result.ok || (result.reason === 'gate_gap:inferenceThroughput' && hostedGap))) throw new Error('signed_receipt_or_hosted_gap_invalid: ' + result.reason);
+          if (!result.ok || result.productionEligible !== true || result.zdhEvidenceVerified !== true || result.lifecycleEvidenceVerified !== true) throw new Error('production_evidence_not_eligible: ' + (result.reason || 'missing_bound_evidence'));
           status = process.env.ZDH_RECEIPT_STATUS === 'PASS' ? 'PASS' : 'HOLD';
           fs.appendFileSync(process.env.GITHUB_ENV, 'INFERENCE_GATE_STATUS=' + status + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Production freeze: ' + status + '\n\n' +
