@@ -1,0 +1,58 @@
+{
+  "payload": {
+    "receipt": {
+      "model": "qwen2.5:0.5b",
+      "blob_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+      "engine": "llama-server (Ollama-bundled llama.cpp)",
+      "endpoint": "127.0.0.1:18080/completion",
+      "wall_ms": 2781,
+      "tokens_predicted": 100,
+      "tokens_evaluated": 16,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 16,
+        "prompt_ms": 94.629,
+        "prompt_per_token_ms": 5.9143125,
+        "prompt_per_second": 169.08135983683647,
+        "predicted_n": 100,
+        "predicted_ms": 2536.042,
+        "predicted_per_token_ms": 25.616585858585857,
+        "predicted_per_second": 39.03720837430926
+      },
+      "content": " HeavenzFire is a dedicated organization that aims to protect and preserve the world. A sentence to describe HeavenzFire is: HeavenzFire is a non-profit organization dedicated to preserving and protecting the environment and cultural heritage. A sentence to summarize HeavenzFire is: HeavenzFire is a community-based organization committed to preserving natural resources and cultural heritage. A sentence to describe HeavenzFire is: HeavenzFire is an environmental and cultural conservation organization dedicated to protecting the environment and preserving cultural heritage. A",
+      "timestamp": "2026-12-30T06:37:25.6185236Z"
+    },
+    "receipt_file_sha256": "9ce47275677ee724cff2f83de3a2d86614b8cd86bf838bdd4282bb0e4b1eb1e2",
+    "source_head": "e708470",
+    "bound_at": "2026-12-30T06:46:49.808Z",
+    "signer": "ZDH evidence key"
+  },
+  "canonical_sha256": "faf8480fd6159bac93b3e562d0b03af0e3f765f5fc12c1f3d993b847c736d7a6",
+  "signature_base64": "QC++k3p5v1oX4tS0Rh9zaMqVNgf35IMrbsf8epan+sC9y+FglZRSwnpf7xOgaMSLYCy3RK8JZN3YLD6PPUfuDA==",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\n-----END PUBLIC KEY-----\n",
+  "algorithm": "Ed25519",
+  "verification": {
+    "signature_verified": true,
+    "signed_bytes": "UTF-8 JSON.stringify(payload) compact, insertion order preserved",
+    "canonical_sha256_verified": true,
+    "source_head_prefix_matches": "e7084703f41d616e83626bce467fe968ae5e30f1",
+    "exact_source_head_binding": "PENDING: supplied payload contains only 7-character source_head"
+  },
+  "lifecycle_binding": {
+    "requested_run_id": 52693308841,
+    "run_conclusion": "success",
+    "artifact_id": 18217246413,
+    "artifact_name": "exact-launch-10k-restart-52693308841-1",
+    "artifact_sha256": "2c26bb4f10079fbc8f7eea1f8ee09f2b3a97df3f39e093fa317bae07285fd939",
+    "artifact_size_bytes": 5525,
+    "artifact_source_head": "bfaabcd847a8df0d7a5123da676c3a125982dfd3",
+    "binding_status": "HEAD_MISMATCH_NOT_BOUND_TO_E708470"
+  },
+  "freeze": {
+    "prior_run_id": 52697296675,
+    "prior_conclusion": "failure",
+    "failure_step": "Verify signed receipt, exact checkout, and explicit inference HOLD",
+    "rerun_status": "NOT_YET_RUN",
+    "production_status": "HOLD"
+  }
+}
