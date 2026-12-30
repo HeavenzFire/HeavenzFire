@@ -82,4 +82,4 @@ The SHA-256 hash chain records state transitions and binds the exported state sn
 
 ## Test status
 
-The committed Node suite contains 17 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Independent review is optional advice, not a merge or execution prerequisite. Record exact command, test count, pass/fail totals, runtime version, and exact HEAD SHA from actual CI or local execution. No CI result is claimed until a run for the final commit is observed.
+The committed Node suite contains 18 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Independent review is optional advice, not a merge or execution prerequisite. Record exact command, test count, pass/fail totals, runtime version, and exact HEAD SHA from actual CI or local execution. No CI result is claimed until a run for the final commit is observed.
