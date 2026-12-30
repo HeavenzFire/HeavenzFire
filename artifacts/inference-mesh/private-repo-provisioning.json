@@ -65,7 +65,7 @@
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-openai-compat",
+      "repository": "heavenzfire-inference-openai-compat",
       "engine": "OpenAI-compatible",
       "visibility": "private",
       "status": "NOT_CREATED",
