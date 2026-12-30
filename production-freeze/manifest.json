@@ -385,7 +385,9 @@
     "UnifiedField/LocalOrchestrator/forked-dot-pool.cjs",
     "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
     "tools/swarm/launch-10k.test.cjs",
-    "tools/swarm/merge-quorum.test.cjs"
+    "tools/swarm/merge-quorum.test.cjs",
+    "production-freeze/evidence/zdh-llama-server-evidence.v1.json",
+    "tools/green-receipt/zdh-external-receipt-e708470.json"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -440,5 +442,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "506ab33441ffda030d55f06d1ae766a24201b35717c8a21eca32a6d152796522"
+  "manifestSha256": "76aa5c336ef9c717c8a35cdaac70c998a650f9dbbd07abb65c15764b568943c3"
 }
