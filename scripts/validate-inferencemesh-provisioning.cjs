@@ -26,10 +26,44 @@ if (new Set(actual).size !== actual.length) errors.push('duplicate_private_repos
 for (const item of targets) {
   if (item.visibility !== 'private' || item.repositoryVisibilityVerified !== true ||
       item.existingRepo !== manifest.owner + '/' + item.name) errors.push('private_repository_visibility_not_verified:' + item.name);
-  if (item.adapterStatus !== 'implemented-pr-open' ||
-      typeof item.adapterPullRequest !== 'string' ||
-      !new RegExp('^https://github\\.com/' + manifest.owner + '/' + item.name + '/pull/[0-9]+$').test(item.adapterPullRequest)) {
-    errors.push('adapter_pull_request_not_recorded_open:' + item.name);
+  const pullRequestRecorded = typeof item.adapterPullRequest === 'string' &&
+    new RegExp('^https://github\\.com/' + manifest.owner + '/' + item.name + '/pull/[0-9]+
+  const license = item.licenseRequirements;
+  if (!license || license.status !== 'PENDING_EVIDENCE' ||
+      typeof license.catalogSourceLicenseClaim !== 'string' ||
+      !['per-model', 'provider-terms'].includes(license.modelLicenseClass) ||
+      typeof license.modelLicenseEvidenceStatus !== 'string' ||
+      !license.modelLicenseEvidenceStatus.startsWith('PENDING_') ||
+      !['PENDING_REVIEW', 'NOT_APPLICABLE'].includes(license.sourceLicenseEvidenceStatus) ||
+      !Array.isArray(license.requiredEvidence) || license.requiredEvidence.length === 0 ||
+      license.modelWeightsPulled !== false || license.modelWeightsVendored !== false) {
+    errors.push('license_requirements_incomplete:' + item.name);
+  }
+}
+const result = {
+  schema: 'heavenzfire.inferencemesh.provisioning-validation.v1',
+  status: errors.length ? 'BLOCKED' : 'GAP',
+  targetCount: targets.length,
+  targets: actual,
+  creationAvailable: false,
+  repositoriesAlreadyExist: targets.filter(item => item.repositoryVisibilityVerified === true).length,
+  adapterPullRequestsOpen: targets.filter(item => item.adapterStatus === 'implemented-pr-open').length,\n  adapterPullRequestsMerged: targets.filter(item => item.adapterStatus === 'implemented-merged-to-hardbake-branch').length,\n  adaptersMergedToMain: 0,
+  executionPerformed: false,
+  repositoryPulls: 0,
+  modelPulls: 0,
+  spendUsd: 0,
+  licenseAttestationsPending: targets.filter(item => item.licenseRequirements && item.licenseRequirements.status === 'PENDING_EVIDENCE').length,
+  errors
+};
+process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+if (errors.length) process.exitCode = 1;
+).test(item.adapterPullRequest);
+  const adapterMergedToHardbake = item.adapterStatus === 'implemented-merged-to-hardbake-branch' &&
+    item.adapterBranch === 'hardbake/adapter-license-integration-20261229' &&
+    /^[a-f0-9]{40}$/.test(item.adapterMergeCommitSha || '');
+  const adapterPullRequestOpen = item.adapterStatus === 'implemented-pr-open';
+  if (!pullRequestRecorded || (!adapterMergedToHardbake && !adapterPullRequestOpen)) {
+    errors.push('adapter_branch_or_pull_request_status_invalid:' + item.name);
   }
   const license = item.licenseRequirements;
   if (!license || license.status !== 'PENDING_EVIDENCE' ||
