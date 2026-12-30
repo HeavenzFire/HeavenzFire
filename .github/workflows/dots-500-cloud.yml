@@ -1,4 +1,5 @@
 name: Dots Cascade 10000
+# Current-head rerun marker: latest-wins sweep fixed and adapter policy hardbaked.
 # Final compound proof rerun marker; pin loopback transport adapter hardbake at this exact HEAD.
 # Waves: 500 -> 1000 -> 2000 -> 4000 -> 8000 -> 10000 cap, prior artifacts.
 # Node24: upload-artifact v7, download-artifact v8. No checkout action:
