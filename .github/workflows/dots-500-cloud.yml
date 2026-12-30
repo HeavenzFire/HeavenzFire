@@ -12,7 +12,26 @@ name: Dots Cascade 10000
   workflow_dispatch:
   push:
     branches: [hardbake/local-orchestrator-dots]
-    paths: ['.github/workflows/dots-500-cloud.yml', '.github/workflows/inference-mesh.yml', 'UnifiedField/InferenceFabric/hybrid-provider-adapters.cjs', 'UnifiedField/InferenceMesh/adapter-transports.test.cjs', 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs', 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs', 'tools/readiness/cascade-proof.cjs', 'tools/readiness/head-proof.cjs', 'UnifiedField/LocalOrchestrator/swarm-advance.cjs', 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs']
+    paths:
+      - '.github/workflows/dots-500-cloud.yml'
+      - '.github/workflows/inference-mesh.yml'
+      - 'UnifiedField/InferenceFabric/hybrid-provider-adapters.cjs'
+      - 'UnifiedField/InferenceMesh/adapter-transports.test.cjs'
+      - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
+      - 'UnifiedField/LocalOrchestrator/dots-cascade-agent.cjs'
+      - 'UnifiedField/LocalOrchestrator/dots-hardbake.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
+      - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
+      - 'artifacts/inference-mesh/license-attestations.json'
+      - 'scripts/attest-inferencemesh-licenses.cjs'
+      - 'scripts/validate-inferencemesh-provisioning.cjs'
+      - 'tools/inference-mesh/consume-supplied-results.cjs'
+      - 'tools/inference-mesh/hosted-probe.cjs'
+      - 'tools/inference-mesh/live-throughput-probe.cjs'
+      - 'tools/readiness/cascade-proof.cjs'
+      - 'tools/readiness/head-proof.cjs'
+      - 'UnifiedField/LocalOrchestrator/swarm-advance.cjs'
+      - 'UnifiedField/LocalOrchestrator/swarm-advance.test.cjs'
 permissions:
   contents: read
 concurrency:
