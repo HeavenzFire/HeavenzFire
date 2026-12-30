@@ -40,6 +40,7 @@ on:
       - '.github/workflows/inferencemesh-provisioning-license.yml'
 permissions:
   contents: read
+  actions: read
   id-token: write
   attestations: write
 jobs:
@@ -117,6 +118,11 @@ jobs:
           print('secret_pattern_scan_passed')
           PY
 
+      - name: Verify signed prior lifecycle runs and artifact digests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HF_SWARM_LIFECYCLE_PROOF_FILE: ${{ runner.temp }}/swarm-lifecycle-evidence.json
+        run: node production-freeze/lifecycle-run-evidence.cjs
       - name: Probe one already-running loopback Ollama runtime without pulling models
         env:
           HF_INFER_ENGINE: ollama
@@ -125,6 +131,7 @@ jobs:
       - name: Generate exact-checkout signed green receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
+          HF_SWARM_LIFECYCLE_PROOF_FILE: ${{ runner.temp }}/swarm-lifecycle-evidence.json
         run: node tools/green-receipt/create-receipt.cjs
       - name: Verify signed receipt, exact checkout, and explicit inference HOLD
         shell: bash
