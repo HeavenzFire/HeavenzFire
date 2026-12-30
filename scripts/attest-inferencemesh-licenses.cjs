@@ -50,7 +50,7 @@ for (const entry of attestations) {
   if (typeof entry.catalogSourceLicenseClaim !== 'string' || !entry.catalogSourceLicenseClaim.trim()) {
     errors.push(entry.repository + ': catalog source-license claim is required');
   }
-  if (!['PENDING_REVIEW', 'REVIEWED_BY_PROJECT_APPROVER', 'NOT_APPLICABLE'].includes(entry.sourceLicenseEvidenceStatus)) {
+  if (!['PENDING_REVIEW', 'REVIEWED_BY_PROJECT_APPROVER', 'OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY', 'NOT_APPLICABLE'].includes(entry.sourceLicenseEvidenceStatus)) {
     errors.push(entry.repository + ': source license evidence status must remain explicit');
   }
   if (!['per-model', 'provider-terms'].includes(entry.modelLicenseClass)) {
