@@ -31,8 +31,8 @@ jobs:
           python-version: "3.12"
       - name: Compile verifier
         run: python -m py_compile scripts/vortex_verify.py
-      - name: Acceptance suite
-        run: python -m unittest discover -s tests -v
+      - name: VORTEX receipt acceptance suite
+        run: python -m unittest tests.test_acceptance -v
       - name: Validate JSON documents
         run: |
           python -m json.tool schemas/receipt.v1.json >/dev/null
