@@ -14,7 +14,7 @@ name: Dots Cascade 10000
 'on':
   workflow_dispatch:
   push:
-    branches: [hardbake/local-orchestrator-dots]
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230]
     paths:
       - '.github/workflows/dots-500-cloud.yml'
       - '.github/workflows/inference-mesh.yml'
