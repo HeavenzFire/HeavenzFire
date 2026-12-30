@@ -1,6 +1,6 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');\nconst {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
 const {evaluateLiveInferenceReceipt,canonical:evidenceCanonical}=require('./inference-evidence.cjs');
 const {signEnvelope}=require('../readiness/head-proof.cjs');
 const {canonical:swarmCanonical,sha256:swarmSha256,metricFrom}=require('./swarm-lifecycle-evidence.cjs');
@@ -12,6 +12,9 @@ function makeSwarmEvidence(){const proof=signEnvelope({schema:'heavenzfire.head-
 const inferenceEvidence=evaluateLiveInferenceReceipt(makeLiveReceipt(),commit,tree);
 if(inferenceEvidence.status!=='PASS')throw new Error('test_live_receipt_invalid:'+JSON.stringify(inferenceEvidence.errors));
 const swarmLifecycleEvidence=makeSwarmEvidence();
+const zdhDocument=JSON.parse(fs.readFileSync(path.join(__dirname,'../../production-freeze/evidence/zdh-llama-server-evidence.v1.json'),'utf8'));
+const zdhExternalEvidence=verifyEvidenceDocument(zdhDocument,{expectedCommit:commit,resolveCommit:prefix=>'e7084703f41d616e83626bce467fe968ae5e30f1'.startsWith(prefix)?'e7084703f41d616e83626bce467fe968ae5e30f1':null});
+
 const gates=[
  {name:'consensus',status:'pass',metric:0.67},
  {name:'inferenceThroughput',status:'pass',metric:10},
@@ -21,7 +24,7 @@ const gates=[
 ];
 function signed(overrides={}){
  const envelope={commitSha:commit,envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:gates.map(g=>({...g})),timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
- const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||swarmLifecycleEvidence),envelope};
+ const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||swarmLifecycleEvidence),zdhExternalEvidence:structuredClone(overrides.zdhExternalEvidence||zdhExternalEvidence),envelope};
  if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.gates)payload.envelope.gates=overrides.gates;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
  return{algorithm:'Ed25519',payload,signature:crypto.sign(null,Buffer.from(canonical(payload)),pair.privateKey).toString('base64')};
 }
@@ -58,4 +61,13 @@ test('signed receipt accepts exact-head 128-worker SIGKILL/recovery lifecycle ev
  gs[2]={name:'swarmLifecycle',status:'pass',metric:evidence.metric};
  const result=check(signed({gates:gs,swarmLifecycleEvidence:evidence}));
  assert.equal(result.ok,true,result.reason);assert.equal(result.readiness,'PASS');assert.equal(result.offlineEligible,true);
+});
+
+test('signed receipt binds verified ZDH provenance and rejects tampered or missing provenance',()=>{
+ const tampered=signed();tampered.payload.zdhExternalEvidence.status='VERIFIED';
+ tampered.signature=crypto.sign(null,Buffer.from(canonical(tampered.payload)),pair.privateKey).toString('base64');
+ assert.equal(check(tampered).reason,'zdh_external_evidence_invalid');
+ const missing=signed();delete missing.payload.zdhExternalEvidence;
+ missing.signature=crypto.sign(null,Buffer.from(canonical(missing.payload)),pair.privateKey).toString('base64');
+ assert.equal(check(missing).reason,'zdh_external_evidence_missing');
 });
