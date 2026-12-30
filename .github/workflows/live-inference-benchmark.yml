@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'hardbake/local-orchestrator-dots'
+      - 'hardbake/final-signoff-20261230-r2'
       - 'hardbake/live-inference-honest-gate-20261230'
   workflow_dispatch:
 permissions:
