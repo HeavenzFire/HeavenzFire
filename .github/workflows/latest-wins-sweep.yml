@@ -1,28 +1,29 @@
-name: Latest-wins sweep all workflows
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+name: Latest-wins workflow policy audit
 
 on:
+  workflow_dispatch:
   push:
     branches: [hardbake/local-orchestrator-dots]
     paths:
-      - '.github/workflows/**'
       - 'scripts/apply-latest-wins-all.cjs'
 
 permissions:
   contents: read
 
+concurrency:
+  group: latest-wins-audit-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  sweep:
+  audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: hardbake/local-orchestrator-dots
-          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Apply per-workflow latest-wins policy
+      - name: Audit workflow concurrency without modifying workflow files
         run: node scripts/apply-latest-wins-all.cjs
