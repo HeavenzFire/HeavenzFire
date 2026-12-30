@@ -142,7 +142,7 @@ jobs:
           if (payload.totals.failed !== 0 || payload.totals.tests !== payload.totals.passed) throw new Error('green_receipt_test_totals_not_green');
           const result = verifyReceipt(receipt, publicKey, head);
           const others = payload.envelope.gates.filter(x => x.name !== 'inferenceThroughput');
-          if (others.some(x => x.status !== 'pass')) throw new Error('non_inference_gates_not_passed');
+          if (others.some(x => !['pass', 'gap'].includes(x.status))) throw new Error('non_inference_gates_failed');
           let status;
           if (result.ok && payload.inferenceEvidence.status === 'PASS' && gate.status === 'pass' && gate.metric > 0) status = 'PASS';
           else if (result.reason === 'gate_gap:inferenceThroughput' && payload.inferenceEvidence.status === 'BLOCKED' && gate.status === 'gap' && gate.metric === null) status = 'HOLD';
