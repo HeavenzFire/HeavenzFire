@@ -310,6 +310,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/dots-500-cloud.yml",
     ".github/workflows/head-proof.yml",
     ".github/workflows/inference-mesh-hosted.yml",
     ".github/workflows/inferencemesh-provisioning-license.yml",
@@ -400,5 +401,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "2a705301168ba15f3163221c09fbbdfdc447bd66801542467976fc1c0e95b8ee"
+  "manifestSha256": "cb2deb1866bed24d446257298e72b0de44868ecf1702ad744fd0f36ec96b4918"
 }
