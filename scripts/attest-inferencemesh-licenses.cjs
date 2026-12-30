@@ -48,5 +48,5 @@ const result = {
   networkCalls: 0,
   modelPulls: 0
 };
-process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
