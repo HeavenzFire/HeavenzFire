@@ -50,26 +50,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Locate successful exact-code-head lifecycle artifact
+      - name: Locate successful exact-tested-head lifecycle artifact
         id: lifecycle
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
             const manifest = JSON.parse(fs.readFileSync('production-freeze/manifest.json', 'utf8'));
-            const codeHead = manifest.evidence?.zdhLiveInferenceReceipt?.sourceHead;
-            if (!/^[a-f0-9]{40}$/.test(codeHead || '')) throw new Error('zdh_code_head_missing');
+            const sourceHead = manifest.evidence?.zdhLiveInferenceReceipt?.sourceHead;
+            const testedHead = context.payload.pull_request?.head?.sha || context.sha;
+            if (!/^[a-f0-9]{40}$/.test(sourceHead || '')) throw new Error('zdh_source_head_missing');
+            if (!/^[a-f0-9]{40}$/.test(testedHead || '')) throw new Error('tested_code_head_missing');
             let selected = null;
             for (let attempt = 0; attempt < 36 && !selected; attempt++) {
               const runs = await github.rest.actions.listWorkflowRuns({
                 owner: context.repo.owner, repo: context.repo.repo,
-                workflow_id: 'launch-10k-restart-proof.yml', head_sha: codeHead,
+                workflow_id: 'launch-10k-restart-proof.yml', head_sha: testedHead,
                 event: 'pull_request', per_page: 50
               });
-              selected = (runs.data.workflow_runs || []).find(r => r.status === 'completed' && r.conclusion === 'success');
+              selected = (runs.data.workflow_runs || []).find(r => r.status === 'completed' && r.conclusion === 'success' && r.head_sha === testedHead);
               if (!selected) await new Promise(resolve => setTimeout(resolve, 20000));
             }
-            if (!selected) throw new Error('exact_head_lifecycle_run_not_terminal_success:' + codeHead);
+            if (!selected) throw new Error('exact_tested_head_lifecycle_run_not_terminal_success:' + testedHead);
             const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
               owner: context.repo.owner, repo: context.repo.repo, run_id: selected.id, per_page: 100
             });
@@ -77,7 +79,7 @@ jobs:
             if (!artifact) throw new Error('exact_head_lifecycle_artifact_missing:' + selected.id);
             core.setOutput('run_id', String(selected.id));
             core.setOutput('artifact_name', artifact.name);
-            core.info(JSON.stringify({runId:selected.id,headSha:selected.head_sha,artifact:artifact.name,conclusion:selected.conclusion}));
+            core.info(JSON.stringify({runId:selected.id,sourceHead,testedHead,headSha:selected.head_sha,artifact:artifact.name,conclusion:selected.conclusion}));
       - name: Download signed exact-head lifecycle proof
         uses: actions/download-artifact@v4
         with:
