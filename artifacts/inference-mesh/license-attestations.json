@@ -10,7 +10,26 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "MIT",
+      "sourceUpstream": "https://github.com/ggml-org/whisper.cpp",
+      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "modelLicenseClass": "per-model",
+      "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+      "requiredEvidence": [
+        "upstreamSourceRevision",
+        "sourceLicenseEvidence",
+        "exactModelId",
+        "exactModelRevision",
+        "modelLicenseEvidence",
+        "datasetLicenseEvidence",
+        "tokenizerLicenseEvidence",
+        "usageRestrictionsReviewed",
+        "redistributionRightsReviewed"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": false
     },
     {
       "repository": "heavenzfire-inference-embeddings",
@@ -20,7 +39,26 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "Apache-2.0",
+      "sourceUpstream": "https://github.com/UKPLab/sentence-transformers",
+      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "modelLicenseClass": "per-model",
+      "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+      "requiredEvidence": [
+        "upstreamSourceRevision",
+        "sourceLicenseEvidence",
+        "exactModelId",
+        "exactModelRevision",
+        "modelLicenseEvidence",
+        "datasetLicenseEvidence",
+        "tokenizerLicenseEvidence",
+        "usageRestrictionsReviewed",
+        "redistributionRightsReviewed"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": false
     },
     {
       "repository": "heavenzfire-inference-ollama",
@@ -30,7 +68,26 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "MIT",
+      "sourceUpstream": "https://github.com/ollama/ollama",
+      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "modelLicenseClass": "per-model",
+      "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+      "requiredEvidence": [
+        "upstreamSourceRevision",
+        "sourceLicenseEvidence",
+        "exactModelId",
+        "exactModelRevision",
+        "modelLicenseEvidence",
+        "datasetLicenseEvidence",
+        "tokenizerLicenseEvidence",
+        "usageRestrictionsReviewed",
+        "redistributionRightsReviewed"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": false
     },
     {
       "repository": "heavenzfire-inference-llama-cpp",
@@ -40,7 +97,26 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "MIT",
+      "sourceUpstream": "https://github.com/ggml-org/llama.cpp",
+      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "modelLicenseClass": "per-model",
+      "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+      "requiredEvidence": [
+        "upstreamSourceRevision",
+        "sourceLicenseEvidence",
+        "exactModelId",
+        "exactModelRevision",
+        "modelLicenseEvidence",
+        "datasetLicenseEvidence",
+        "tokenizerLicenseEvidence",
+        "usageRestrictionsReviewed",
+        "redistributionRightsReviewed"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": false
     },
     {
       "repository": "heavenzfire-inference-openai-compat",
@@ -50,7 +126,26 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "adapter-original",
+      "sourceUpstream": null,
+      "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+      "modelLicenseClass": "per-model",
+      "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+      "requiredEvidence": [
+        "upstreamSourceRevision",
+        "sourceLicenseEvidence",
+        "exactModelId",
+        "exactModelRevision",
+        "modelLicenseEvidence",
+        "datasetLicenseEvidence",
+        "tokenizerLicenseEvidence",
+        "usageRestrictionsReviewed",
+        "redistributionRightsReviewed"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": false
     },
     {
       "repository": "heavenzfire-brain-samples-gpt",
@@ -60,7 +155,23 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "not-applicable",
+      "sourceUpstream": null,
+      "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
+      "modelLicenseClass": "provider-terms",
+      "modelLicenseEvidenceStatus": "PENDING_PROVIDER_TERMS",
+      "requiredEvidence": [
+        "providerTermsReference",
+        "provider",
+        "modelId",
+        "turnRef",
+        "outputSha256",
+        "retentionAndRedistributionReview"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": true
     },
     {
       "repository": "heavenzfire-brain-samples-gemini",
@@ -70,7 +181,23 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "not-applicable",
+      "sourceUpstream": null,
+      "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
+      "modelLicenseClass": "provider-terms",
+      "modelLicenseEvidenceStatus": "PENDING_PROVIDER_TERMS",
+      "requiredEvidence": [
+        "providerTermsReference",
+        "provider",
+        "modelId",
+        "turnRef",
+        "outputSha256",
+        "retentionAndRedistributionReview"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": true
     },
     {
       "repository": "heavenzfire-brain-samples-muse",
@@ -80,7 +207,23 @@
       "evidenceSha256": "PENDING_SHA256",
       "reviewedBy": "PENDING_REVIEWER",
       "reviewedAt": "PENDING_TIMESTAMP",
-      "useAllowed": false
+      "useAllowed": false,
+      "catalogSourceLicenseClaim": "not-applicable",
+      "sourceUpstream": null,
+      "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
+      "modelLicenseClass": "provider-terms",
+      "modelLicenseEvidenceStatus": "PENDING_PROVIDER_TERMS",
+      "requiredEvidence": [
+        "providerTermsReference",
+        "provider",
+        "modelId",
+        "turnRef",
+        "outputSha256",
+        "retentionAndRedistributionReview"
+      ],
+      "modelWeightsPulled": false,
+      "modelWeightsVendored": false,
+      "suppliedResultsOnly": true
     }
   ]
 }

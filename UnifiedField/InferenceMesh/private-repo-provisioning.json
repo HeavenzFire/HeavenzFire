@@ -10,14 +10,58 @@
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "ollama"
+      "sourceId": "ollama",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "MIT",
+        "sourceUpstream": "https://github.com/ollama/ollama",
+        "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+        "modelLicenseClass": "per-model",
+        "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": false
+      }
     },
     {
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
-      "name": "heavenzfire-inference-llama-cpp"
+      "name": "heavenzfire-inference-llama-cpp",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "MIT",
+        "sourceUpstream": "https://github.com/ggml-org/llama.cpp",
+        "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+        "modelLicenseClass": "per-model",
+        "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": false
+      }
     },
     {
       "name": "hf-inference-vllm",
@@ -64,7 +108,29 @@
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
-      "name": "heavenzfire-inference-openai-compat"
+      "name": "heavenzfire-inference-openai-compat",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "adapter-original",
+        "sourceUpstream": null,
+        "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+        "modelLicenseClass": "per-model",
+        "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": false
+      }
     },
     {
       "name": "hf-inference-transformers",
@@ -91,35 +157,136 @@
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "whisper"
+      "sourceId": "whisper",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "MIT",
+        "sourceUpstream": "https://github.com/ggml-org/whisper.cpp",
+        "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+        "modelLicenseClass": "per-model",
+        "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": false
+      }
     },
     {
       "name": "heavenzfire-inference-embeddings",
       "visibility": "private",
       "status": "not-created",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
-      "sourceId": "embeddings"
+      "sourceId": "embeddings",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "Apache-2.0",
+        "sourceUpstream": "https://github.com/UKPLab/sentence-transformers",
+        "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
+        "modelLicenseClass": "per-model",
+        "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
+        "requiredEvidence": [
+          "upstreamSourceRevision",
+          "sourceLicenseEvidence",
+          "exactModelId",
+          "exactModelRevision",
+          "modelLicenseEvidence",
+          "datasetLicenseEvidence",
+          "tokenizerLicenseEvidence",
+          "usageRestrictionsReviewed",
+          "redistributionRightsReviewed"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": false
+      }
     },
     {
       "name": "heavenzfire-brain-samples-gpt",
       "visibility": "private",
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
-      "sourceId": "gpt"
+      "sourceId": "gpt",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "not-applicable",
+        "sourceUpstream": null,
+        "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
+        "modelLicenseClass": "provider-terms",
+        "modelLicenseEvidenceStatus": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnRef",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": true
+      }
     },
     {
       "name": "heavenzfire-brain-samples-gemini",
       "visibility": "private",
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
-      "sourceId": "gemini"
+      "sourceId": "gemini",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "not-applicable",
+        "sourceUpstream": null,
+        "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
+        "modelLicenseClass": "provider-terms",
+        "modelLicenseEvidenceStatus": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnRef",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": true
+      }
     },
     {
       "name": "heavenzfire-brain-samples-muse",
       "visibility": "private",
       "status": "not-created",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
-      "sourceId": "muse"
+      "sourceId": "muse",
+      "licenseRequirements": {
+        "status": "PENDING_EVIDENCE",
+        "catalogSourceLicenseClaim": "not-applicable",
+        "sourceUpstream": null,
+        "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
+        "modelLicenseClass": "provider-terms",
+        "modelLicenseEvidenceStatus": "PENDING_PROVIDER_TERMS",
+        "requiredEvidence": [
+          "providerTermsReference",
+          "provider",
+          "modelId",
+          "turnRef",
+          "outputSha256",
+          "retentionAndRedistributionReview"
+        ],
+        "modelWeightsPulled": false,
+        "modelWeightsVendored": false,
+        "suppliedResultsOnly": true
+      }
     }
   ],
   "existingPrivateRepositories": [
@@ -179,5 +346,6 @@
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
   "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
   "provisioningRouteStatus": "blocked-unavailable",
-  "provisioningAttempted": false
+  "provisioningAttempted": false,
+  "licensePolicy": "Catalog source-license claims are not completed attestations. Each runtime requires authoritative source-license evidence and exact model, revision, dataset, tokenizer, use, and redistribution review. GPT/Gemini/Muse targets store supplied-result receipts only and require provider-terms, provenance, retention, and redistribution review. No model weights are pulled or vendored."
 }

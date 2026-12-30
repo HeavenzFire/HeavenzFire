@@ -23,6 +23,18 @@ if (manifest.connectorRepositoryCreationSupported !== false) errors.push('reposi
 if (manifest.executionPerformed !== false) errors.push('provisioning_execution_must_not_be_claimed');
 if (actual.length !== 8 || actual.some((name, index) => name !== expected[index])) errors.push('canonical_eight_private_targets_mismatch');
 if (pending.some(item => item.visibility !== 'private')) errors.push('pending_target_visibility_must_be_private');
+for (const item of pending) {
+  const license = item.licenseRequirements;
+  if (!license || license.status !== 'PENDING_EVIDENCE' ||
+      typeof license.catalogSourceLicenseClaim !== 'string' ||
+      !['per-model', 'provider-terms'].includes(license.modelLicenseClass) ||
+      typeof license.modelLicenseEvidenceStatus !== 'string' ||
+      !license.modelLicenseEvidenceStatus.startsWith('PENDING_') ||
+      !Array.isArray(license.requiredEvidence) || license.requiredEvidence.length === 0 ||
+      license.modelWeightsPulled !== false || license.modelWeightsVendored !== false) {
+    errors.push('license_requirements_incomplete:' + item.name);
+  }
+}
 const result = {
   schema: 'heavenzfire.inferencemesh.provisioning-validation.v1',
   status: errors.length ? 'BLOCKED' : 'GAP',
@@ -33,6 +45,7 @@ const result = {
   repositoryPulls: 0,
   modelPulls: 0,
   spendUsd: 0,
+  licenseAttestationsPending: pending.filter(item => item.licenseRequirements && item.licenseRequirements.status === 'PENDING_EVIDENCE').length,
   errors
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');

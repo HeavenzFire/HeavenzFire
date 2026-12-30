@@ -47,6 +47,30 @@ for (const entry of attestations) {
        Number.isNaN(Date.parse(entry.reviewedAt)))) {
     errors.push(entry.repository + ': reviewedAt must be a UTC ISO-8601 timestamp');
   }
+  if (typeof entry.catalogSourceLicenseClaim !== 'string' || !entry.catalogSourceLicenseClaim.trim()) {
+    errors.push(entry.repository + ': catalog source-license claim is required');
+  }
+  if (!['PENDING_REVIEW', 'NOT_APPLICABLE'].includes(entry.sourceLicenseEvidenceStatus)) {
+    errors.push(entry.repository + ': source license evidence status must remain explicit');
+  }
+  if (!['per-model', 'provider-terms'].includes(entry.modelLicenseClass)) {
+    errors.push(entry.repository + ': model license class must be per-model or provider-terms');
+  }
+  if (typeof entry.modelLicenseEvidenceStatus !== 'string' || !entry.modelLicenseEvidenceStatus.startsWith('PENDING_')) {
+    errors.push(entry.repository + ': model/provider terms must remain pending until evidence is reviewed');
+  }
+  if (!Array.isArray(entry.requiredEvidence) || entry.requiredEvidence.length === 0) {
+    errors.push(entry.repository + ': required license evidence list is missing');
+  }
+  if (entry.modelWeightsPulled !== false || entry.modelWeightsVendored !== false) {
+    errors.push(entry.repository + ': model weights must remain absent');
+  }
+  if (entry.modelLicenseClass === 'provider-terms' && entry.suppliedResultsOnly !== true) {
+    errors.push(entry.repository + ': provider terms apply only to supplied-result targets');
+  }
+  if (entry.modelLicenseClass === 'per-model' && entry.suppliedResultsOnly !== false) {
+    errors.push(entry.repository + ': runtime target must require per-model license evidence');
+  }
   if (entry.useAllowed !== true) errors.push(entry.repository + ': useAllowed must be explicitly true');
 }
 const result = {
@@ -56,7 +80,10 @@ const result = {
   errors,
   networkCalls: 0,
   modelPulls: 0,
-  spendUsd: 0
+  spendUsd: 0,
+  sourceAndModelLicenseSeparationVerified: attestations.length === 8 && attestations.every(entry =>
+    typeof entry.catalogSourceLicenseClaim === 'string' && typeof entry.modelLicenseClass === 'string' &&
+    Array.isArray(entry.requiredEvidence) && entry.modelWeightsPulled === false && entry.modelWeightsVendored === false)
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
