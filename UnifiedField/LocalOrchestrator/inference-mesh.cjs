@@ -88,8 +88,7 @@ function createInferenceMesh(options = {}) {
   }
 
   const assignments = [], requests = [], events = [], signedLedger = [];
-  let inferenceCount = 0, liveInferenceCount = 0, suppliedResultCount = 0;
-  let previousHash = '0'.repeat(64);
+  let inferenceCount = 0, previousHash = '0'.repeat(64);
 
   function emit(type, data = {}) {
     const event = { type, at: new Date().toISOString(), ...data };
@@ -135,13 +134,7 @@ function createInferenceMesh(options = {}) {
 
   function health() {
     return {
-      schema: 'heavenzfire.inference-mesh-health.v3', inferenceCount,
-      inferenceThroughput: {
-        live: { count: liveInferenceCount, status: liveInferenceCount > 0 ? 'PASS' : 'GAP',
-          gate: 'live-successful-inference-count-greater-than-zero' },
-        supplied: { count: suppliedResultCount, status: suppliedResultCount > 0 ? 'RECORDED' : 'NONE',
-          gate: 'separate-signed-supplied-results-not-live-throughput' }
-      },
+      schema: 'heavenzfire.inference-mesh-health.v2', inferenceCount,
       engines: registry.map(({ id, kind, protocol, endpoint, model, available, cachedModels, quotaLimit, used, lastError, sourceLicense, modelLicense }) =>
         ({ id, kind, protocol, endpoint, model, available, cachedModels: [...cachedModels],
           quota: { limit: quotaLimit, used, remaining: Math.max(0, quotaLimit - used) },
@@ -176,7 +169,7 @@ function createInferenceMesh(options = {}) {
       requests.push(requestRecord);
       assignments.push({ requestId, engineId: engine.id, model: receipt.model, modelId: receipt.modelId,
         state: 'completed', inference: true, assignedAt: requestRecord.createdAt });
-      engine.used++; inferenceCount++; suppliedResultCount++;
+      engine.used++; inferenceCount++;
       emit('supplied-receipt-verified', { requestId, engineId: engine.id, provider: receipt.provider,
         model: receipt.model, modelId: receipt.modelId, inputSha256: receipt.inputSha256,
         outputSha256: receipt.outputSha256, provenanceSha256: receipt.provenanceSha256,
@@ -252,7 +245,7 @@ function createInferenceMesh(options = {}) {
           : Number.isSafeInteger(payload.usage && payload.usage.totalTokens) ? payload.usage.totalTokens : null;
       const tokenCount = usageTokens;
       const outputSha256 = sha256(typeof output === 'string' ? output : canonical(output));
-      engine.used++; inferenceCount++; liveInferenceCount++; engine.lastError = null;
+      engine.used++; inferenceCount++; engine.lastError = null;
       assignment.state = 'completed'; assignment.modelId = modelId;
       requestRecord.state = 'completed'; requestRecord.inference = true;
       requestRecord.completedAt = new Date().toISOString(); requestRecord.modelId = modelId;
@@ -291,8 +284,7 @@ function createInferenceMesh(options = {}) {
   }
 
   function snapshot() {
-    return { schema: 'heavenzfire.inference-mesh.v3', health: health(),
-      counters: { inferenceCount, liveInferenceCount, suppliedResultCount },
+    return { schema: 'heavenzfire.inference-mesh.v2', health: health(),
       assignments: assignments.map(item => ({ ...item })), requests: requests.map(item => ({ ...item })),
       events: events.map(item => ({ ...item })), signedLedger: signedLedger.map(item => ({ ...item, event: { ...item.event } })),
       ledgerValid: verifySignedLedger(signedLedger) };

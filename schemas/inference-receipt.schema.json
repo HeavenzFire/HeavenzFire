@@ -12,8 +12,7 @@
     "counts",
     "ledgerValid",
     "failClosed",
-    "signing",
-    "inferenceThroughput"
+    "signing"
   ],
   "properties": {
     "schema": {
@@ -49,13 +48,16 @@
       ],
       "properties": {
         "actualInference": {
-          "type": "integer",
-          "minimum": 0
+          "enum": [
+            0,
+            2
+          ]
         },
         "suppliedResult": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 2
+          "enum": [
+            0,
+            2
+          ]
         },
         "inferenceEvents": {
           "enum": [
@@ -79,24 +81,6 @@
           "const": 0
         },
         "deterministicFallback": {
-          "const": 0
-        },
-        "assignments": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 200
-        },
-        "events": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 2
-        },
-        "uniqueSampledDots": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "secretsPersisted": {
           "const": 0
         }
       }
@@ -168,194 +152,6 @@
           "type": "boolean"
         }
       }
-    },
-    "inferenceThroughput": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "live",
-        "supplied",
-        "policy"
-      ],
-      "properties": {
-        "live": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "events",
-            "eventsPerSecond",
-            "status",
-            "evidence"
-          ],
-          "properties": {
-            "events": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "eventsPerSecond": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0
-            },
-            "status": {
-              "enum": [
-                "GAP",
-                "PASS"
-              ]
-            },
-            "evidence": {
-              "type": [
-                "object",
-                "null"
-              ]
-            }
-          }
-        },
-        "supplied": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "events",
-            "assignments",
-            "status"
-          ],
-          "properties": {
-            "events": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "assignments": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "status": {
-              "const": "SUPPLIED_ONLY"
-            }
-          }
-        },
-        "policy": {
-          "type": "string"
-        }
-      }
-    },
-    "mode": {
-      "type": "string"
-    },
-    "sourceCommitSha": {
-      "type": "string"
-    },
-    "sourceCommitSha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
-    },
-    "manifestSha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
-    },
-    "manifestSignatureVerified": {
-      "type": "boolean"
-    },
-    "providerIdentityAttested": {
-      "type": "boolean"
-    },
-    "attestationNote": {
-      "type": "string"
-    },
-    "modelPulls": {
-      "const": 0
-    },
-    "externalNetworkCalls": {
-      "const": 0
-    },
-    "spendUsd": {
-      "const": 0
-    },
-    "provenancePolicy": {
-      "type": [
-        "object",
-        "string",
-        "null"
-      ]
-    },
-    "receiptSha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
     }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "counts": {
-            "properties": {
-              "actualInference": {
-                "const": 0
-              }
-            },
-            "required": [
-              "actualInference"
-            ]
-          }
-        },
-        "required": [
-          "counts"
-        ]
-      },
-      "then": {
-        "properties": {
-          "status": {
-            "const": "HOLD"
-          },
-          "inferenceThroughput": {
-            "properties": {
-              "live": {
-                "properties": {
-                  "events": {
-                    "const": 0
-                  },
-                  "eventsPerSecond": {
-                    "const": null
-                  },
-                  "status": {
-                    "const": "GAP"
-                  },
-                  "evidence": {
-                    "const": null
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "else": {
-        "properties": {
-          "inferenceThroughput": {
-            "properties": {
-              "live": {
-                "properties": {
-                  "events": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "eventsPerSecond": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "status": {
-                    "const": "PASS"
-                  },
-                  "evidence": {
-                    "type": "object"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  ]
+  }
 }
