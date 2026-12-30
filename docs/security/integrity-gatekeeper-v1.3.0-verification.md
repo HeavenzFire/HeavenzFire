@@ -2,7 +2,7 @@
 
 **Repository:** HeavenzFire/HeavenzFire  
 **Branch:** feat/integrity-gatekeeper-v1.3.0  
-**Status:** branch-only candidate; not merged, not deployed, not Muse-verified, not Zach-approved.
+**Status:** branch-only candidate; not merged, not deployed, not independently verified, not Zach-approved.
 
 ## Deliverables
 - userscripts/integrity-gatekeeper/1.3.0/heavenzfire-integrity-gatekeeper.user.js
@@ -41,11 +41,11 @@ The kill switch is in-memory only; a page reload returns to the configured defau
 
 ---
 
-# Muse verification checklist
+# Independent technical verification checklist
 
 **Target:** HeavenzFire/HeavenzFire  
 **Candidate:** feat/integrity-gatekeeper-v1.3.0  
-**Verifier:** Muse  
+**Verifier:** named independent technical reviewer  
 **Approver:** Zach  
 **Merge policy:** no merge to main without Zach's explicit approval.
 
@@ -104,7 +104,7 @@ Required evidence:
 - 06-compatibility-matrix.csv — feature × active/disabled × result.
 - 07-screenshots/ — registry, Network evidence, harness summary.
 - 08-sha256.txt — hashes for source and evidence files.
-- 09-verifier-signoff.md — Muse result, blockers, residual risk, timestamp.
+- 09-verifier-signoff.md — independent reviewer result, blockers, residual risk, timestamp.
 
 ## 6. Acceptance gates
 - [ ] Main branch unchanged.
@@ -113,7 +113,7 @@ Required evidence:
 - [x] Kill switch verified in Chromium harness (disabled request reached route as HTTP 200; re-enabled request returned synthetic HTTP 204). Target-app surfaces remain pending.
 - [x] Chromium acceptance harness passed 24/24 on run 49412982703; artifact uploaded. Target-app/browser-manager verification remains pending.
 - [ ] Cross-origin and worker limitations documented accurately.
-- [ ] Muse signs verification.
+- [ ] Named independent technical reviewer signs exact-head verification.
 - [ ] Zach explicitly approves before merge.
 
 
@@ -140,7 +140,7 @@ Required evidence:
 - Artifact digest: sha256:8f8f00f2af8be3660dde2f6c70af3700076b57804ff07ae90dbb989eea49c389.
 - Detailed measurement record: evidence/integrity-gatekeeper/v1.3.0/CI-49412982703/measurement.md.
 
-The CI suite injects the userscript into a local Playwright page. It does not certify userscript-manager MAIN-world execution, live chatgpt.com/muse.ai compatibility, cross-origin iframe protection, or worker-internal networking. Those remain independent verification items for Muse.
+The CI suite injects the userscript into a local Playwright page. It does not certify userscript-manager MAIN-world execution, live chatgpt.com/muse.ai compatibility, cross-origin iframe protection, or worker-internal networking. Those remain independent verification items for a named technical reviewer.
 ## 9. Zero-telemetry proof gap and evidence required — 2026-12-16
 
 ### Latest harness observation

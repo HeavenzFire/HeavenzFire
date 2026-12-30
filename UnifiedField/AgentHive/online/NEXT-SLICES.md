@@ -7,7 +7,7 @@ This is a proposed work queue, not a claim that any item below is complete. Ever
 ## Priority order
 
 1. **Independent proof-page verification — highest immediate value.**
-   - Muse fetches the exact branch HEAD and runs: node --test UnifiedField/AgentHive/online/proof.test.mjs
+   - A named independent technical reviewer fetches the exact branch HEAD and runs: node --test UnifiedField/AgentHive/online/proof.test.mjs
    - Also run: node UnifiedField/AgentHive/online/proof-verify.mjs
    - Record exact commit, Node version, pass/fail counts, and output.
    - Remaining unknown: browser rendering and assistive-technology behavior are not established by Node tests.
