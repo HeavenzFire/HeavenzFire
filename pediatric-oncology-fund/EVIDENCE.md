@@ -36,7 +36,7 @@ Files added:
 | Privacy | No PHI in code/logs; minimum verification and segregated vault | Reference data model uses pseudonymous case tokens; no production vault, encryption, BAA or PHI pipeline exists |
 | Anti-fraud | Human review, duplicate prevention, dual control | Basic idempotency and distinct-approver checks tested; no live fraud model or operational control audit |
 | Tests | 11 standard-library unit tests plus JSON parse check | GitHub Actions run 49400083988 completed success; job steps "Run unit tests" and "Validate example config" both succeeded |
-| Muse verification | Required before merge | Not performed / not evidenced |
+| Independent technical verification | Required before merge | Not performed / not evidenced |
 | Zach approval | Required before launch | Not performed / not evidenced |
 | Production readiness | Not asserted | No deployment, contact, public posting, fund custody, or payment executed |
 
@@ -59,6 +59,6 @@ Still required:
 3. Counsel/privacy officer determines HIPAA and state-law applicability; privacy impact assessment; BAAs where required; production encryption, access controls, retention, incident response and breach procedures.
 4. Payment-provider due diligence, family-safe payment methods, fees, settlement and returns handling, and explicit authorization.
 5. Staff coverage and measured performance for 4/48/72-hour service targets.
-6. Independent Muse review, followed by Zach's explicit approval. This PR must remain unmerged until authorized.
+6. Named independent technical review, followed by Zach's explicit approval. This PR must remain unmerged until authorized.
 
-**Status:** Tested reference implementation and consolidated design packet; not a launched, legally cleared, payment-capable, or Muse-verified service.
+**Status:** Tested reference implementation and consolidated design packet; not a launched, legally cleared, payment-capable, or independently verified service.
