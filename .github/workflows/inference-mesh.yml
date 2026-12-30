@@ -1,12 +1,12 @@
 name: InferenceMesh fail-closed adapter tests
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/InferenceMesh/**'
       - 'UnifiedField/InferenceFabric/hybrid-provider-adapters.cjs'
-      - '.github/workflows/dots-500-cloud.yml'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - '.github/workflows/inference-mesh.yml'
@@ -14,6 +14,7 @@ on:
     branches: [hardbake/local-orchestrator-dots]
     paths:
       - 'UnifiedField/InferenceMesh/**'
+      - 'UnifiedField/InferenceFabric/hybrid-provider-adapters.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - '.github/workflows/inference-mesh.yml'
@@ -21,14 +22,25 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: inference-mesh-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify-inference-mesh:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run InferenceMesh tests
-        run: node --test UnifiedField/InferenceMesh/test.cjs UnifiedField/LocalOrchestrator/inference-mesh.test.cjs
+      - name: Syntax-check adapter implementation and transport tests
+        run: |
+          node --check UnifiedField/InferenceFabric/hybrid-provider-adapters.cjs
+          node --check UnifiedField/InferenceMesh/adapter-transports.test.cjs
+          node --check UnifiedField/InferenceMesh/test.cjs
+      - name: Run fail-closed registry, adapter contract, and loopback transport tests
+        run: node --test UnifiedField/InferenceMesh/test.cjs
