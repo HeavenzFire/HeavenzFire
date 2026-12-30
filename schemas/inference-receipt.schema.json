@@ -12,7 +12,8 @@
     "counts",
     "ledgerValid",
     "failClosed",
-    "signing"
+    "signing",
+    "inferenceThroughput"
   ],
   "properties": {
     "schema": {
@@ -48,16 +49,12 @@
       ],
       "properties": {
         "actualInference": {
-          "enum": [
-            0,
-            2
-          ]
+          "const": 0
         },
         "suppliedResult": {
-          "enum": [
-            0,
-            2
-          ]
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
         },
         "inferenceEvents": {
           "enum": [
@@ -152,6 +149,74 @@
           "type": "boolean"
         }
       }
+    },
+    "inferenceThroughput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "live",
+        "supplied",
+        "policy"
+      ],
+      "properties": {
+        "live": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "eventsPerSecond",
+            "status",
+            "evidence"
+          ],
+          "properties": {
+            "events": {
+              "const": 0
+            },
+            "eventsPerSecond": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "const": null
+            },
+            "status": {
+              "const": "GAP"
+            },
+            "evidence": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "const": null
+            }
+          }
+        },
+        "supplied": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "assignments",
+            "status"
+          ],
+          "properties": {
+            "events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "assignments": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "status": {
+              "const": "SUPPLIED_ONLY"
+            }
+          }
+        },
+        "policy": {
+          "type": "string"
+        }
+      }
     }
   }
-}
+}\n
