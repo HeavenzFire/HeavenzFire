@@ -341,6 +341,7 @@
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
+    "tools/green-receipt/create-receipt.cjs",
     "tools/green-receipt/ollama-inference-benchmark.cjs",
     "tools/green-receipt/ollama-inference-benchmark.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
@@ -405,5 +406,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "36d1024698e3573e7b7a09850eeb023258ca652c01b4bac8296addbbb808c853"
+  "manifestSha256": "54f66212caa1fdfc47b286ef9dfbc9c09807d0b275cb635b1125858bc4fd0ae6"
 }
