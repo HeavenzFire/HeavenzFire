@@ -39,10 +39,12 @@ function main() {
     status:validation.accepted?'PASS':'HOLD',
     engines:validation.accepted?manifest.results.map(r=>({id:r.provider,kind:'supplied-result',model:r.model,available:true})):[],
     counts:{
-      actualInference:validation.modelInferenceEvents,
+      actualInference:liveInferenceCount,
+      liveInference:liveInferenceCount,
       modelPulls:0,externalNetworkCalls:0,spendUsd:0,
       suppliedResult:validation.modelInferenceEvents,
       inferenceEvents:validation.events.length,
+      liveInferenceEvents:liveInferenceCount,
       dotAssignments:validation.assignments.length,
       deterministicFallback:0
     },
