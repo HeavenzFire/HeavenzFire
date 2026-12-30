@@ -1,16 +1,16 @@
 {
   "schema": "heavenzfire.inferencemesh.license-attestations.v1",
-  "policy": "Zach's existing project authorization is recorded for all eight targets at 2026-12-29 20:50 America/Chicago. For the four captured upstream runtime source licenses, owner approval is limited to source-code use under the captured MIT/Apache-2.0 license only. Exact runtime model, immutable revision, dataset, tokenizer and redistribution rights remain pending. Provider terms and proprietary adapter rights remain fail-closed until exact terms/evidence are captured and reviewed. No license is inferred from repository or engine names.",
+  "policy": "Zach's project authorization permits integration and evidence collection only. Four pinned upstream runtime repository LICENSE files have scoped source-code approval (Ollama MIT, llama.cpp MIT, whisper.cpp MIT, sentence-transformers Apache-2.0). The four proprietary root notices grant no use. All eight adapters/LICENSE files are UNLICENSED fail-closed notices. Adapter code, exact model revisions, datasets, tokenizers, provider terms, outputs, and redistribution rights are not authorized by this record.",
   "attestations": [
     {
       "repository": "hf-inference-whisper",
-      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
+      "scope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
       "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ggml-org/whisper.cpp",
       "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
@@ -30,7 +30,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
         "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "ggml-org/whisper.cpp",
@@ -50,7 +50,7 @@
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
-      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewScope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
@@ -63,17 +63,30 @@
       },
       "modelUseAllowed": false,
       "providerUseAllowed": false,
-      "adapterSourceUseAllowed": true
+      "adapterSourceUseAllowed": false,
+      "repositoryLicenseUseAllowed": true,
+      "upstreamRuntimeSourceUseAllowed": true,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-whisper",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-embeddings",
-      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
+      "scope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "licenseExpression": "Apache-2.0",
       "evidenceUrl": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
       "evidenceSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "Apache-2.0",
       "sourceUpstream": "https://github.com/UKPLab/sentence-transformers",
       "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
@@ -93,7 +106,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
         "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "huggingface/sentence-transformers",
@@ -113,7 +126,7 @@
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
-      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewScope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
@@ -126,17 +139,30 @@
       },
       "modelUseAllowed": false,
       "providerUseAllowed": false,
-      "adapterSourceUseAllowed": true
+      "adapterSourceUseAllowed": false,
+      "repositoryLicenseUseAllowed": true,
+      "upstreamRuntimeSourceUseAllowed": true,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-embeddings",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-ollama",
-      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
+      "scope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
       "evidenceSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ollama/ollama",
       "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
@@ -156,7 +182,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
         "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "ollama/ollama",
@@ -176,7 +202,7 @@
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
-      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewScope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
@@ -189,17 +215,30 @@
       },
       "modelUseAllowed": false,
       "providerUseAllowed": false,
-      "adapterSourceUseAllowed": true
+      "adapterSourceUseAllowed": false,
+      "repositoryLicenseUseAllowed": true,
+      "upstreamRuntimeSourceUseAllowed": true,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-ollama",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-llama-cpp",
-      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
+      "scope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
       "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ggml-org/llama.cpp",
       "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
@@ -219,7 +258,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
         "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "ggml-org/llama.cpp",
@@ -239,7 +278,7 @@
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
-      "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
+      "reviewScope": "Upstream runtime repository source LICENSE only under the captured pinned MIT/Apache-2.0 terms; adapters/LICENSE is separately UNLICENSED and no adapter-directory source use is granted. Exact model, dataset, tokenizer, and redistribution rights remain pending.",
       "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
       "ownerAuthorization": {
         "approver": "Zachary Dakota Hulse",
@@ -252,17 +291,30 @@
       },
       "modelUseAllowed": false,
       "providerUseAllowed": false,
-      "adapterSourceUseAllowed": true
+      "adapterSourceUseAllowed": false,
+      "repositoryLicenseUseAllowed": true,
+      "upstreamRuntimeSourceUseAllowed": true,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-llama-cpp",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-openai-compat",
-      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
+      "scope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-openai-compat/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "adapter-original",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "PENDING_REVIEW",
@@ -282,9 +334,9 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
-        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+        "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
         "repository": "hf-inference-openai-compat",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -295,7 +347,7 @@
         "reviewedAt": "2026-12-30T02:50:00Z",
         "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
+      "approvalStatus": "PROPRIETARY_NOTICE_ONLY_NO_USE_GRANT",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
       "repositoryLicenseBytes": 616,
@@ -312,21 +364,34 @@
         "timezone": "America/Chicago",
         "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
       },
-      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewScope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
-      "adapterSourceUseAllowed": true,
+      "adapterSourceUseAllowed": false,
       "modelUseAllowed": false,
-      "providerUseAllowed": false
+      "providerUseAllowed": false,
+      "repositoryLicenseUseAllowed": false,
+      "upstreamRuntimeSourceUseAllowed": false,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-openai-compat",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-supplied-gpt",
-      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
+      "scope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "not-applicable",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
@@ -343,9 +408,9 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": true,
-      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
-        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+        "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
         "repository": "hf-inference-supplied-gpt",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -356,7 +421,7 @@
         "reviewedAt": "2026-12-30T02:50:00Z",
         "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
+      "approvalStatus": "PROPRIETARY_NOTICE_ONLY_NO_USE_GRANT",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -374,21 +439,34 @@
         "timezone": "America/Chicago",
         "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
       },
-      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewScope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
-      "adapterSourceUseAllowed": true,
+      "adapterSourceUseAllowed": false,
       "modelUseAllowed": false,
-      "providerUseAllowed": false
+      "providerUseAllowed": false,
+      "repositoryLicenseUseAllowed": false,
+      "upstreamRuntimeSourceUseAllowed": false,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-supplied-gpt",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-supplied-gemini",
-      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
+      "scope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "not-applicable",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
@@ -405,9 +483,9 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": true,
-      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
-        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+        "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
         "repository": "hf-inference-supplied-gemini",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -418,7 +496,7 @@
         "reviewedAt": "2026-12-30T02:50:00Z",
         "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
+      "approvalStatus": "PROPRIETARY_NOTICE_ONLY_NO_USE_GRANT",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -436,21 +514,34 @@
         "timezone": "America/Chicago",
         "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
       },
-      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewScope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
-      "adapterSourceUseAllowed": true,
+      "adapterSourceUseAllowed": false,
       "modelUseAllowed": false,
-      "providerUseAllowed": false
+      "providerUseAllowed": false,
+      "repositoryLicenseUseAllowed": false,
+      "upstreamRuntimeSourceUseAllowed": false,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-supplied-gemini",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     },
     {
       "repository": "hf-inference-supplied-muse",
-      "scope": "HeavenzFire-owned adapter source code only; approved for private internal integration and testing under the repository owner's written authorization. This does not authorize provider/API calls, third-party model use, model weights, datasets, tokenizers, outputs, redistribution, sublicensing, or external distribution.",
+      "scope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
       "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-muse/blob/main/LICENSE",
       "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "Zachary Dakota Hulse",
       "reviewedAt": "2026-12-30T02:50:00Z",
-      "useAllowed": true,
+      "useAllowed": false,
       "catalogSourceLicenseClaim": "not-applicable",
       "sourceUpstream": null,
       "sourceLicenseEvidenceStatus": "NOT_APPLICABLE",
@@ -467,9 +558,9 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": true,
-      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
+      "adapterLicenseFileStatus": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
       "sourceCapture": {
-        "status": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY",
+        "status": "PROPRIETARY_NOTICE_CAPTURED_NO_GRANT",
         "repository": "hf-inference-supplied-muse",
         "path": "LICENSE",
         "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -480,7 +571,7 @@
         "reviewedAt": "2026-12-30T02:50:00Z",
         "scope": "Private internal use of original HeavenzFire adapter source code only; no third-party grant."
       },
-      "approvalStatus": "OWNER_APPROVED_PRIVATE_ADAPTER_SOURCE_ONLY; THIRD_PARTY_RIGHTS_PENDING",
+      "approvalStatus": "PROPRIETARY_NOTICE_ONLY_NO_USE_GRANT",
       "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -498,11 +589,44 @@
         "timezone": "America/Chicago",
         "scope": "HeavenzFire-owned adapter source code for private internal integration and testing only; no third-party provider, model, dataset, tokenizer, weights, output, API, external redistribution, or sublicensing rights."
       },
-      "reviewScope": "Original HeavenzFire adapter source notice only. Provider/model terms, exact model IDs/revisions, output provenance, retention, redistribution, and third-party rights remain pending and prohibited.",
+      "reviewScope": "No source or adapter use grant. The root repository LICENSE is a proprietary all-rights-reserved notice and adapters/LICENSE is UNLICENSED. Zach's project authorization covers integration and evidence collection only, not a copyright license grant. Provider/model terms remain pending.",
       "reviewerCapacity": "Repository owner/project approver; not represented as independent legal counsel.",
-      "adapterSourceUseAllowed": true,
+      "adapterSourceUseAllowed": false,
       "modelUseAllowed": false,
-      "providerUseAllowed": false
+      "providerUseAllowed": false,
+      "repositoryLicenseUseAllowed": false,
+      "upstreamRuntimeSourceUseAllowed": false,
+      "adapterDirectoryLicenseCapture": {
+        "repository": "HeavenzFire/hf-inference-supplied-muse",
+        "path": "adapters/LICENSE",
+        "branch": "main",
+        "blobSha": "4ae535efb68b080966b243acacd0207112fe32d1",
+        "sha256": "c4692faee6aa1e392e35fb01c24ad07a5ddc24e5abea6633a65aa3b2b58f8363",
+        "bytes": 703,
+        "storedAt": "artifacts/inference-mesh/legal-captures/adapters-LICENSE-unlicensed.txt",
+        "status": "UNLICENSED_FAIL_CLOSED_NO_PERMISSION",
+        "useAllowed": false
+      }
     }
-  ]
+  ],
+  "projectAuthorizationRecord": {
+    "approver": "Zachary Dakota Hulse",
+    "authorizationStatus": "APPROVED_FOR_PROJECT_INTEGRATION_AND_EVIDENCE_COLLECTION",
+    "source": "Explicit user instruction in ChatGPT conversation dated 2026-12-29; prior owner/project authorization is also recorded in owner-authorization-2026-12-29.json and project-authorization-2026-12-29.json.",
+    "scope": "Verify the eight hf-inference repositories, record the existing approval boundary, correct legal evidence classification, and merge evidence/validator corrections to hardbake/local-orchestrator-dots only.",
+    "exclusions": {
+      "adapterSourceLicenseGrant": false,
+      "thirdPartyModelLicenseGrant": false,
+      "providerTermsApproval": false,
+      "modelUseAllowed": false,
+      "providerUseAllowed": false,
+      "mainBranchWrites": false,
+      "secretsAccess": false,
+      "repositoryPulls": false,
+      "modelPulls": false,
+      "externalProviderCalls": false,
+      "spendUsd": 0,
+      "independentLegalOpinion": false
+    }
+  }
 }
