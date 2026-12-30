@@ -36,7 +36,9 @@ function unsignedPayload(probe) {
 }
 
 function canonicalPayload(probe) {
-  return Buffer.from(canonical(unsignedPayload(probe)), 'utf8');
+  const unsigned = unsignedPayload(probe);
+  const { version, ...payload } = unsigned;
+  return Buffer.from('{"version":' + JSON.stringify(version) + ',' + canonical(payload).slice(1), 'utf8');
 }
 
 function sha256(value) {
