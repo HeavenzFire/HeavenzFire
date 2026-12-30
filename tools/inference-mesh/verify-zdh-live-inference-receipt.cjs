@@ -4,6 +4,11 @@ const TRUSTED_SIGNER='ZDH evidence key';
 const TRUSTED_PUBLIC_KEY_PEM='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\n-----END PUBLIC KEY-----\n';
 const EVIDENCE_ONLY_PATHS=['production-freeze/evidence/zdh-live-inference-receipt.v1.json','production-freeze/manifest.json'].sort();
 function fail(reason,extra={}){return{valid:false,status:'FAIL',reason,...extra};}
+function validateThroughput(p){
+ if(!p||!Number.isFinite(p.tokens_predicted)||!Number.isFinite(p.predicted_ms)||p.predicted_ms<=0||!Number.isFinite(p.predicted_per_second))return{valid:false,derivedTokensPerSecond:null};
+ const rate=(p.tokens_predicted-1)/(p.predicted_ms/1000),tolerance=Math.max(0.01,rate*0.001);
+ return{valid:Math.abs(p.predicted_per_second-rate)<=tolerance,derivedTokensPerSecond:rate};
+}
 function verify(r,expectedHead){
  if(!r||typeof r!=='object'||!r.payload)return fail('receipt_shape_invalid');const p=r.payload;
  if(p.schema!=='heavenzfire.live-inference-receipt.v1'||!/^[a-f0-9]{40}$/.test(p.source_head||''))return fail('receipt_payload_or_source_head_invalid');
@@ -13,8 +18,8 @@ function verify(r,expectedHead){
  if(digest!==r.canonical_sha256)return fail('canonical_hash_mismatch');
  let signatureValid=false;try{const signature=Buffer.from(r.signature_base64,'base64');signatureValid=signature.length===64&&crypto.verify(null,bytes,crypto.createPublicKey(TRUSTED_PUBLIC_KEY_PEM),signature);}catch{}
  if(!signatureValid||r.verify!==true)return fail('ed25519_signature_invalid');
- const rate=(p.tokens_predicted-1)/(p.predicted_ms/1000);
- if(p.model!=='qwen2.5:0.5b'||p.model_blob_sha256!=='c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515'||p.engine!=='llama-server (Ollama-bundled llama.cpp)'||p.endpoint!=='127.0.0.1:18080/completion'||p.tokens_predicted!==100||p.tokens_evaluated!==16||!Number.isFinite(p.predicted_ms)||p.predicted_ms<=0||!Number.isFinite(p.predicted_per_second)||Math.abs(p.predicted_per_second-rate)>Math.max(0.01,rate*0.001)||p.network!=='loopback-only'||p.spend_usd!==0)return fail('receipt_claims_or_interval_throughput_invalid',{derivedTokensPerSecond:Number.isFinite(rate)?rate:null});
+ const throughput=validateThroughput(p),rate=throughput.derivedTokensPerSecond;
+ if(p.model!=='qwen2.5:0.5b'||p.model_blob_sha256!=='c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515'||p.engine!=='llama-server (Ollama-bundled llama.cpp)'||p.endpoint!=='127.0.0.1:18080/completion'||p.tokens_predicted!==100||p.tokens_evaluated!==16||!throughput.valid||p.network!=='loopback-only'||p.spend_usd!==0)return fail('receipt_claims_or_interval_throughput_invalid',{derivedTokensPerSecond:Number.isFinite(rate)?rate:null});
  if(!/^[a-f0-9]{40}$/.test(expectedHead||''))return fail('expected_head_invalid');
  const base={valid:true,cryptographicallyVerified:true,sourceHead:p.source_head,expectedHead,canonicalSha256:digest,signer:TRUSTED_SIGNER,derivedTokensPerSecond:rate};
  return p.source_head===expectedHead?{...base,status:'PASS',reason:null,exactHeadBound:true}:{...base,status:'HOLD',reason:'source_head_mismatch',exactHeadBound:false};
@@ -46,4 +51,4 @@ if(require.main===module){
  const result=verifyFile(file,bindingCommit,evidence.receiptFileSha256,{codeAncestorHead:evidence.sourceHead});
  console.log(JSON.stringify(result));if(!result.valid||result.status!=='PASS')process.exitCode=1;
 }
-module.exports={verify,verifyBinding,verifyFile,validateEvidenceOnlyPaths,EVIDENCE_ONLY_PATHS,TRUSTED_SIGNER,TRUSTED_PUBLIC_KEY_PEM};
+module.exports={verify,verifyBinding,verifyFile,validateEvidenceOnlyPaths,validateThroughput,EVIDENCE_ONLY_PATHS,TRUSTED_SIGNER,TRUSTED_PUBLIC_KEY_PEM};
