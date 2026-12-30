@@ -21,7 +21,7 @@ const gates=[
 ];
 function signed(overrides={}){
  const envelope={commitSha:commit,envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:gates.map(g=>({...g})),timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
- const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:overrides.inferenceEvidence||inferenceEvidence,swarmLifecycleEvidence:overrides.swarmLifecycleEvidence||swarmLifecycleEvidence,envelope};
+ const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||swarmLifecycleEvidence),envelope};
  if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.gates)payload.envelope.gates=overrides.gates;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
  return{algorithm:'Ed25519',payload,signature:crypto.sign(null,Buffer.from(canonical(payload)),pair.privateKey).toString('base64')};
 }
