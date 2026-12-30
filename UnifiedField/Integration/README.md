@@ -159,7 +159,7 @@ Use immutable evidence names under `evidence/unified-field/w2-4/`:
 
 Each evidence record must include branch, commit SHA, exact command, runtime/tool versions, UTC timestamp, exit status, artifact SHA-256, reviewer identity, and scope/limitations. Never label an unexecuted test PASS. Status vocabulary follows `UnifiedField/RESEARCH-ENGAGEMENT-CHARTER.md`. At head `306fda711e94cfbb08402da2177ef6d069de5a75`, the dedicated Node 20 workflow executed the exact syntax and unit commands successfully: 13 tests passed, 0 failed. This supports UNIT_TESTED for that code revision only; adapter integration and independent verification remain pending.
 
-## 9. Muse independent verification checklist
+## 9. Independent technical verification checklist
 
 - [ ] Checkout exact branch and record HEAD SHA; confirm base is `main` and no merge occurred.
 - [ ] Validate JSON Schema with an independent draft-2020-12 validator; test unknown fields, missing required fields, invalid enums, bad hashes, invalid phase range and duplicate IDs.
@@ -179,4 +179,4 @@ Each evidence record must include branch, commit SHA, exact command, runtime/too
 
 ## 10. Delivery gate
 
-This branch is a proposed integration layer, not a completed live integration. The schema, reducer, deterministic test suite and adapter map are authored here. The dedicated unit suite passed 13/13 at code revision `306fda711e94cfbb08402da2177ef6d069de5a75`. Production adapter wiring, independent Muse verification, and Zach approval remain outstanding. A documentation-only follow-up may trigger a fresh CI run; do not merge to `main` or mark the overall Unified Field integration release-ready before the remaining gates pass.
+This branch is a proposed integration layer, not a completed live integration. The schema, reducer, deterministic test suite and adapter map are authored here. The dedicated unit suite passed 13/13 at code revision `306fda711e94cfbb08402da2177ef6d069de5a75`. Production adapter wiring, independent technical verification, and Zach approval remain outstanding. The legacy Muse persona and Zachary digital mirror are not mandatory technical signers. A documentation-only follow-up may trigger a fresh CI run; do not merge to `main` or mark the overall Unified Field integration release-ready before the remaining gates pass.
