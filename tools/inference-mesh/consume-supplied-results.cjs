@@ -28,10 +28,14 @@ function main() {
   const unsigned={
     schema:'heavenzfire.inference-receipt.v1',
     generatedAt:new Date().toISOString(),
-    status:validation.accepted?'PASS':'HOLD',
+    status:validation.accepted?'GAP':'HOLD',
+    verificationStatus:validation.accepted?'PASS':'HOLD',
+    inferenceThroughput:{live:{count:0,status:'GAP',reason:'supplied-result-consumer-does-not-execute-a-local-model'},
+      supplied:{count:validation.modelInferenceEvents,status:validation.modelInferenceEvents>0?'RECORDED':'NONE'}},
+
     engines:validation.accepted?manifest.results.map(r=>({id:r.provider,kind:'supplied-result',model:r.model,available:true})):[],
     counts:{
-      actualInference:validation.modelInferenceEvents,
+      actualInference:0,liveInference:0,
       modelPulls:0,externalNetworkCalls:0,spendUsd:0,
       suppliedResult:validation.modelInferenceEvents,
       inferenceEvents:validation.events.length,
@@ -58,7 +62,10 @@ function main() {
   const receipt=sign(unsigned);
   fs.mkdirSync(outDir,{recursive:true});
   fs.writeFileSync(path.join(outDir,'inference-receipt.json'),JSON.stringify(receipt,null,2)+String.fromCharCode(10),{mode:0o600});
-  process.stdout.write(JSON.stringify({status:receipt.status,actualInference:receipt.counts.actualInference,inferenceEvents:receipt.counts.inferenceEvents,dotAssignments:receipt.counts.dotAssignments,rejectionReason:receipt.rejectionReason})+String.fromCharCode(10));
-  if(receipt.status!=='PASS') process.exitCode=2;
+  process.stdout.write(JSON.stringify({status:receipt.status,verificationStatus:receipt.verificationStatus,
+    inferenceThroughput:receipt.inferenceThroughput,actualInference:receipt.counts.actualInference,
+    suppliedResult:receipt.counts.suppliedResult,inferenceEvents:receipt.counts.inferenceEvents,
+    dotAssignments:receipt.counts.dotAssignments,rejectionReason:receipt.rejectionReason})+String.fromCharCode(10));
+  if(receipt.verificationStatus!=='PASS') process.exitCode=2;
 }
 main();
