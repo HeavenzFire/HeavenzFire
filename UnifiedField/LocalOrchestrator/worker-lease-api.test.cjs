@@ -14,7 +14,8 @@ async function verifier({ action, subject, evidence }) {
   assert.equal(action, 'execute_task');
   assert.equal(typeof subject.taskId, 'string');
   assert.match(subject.goalHash, /^[a-f0-9]{64}$/);
-  assert.deepEqual(evidence, APPROVAL_EVIDENCE);
+  assert.equal(evidence.fixture, APPROVAL_EVIDENCE.fixture);
+  assert.deepEqual(Object.keys(evidence), ['fixture']);
   return {
     approved: true, approvalId: 'approval-' + subject.taskId,
     approvedBy: 'test-operator', reason: 'Explicit integration-test approval',

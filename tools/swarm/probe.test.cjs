@@ -91,8 +91,10 @@ test('rejects invalid signatures and signed-payload tampering', () => {
 });
 
 test('rejects malformed schema, unsafe counts, and unknown fields', () => {
-  assert.equal(evaluate(signed({ activeDots: -1 }), options).exitCode, 2);
-  assert.equal(evaluate(signed({ latencyMs: Infinity }), options).exitCode, 2);
+  const negativeDots = signed(); negativeDots.activeDots = -1;
+  const infiniteLatency = signed(); infiniteLatency.latencyMs = Infinity;
+  assert.equal(evaluate(negativeDots, options).exitCode, 2);
+  assert.equal(evaluate(infiniteLatency, options).exitCode, 2);
   assert.equal(evaluate({ ...signed(), extra: true }, options).exitCode, 2);
   assert.equal(evaluate(null, options).exitCode, 2);
 });

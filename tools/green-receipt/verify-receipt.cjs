@@ -7,6 +7,7 @@ const REQUIRED = ['consensus', 'inferenceThroughput', 'swarmLifecycle', 'control
 const DAY = 24 * 60 * 60 * 1000;
 const { verifyInferenceEvidence } = require('./inference-evidence.cjs');
 const { verifySwarmLifecycleEvidence } = require('./swarm-lifecycle-evidence.cjs');
+const { verifyEvidenceDocument } = require('./verify-zdh-external-evidence.cjs');
 function canonical(value) {
   if (value === null || typeof value !== 'object') {
     const encoded = JSON.stringify(value);
@@ -41,6 +42,16 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   } catch { return fail('signature_invalid'); }
   if (p.schema === 'heavenzfire.local-green-receipt.v1') {
     if (p.commit !== e.commitSha || !COMMIT.test(p.tree || '')) return fail('commit_tree_binding_mismatch');
+    if (!p.zdhExternalEvidence || typeof p.zdhExternalEvidence !== 'object') return fail('zdh_external_evidence_missing');
+    let zdhDocument;
+    try { zdhDocument = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '../../production-freeze/evidence/zdh-llama-server-evidence.v1.json'), 'utf8')); }
+    catch { return fail('zdh_external_evidence_source_missing'); }
+    let zdhExpected;
+    try {
+      if (typeof p.zdhExternalEvidence.resolvedSourceCommit !== 'string') return fail('zdh_external_evidence_invalid');
+      zdhExpected = verifyEvidenceDocument(zdhDocument, { expectedCommit: p.commit, resolveCommit: prefix => p.zdhExternalEvidence.resolvedSourceCommit });
+    } catch { return fail('zdh_external_evidence_invalid'); }
+    if (canonical(p.zdhExternalEvidence) !== canonical(zdhExpected)) return fail('zdh_external_evidence_invalid');
     const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
     if (!evidence.valid) return fail('inference_evidence_invalid');
     const gate = e.gates.find(item => item && item.name === 'inferenceThroughput');
@@ -61,7 +72,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
-    else if (gate.name === 'swarmLifecycle') passes = !!gate.metric && gate.metric.completedAgents === 10000 && gate.metric.uniqueAgents === 10000 && gate.metric.waves === 6 && gate.metric.shards === 120 && gate.metric.launchCompleted === 10000 && gate.metric.launchUniqueReceipts === 10000 && gate.metric.launchVerifiedReceipts === 10000;
+    else if (gate.name === 'swarmLifecycle') passes = !!gate.metric && ((gate.metric.completedAgents === 10000 && gate.metric.uniqueAgents === 10000 && gate.metric.waves === 6 && gate.metric.shards === 120 && gate.metric.launchCompleted === 10000 && gate.metric.launchUniqueReceipts === 10000 && gate.metric.launchVerifiedReceipts === 10000 && HASH.test(gate.metric.launchReceiptSha256 || '') && HASH.test(gate.metric.cascadeProofSha256 || '')) || (gate.metric.proofType === 'exact-entrypoint-kill-restart' && gate.metric.testedCommit === e.commitSha && gate.metric.workers === 128 && gate.metric.dots === 10000 && gate.metric.completed === 10000 && gate.metric.uniqueReceipts === 10000 && gate.metric.verifiedReceipts === 10000 && gate.metric.receiptCount === 10000 && gate.metric.exactlyOnce === true && gate.metric.killCount > 0 && gate.metric.recoveries > 0 && HASH.test(gate.metric.launchReceiptSha256 || '')));
     else if (gate.name === 'controlCharacters') passes = Number.isSafeInteger(gate.metric) && gate.metric === 0;
     else if (gate.name === 'tests') passes = !!gate.metric && Number.isSafeInteger(gate.metric.passed) && gate.metric.passed > 0 && Number.isSafeInteger(gate.metric.failed) && gate.metric.failed === 0;
     if (gate.status !== 'pass' || !passes) return fail('gate_failed:' + gate.name);

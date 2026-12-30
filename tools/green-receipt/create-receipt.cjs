@@ -4,6 +4,7 @@ const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
 const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
 const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');
+const {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
@@ -12,7 +13,7 @@ const groups=[
 ['Gemini swarm',['UnifiedField/SpiritRuntime/gemini-swarm.test.cjs']],
 ['Transactional storage',['UnifiedField/SpiritRuntime/durable-storage.test.cjs']],
 ['Slices A-D',['UnifiedField/SpiritRuntime/slices-a-d.test.cjs']],
-['Inference throughput evidence',['tools/green-receipt/inference-evidence.test.cjs','tools/green-receipt/verify-receipt.test.cjs']],
+['Inference and signed external evidence',['tools/green-receipt/inference-evidence.test.cjs','tools/green-receipt/verify-zdh-external-evidence.test.cjs','tools/green-receipt/verify-receipt.test.cjs']],
 ['Swarm lifecycle evidence',['tools/green-receipt/swarm-lifecycle-evidence.test.cjs']],
 ['Offline receipt envelope',['tools/green-receipt/receipt-envelope.test.cjs']]
 ];
@@ -55,6 +56,9 @@ const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree)
 const inferenceThroughput=inferenceEvidence.metric;
 const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','head-proof','head-proof-envelope.json');
 const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,commit);
+const zdhDocument=JSON.parse(fs.readFileSync(path.join(root,'production-freeze','evidence','zdh-llama-server-evidence.v1.json'),'utf8'));
+const zdhExternalEvidence=verifyEvidenceDocument(zdhDocument,{expectedCommit:commit,resolveCommit(prefix){return git(['rev-parse','--verify',prefix+'^{commit}']);}});
+
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
 const totals=results.reduce((a,x)=>({tests:a.tests+x.tests,passed:a.passed+x.passed,failed:a.failed+x.failed}),{tests:0,passed:0,failed:0});

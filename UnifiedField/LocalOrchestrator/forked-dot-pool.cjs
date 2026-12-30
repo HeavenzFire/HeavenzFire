@@ -126,7 +126,7 @@ async function runForkedDotBatch(options = {}) {
     if (process.platform !== 'linux') return 0;
     try {
       const status = fs.readFileSync('/proc/' + pid + '/smaps_rollup', 'utf8');
-      const match = /^Pss:\\s+(\\d+)\\s+kB/m.exec(status);
+      const match = /^Pss:\s+(\d+)\s+kB/m.exec(status);
       return match ? Number(match[1]) * 1024 : 0;
     } catch { return 0; }
   }

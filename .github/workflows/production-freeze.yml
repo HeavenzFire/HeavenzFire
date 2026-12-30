@@ -13,6 +13,7 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'tests/cutover/**'
       - 'tools/green-receipt/**'
+      - 'tools/swarm/launch-10k-restart.test.cjs'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
       - 'scripts/validate-inferencemesh-provisioning.cjs'
@@ -29,6 +30,7 @@ on:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'tests/cutover/**'
       - 'tools/green-receipt/**'
+      - 'tools/swarm/launch-10k-restart.test.cjs'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
       - 'scripts/validate-inferencemesh-provisioning.cjs'
@@ -88,6 +90,20 @@ jobs:
           node --test tests/cutover/cold-start-burnin.test.cjs
           node --test UnifiedField/LocalOrchestrator/task-ledger.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+          node --test tools/swarm/launch-10k-restart.test.cjs
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          const proof = JSON.parse(fs.readFileSync('artifacts/launch-10k-restart-proof/restart-proof.json', 'utf8'));
+          if (proof.testedCommit !== head) throw new Error('lifecycle_tested_commit_mismatch');
+          if (!(proof.killCount > 0) || !(proof.recoveries > 0)) throw new Error('lifecycle_kill_recovery_not_proven');
+          if (proof.workload.workers !== 128 || proof.workload.dots !== 10000 || proof.exactlyOnce.invariant !== true ||
+              proof.exactlyOnce.completed !== 10000 || proof.exactlyOnce.uniqueReceipts !== 10000 ||
+              proof.exactlyOnce.verifiedReceipts !== 10000) throw new Error('lifecycle_exactly_once_metrics_invalid');
+          console.log(JSON.stringify({ testedCommit: head, killCount: proof.killCount, recoveries: proof.recoveries,
+            workers: proof.workload.workers, dots: proof.workload.dots, exactlyOnce: proof.exactlyOnce.invariant }));
+          NODE
       - name: Whitespace validation
         run: git diff --check "$FREEZE_DIFF_BASE" "$FREEZE_DIFF_HEAD"
       - name: Scoped secret scan
@@ -117,6 +133,11 @@ jobs:
           print('secret_pattern_scan_passed')
           PY
 
+      - name: Verify signed ZDH evidence provenance (fail closed; not a production substitute)
+        run: |
+          node --test tools/green-receipt/verify-zdh-external-evidence.test.cjs
+          node tools/green-receipt/verify-zdh-external-evidence.cjs
+
       - name: Probe one already-running loopback Ollama runtime without pulling models
         env:
           HF_INFER_ENGINE: ollama
@@ -125,6 +146,7 @@ jobs:
       - name: Generate exact-checkout signed green receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
+          HF_SWARM_LIFECYCLE_PROOF_FILE: artifacts/launch-10k-restart-proof/freeze-lifecycle-proof.json
         run: node tools/green-receipt/create-receipt.cjs
       - name: Verify signed receipt, exact checkout, and explicit inference HOLD
         shell: bash
@@ -158,6 +180,14 @@ jobs:
         with:
           name: exact-checkout-signed-receipt
           path: artifacts/green-receipt/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload exact-checkout lifecycle kill/recovery proof
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-checkout-lifecycle-kill-recovery
+          path: artifacts/launch-10k-restart-proof/
           if-no-files-found: error
           retention-days: 30
       - name: Sign cutover manifest amendment with GitHub artifact attestation
