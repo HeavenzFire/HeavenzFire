@@ -374,6 +374,8 @@
     "tools/green-receipt/receipt-envelope.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
     "tools/green-receipt/verify-receipt.test.cjs",
+    "tools/green-receipt/verify-zdh-external-evidence.cjs",
+    "tools/green-receipt/verify-zdh-external-evidence.test.cjs",
     "tools/green-receipt/zdh-external-receipt-e708470.json",
     "tools/inference-mesh/consume-supplied-results.cjs",
     "tools/inference-mesh/head-proof-probe.cjs",
@@ -384,6 +386,7 @@
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
     "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/launch-10k-restart.test.cjs",
     "tools/swarm/launch-10k.test.cjs",
     "tools/swarm/merge-quorum.test.cjs",
     "tools/swarm/probe.test.cjs",
@@ -444,5 +447,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "ff1313c7944c5e6847921fede893923407f99ed76e2cde279592901d03fd5282"
+  "manifestSha256": "e48af7bf5acca9200d8b9c13ea10965d94927a7476b3104d34a1f22dc9330aef"
 }
