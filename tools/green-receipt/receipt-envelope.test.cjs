@@ -68,3 +68,17 @@ test('control characters and empty test runs cannot pass', () => {
   assert.equal(verifyReceiptEnvelope(make({ controlCharacters: 1 }), { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
   assert.equal(verifyReceiptEnvelope(make({ testsPassed: 0 }), { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
 });
+
+test('exact signed 128-worker kill/restart metrics pass the swarmLifecycle envelope gate', () => {
+  const metric = { proofType: 'exact-entrypoint-kill-restart', testedCommit: commit, workers: 128, dots: 10000,
+    completed: 10000, uniqueReceipts: 10000, verifiedReceipts: 10000, receiptCount: 10000, exactlyOnce: true,
+    killCount: 1, recoveries: 1, launchReceiptSha256: 'e'.repeat(64) };
+  const envelope = make({ swarmLifecycleStatus: 'PASS', swarmLifecycleMetric: metric });
+  const gate = envelope.gates.find(item => item.name === 'swarmLifecycle');
+  assert.deepEqual({ status: gate.status, metric: gate.metric }, { status: 'pass', metric });
+  const result = verifyReceiptEnvelope(envelope, { expectedCommitSha: commit, environment, testGroups,
+    now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
+  assert.equal(result.offlineEligible, true);
+  const invalid = make({ swarmLifecycleStatus: 'PASS', swarmLifecycleMetric: { ...metric, killCount: 0 } });
+  assert.equal(invalid.gates.find(item => item.name === 'swarmLifecycle').status, 'fail');
+});
