@@ -30,28 +30,30 @@ function validateEvidenceOnlyPaths(changedPaths){
  if(paths.length!==EVIDENCE_ONLY_PATHS.length||paths.some((p,i)=>p!==EVIDENCE_ONLY_PATHS[i]))return fail('binding_diff_contains_non_evidence_or_unexpected_path');
  return{valid:true,status:'PASS',changedPaths:paths,evidenceOnlyBinding:true};
 }
-function verifyBinding(r,bindingCommit,codeAncestorHead){
- if(!/^[a-f0-9]{40}$/.test(bindingCommit||'')||!/^[a-f0-9]{40}$/.test(codeAncestorHead||''))return fail('binding_commit_or_code_ancestor_invalid');
+function verifyBinding(r,bindingCommit,codeAncestorHead,testedEvidenceHead=bindingCommit){
+ if(!/^[a-f0-9]{40}$/.test(bindingCommit||'')||!/^[a-f0-9]{40}$/.test(codeAncestorHead||'')||!/^[a-f0-9]{40}$/.test(testedEvidenceHead||''))return fail('binding_commit_or_code_ancestor_invalid');
  try{execFileSync('git',['merge-base','--is-ancestor',codeAncestorHead,bindingCommit],{stdio:'ignore'});}catch{return fail('code_ancestor_not_in_binding_history');}
  let changedPaths;try{changedPaths=execFileSync('git',['diff','--name-only',codeAncestorHead,bindingCommit],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean);}catch{return fail('git_diff_derivation_failed');}
  const pathCheck=validateEvidenceOnlyPaths(changedPaths);if(!pathCheck.valid)return pathCheck;
+ try{execFileSync('git',['merge-base','--is-ancestor',bindingCommit,testedEvidenceHead],{stdio:'ignore'});}catch{return fail('binding_commit_not_ancestor_of_tested_head');}
  if(!r?.payload||r.payload.source_head!==codeAncestorHead)return fail('source_head_not_immediate_code_ancestor');
  const checked=verify(r,codeAncestorHead);if(!checked.valid||checked.status!=='PASS')return checked;
- return{...checked,bindingCommit,codeAncestorHead,evidenceOnlyBinding:true,changedPaths:pathCheck.changedPaths};
+ return{...checked,bindingCommit,codeAncestorHead,testedEvidenceHead,evidenceOnlyBinding:true,changedPaths:pathCheck.changedPaths};
 }
-function verifyFile(file,bindingCommit,expectedFileSha256,{codeAncestorHead,claimedFileSha256}={}){
+function verifyFile(file,bindingCommit,expectedFileSha256,{codeAncestorHead,claimedFileSha256,testedEvidenceHead=bindingCommit}={}){
  const raw=fs.readFileSync(file),actualFileSha256=crypto.createHash('sha256').update(raw).digest('hex');
  if(actualFileSha256!==expectedFileSha256)return fail('receipt_file_hash_mismatch',{actualFileSha256,expectedFileSha256,claimedFileSha256:claimedFileSha256||null});
  const claimPresent=typeof claimedFileSha256==='string'&&/^[a-f0-9]{64}$/.test(claimedFileSha256);
  const claimMatchesActual=claimPresent?claimedFileSha256===actualFileSha256:null;
  const fileHashClaimDiscrepancy=claimPresent&&!claimMatchesActual?{status:'MISMATCH_RETAINED',claimedFileSha256,actualFileSha256}:null;
- return{...verifyBinding(JSON.parse(raw.toString('utf8')),bindingCommit,codeAncestorHead),actualFileSha256,expectedFileSha256,claimedFileSha256:claimPresent?claimedFileSha256:null,claimMatchesActual,fileHashClaimDiscrepancy,fileHashPolicy:'manifest.receiptFileSha256 is authoritative for exact raw bytes; receiptFileSha256Claimed is informational and any mismatch is surfaced, never substituted'};
+ return{...verifyBinding(JSON.parse(raw.toString('utf8')),bindingCommit,codeAncestorHead,testedEvidenceHead),actualFileSha256,expectedFileSha256,claimedFileSha256:claimPresent?claimedFileSha256:null,claimMatchesActual,fileHashClaimDiscrepancy,fileHashPolicy:'manifest.receiptFileSha256 is authoritative for exact raw bytes; receiptFileSha256Claimed is informational and any mismatch is surfaced, never substituted'};
 }
 if(require.main===module){
- const[file,bindingCommit]=process.argv.slice(2);if(!file||!bindingCommit)throw Error('usage: verify-zdh-live-inference-receipt.cjs receipt.json binding-commit');
+ const[file,testedEvidenceHead]=process.argv.slice(2);if(!file||!testedEvidenceHead)throw Error('usage: verify-zdh-live-inference-receipt.cjs receipt.json tested-evidence-head');
  const manifest=JSON.parse(fs.readFileSync('production-freeze/manifest.json','utf8')),evidence=manifest.evidence?.zdhLiveInferenceReceipt;
  if(!evidence?.receiptFileSha256||!evidence?.sourceHead)throw Error('manifest_receipt_binding_missing');
- const result=verifyFile(file,bindingCommit,evidence.receiptFileSha256,{codeAncestorHead:evidence.sourceHead,claimedFileSha256:evidence.receiptFileSha256Claimed});
+ const bindingCommit=execFileSync('git',['log','-1','--format=%H','--','production-freeze/manifest.json'],{encoding:'utf8'}).trim();
+ const result=verifyFile(file,bindingCommit,evidence.receiptFileSha256,{codeAncestorHead:evidence.sourceHead,claimedFileSha256:evidence.receiptFileSha256Claimed,testedEvidenceHead});
  console.log(JSON.stringify(result));if(!result.valid||result.status!=='PASS')process.exitCode=1;
 }
 module.exports={verify,verifyBinding,verifyFile,validateEvidenceOnlyPaths,validateThroughput,EVIDENCE_ONLY_PATHS,TRUSTED_SIGNER,TRUSTED_PUBLIC_KEY_PEM};

@@ -46,7 +46,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     if (!evidence.valid) return fail('inference_evidence_invalid');
     const gate = e.gates.find(item => item && item.name === 'inferenceThroughput');
     if (p.zdhEvidence) {
-      const zdh = verifyBoundZdhEvidence(p.zdhEvidence, p.bindingCommit, p.sourceHead);
+      const zdh = verifyBoundZdhEvidence(p.zdhEvidence, p.bindingCommit, p.sourceHead, p.testedHead);
       if (!zdh.valid || p.testedHead !== p.bindingCommit || p.hostedInferenceStatus !== 'GAP' || p.inferenceEvidence.status !== 'BLOCKED' ||
           p.inferenceEvidence.reason !== 'LIVE_INFERENCE_PROBE_GAP' ||
           !gate || gate.status !== 'pass' || gate.metric !== zdh.metric) return fail('zdh_or_hosted_inference_evidence_mismatch');
@@ -75,8 +75,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     else if (gate.name === 'tests') passes = !!gate.metric && Number.isSafeInteger(gate.metric.passed) && gate.metric.passed > 0 && Number.isSafeInteger(gate.metric.failed) && gate.metric.failed === 0;
     if (gate.status !== 'pass' || !passes) return fail('gate_failed:' + gate.name);
   }
-  const zdhVerified = p.schema === 'heavenzfire.local-green-receipt.v1' && !!p.zdhEvidence &&
-    verifyBoundZdhEvidence(p.zdhEvidence, p.bindingCommit, p.testedHead).valid;
+  const zdhVerified = p.schema === 'heavenzfire.local-green-receipt.v1' && !!zdhVerification && zdhVerification.valid === true;
   const lifecycleVerified = p.schema === 'heavenzfire.local-green-receipt.v1' &&
     verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.sourceHead || p.testedHead || p.commit, p.testedHead || p.commit).status === 'PASS';
   const productionEligible = gapGates.length === 0 && zdhVerified && lifecycleVerified;

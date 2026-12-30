@@ -53,16 +53,17 @@ const consensusRatio=consensusReceipt.counts.agree/consensusReceipt.vote_count;
 const commit=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']);
 const liveReceiptPath=process.env.HF_LIVE_INFERENCE_RECEIPT_FILE;
 const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree);
-const bindingCommit=process.env.GITHUB_HEAD_SHA||commit;
+const bindingCommit=git(['log','-1','--format=%H','--','production-freeze/manifest.json']);
+const testedHead=process.env.GITHUB_HEAD_SHA||commit;
+if(!/^[a-f0-9]{40}$/.test(bindingCommit)||!/^[a-f0-9]{40}$/.test(testedHead))throw new Error('zdh_binding_or_tested_head_invalid');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'production-freeze/manifest.json'),'utf8'));
 const sourceHead=manifest.evidence?.zdhLiveInferenceReceipt?.sourceHead;
 if(!/^[a-f0-9]{40}$/.test(sourceHead||''))throw new Error('zdh_manifest_source_head_invalid');
 let zdhEvidence=null,zdhEvidenceReason=null;
-try{zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);}
+try{zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit,testedHead);}
 catch(error){zdhEvidenceReason=String(error.message||error);}
 const inferenceThroughput=zdhEvidence?zdhEvidence.derivedTokensPerSecond:inferenceEvidence.metric;
 const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','launch-10k-restart-proof','restart-proof.json');
-const testedHead=bindingCommit;
 const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,sourceHead,testedHead);
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
