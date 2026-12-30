@@ -69,7 +69,7 @@ function validateLiveInferenceReceipt(receipt, publicKeyPem) {
     requestsPerSecond: measuredRate, measurementDurationMs: duration,
     runtime: receipt.runtime, modelId: receipt.modelId,
     endpoint: endpoint.origin, verified: true,
-    receiptSha256: sha256(canonical(receipt)), reason: null
+    receiptSha256: sha256(require('./supplied-result-consumer.cjs').canonical(receipt)), reason: null
   };
 }
 
