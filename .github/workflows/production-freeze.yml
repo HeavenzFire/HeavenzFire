@@ -239,6 +239,12 @@ jobs:
           subject-path: production-freeze/signoff/cutover-signoff.v1.json
           predicate-type: https://heavenzfire.dev/attestations/cutover/v1
           predicate-path: ${{ runner.temp }}/cutover-provenance-predicate.json
+      - name: Fail closed unless exact ZDH and lifecycle evidence make production eligible
+        if: env.INFERENCE_GATE_STATUS != 'PASS'
+        shell: bash
+        run: |
+          echo 'PRODUCTION FREEZE: HOLD — fresh ZDH evidence-only binding and all exact-head gates are required.' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
 # hardbake exact-head proof dispatch marker
 # Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
