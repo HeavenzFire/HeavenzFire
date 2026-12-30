@@ -1,16 +1,16 @@
 {
   "schema": "heavenzfire.cutover-signoff.v1",
   "repository": "HeavenzFire/HeavenzFire",
-  "targetBranch": "hardbake/local-orchestrator-dots",
-  "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
+  "targetBranch": "hardbake/inference-reconcile-20261229-r1",
+  "baseCommit": "478611246ffe6ecb6a439c6473b24f479583fe4b",
   "sourcePRs": [
     470,
     471
   ],
-  "sourceHead": "00f90a11cc2058814f115ab51b8182a7980f9046",
-  "status": "NOT_APPROVED",
+  "sourceHead": "478611246ffe6ecb6a439c6473b24f479583fe4b",
+  "status": "HOLD",
   "productionCutover": false,
-  "evidenceScope": "Synthetic, adapter-driven verification only; no production restore, load, rollback, or deployment is asserted.",
+  "evidenceScope": "Exact source HEAD snapshot only. Adapter/license changes are on eight separate review branches; no live inference measurement or completed CI is asserted.",
   "gates": {
     "freezeGuard": "PENDING_CI",
     "manifestHash": "PENDING_CI",
@@ -21,7 +21,12 @@
     "fullRegressionSuite": "PENDING_CI",
     "scopedSecretScan": "PENDING_CI",
     "exactHeadSignedAttestation": "PENDING_CI",
-    "operatorProductionApproval": "NOT_APPROVED"
+    "operatorProductionApproval": "NOT_APPROVED",
+    "privateRepoManifestReconciled": "PASS",
+    "eightAdapterBranches": "PENDING_PR_REVIEW_AND_MERGE",
+    "eightAdapterLicenses": "PASS_SCOPED_ADAPTER_ONLY",
+    "upstreamAndModelLicenseEvidence": "PENDING",
+    "mirroredLiveInferenceThroughput": "GAP"
   },
   "accounting": {
     "inference": "+1 GPT",
