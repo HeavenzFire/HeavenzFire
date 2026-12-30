@@ -361,6 +361,8 @@
     "tools/inference-mesh/head-proof-probe.cjs",
     "tools/inference-mesh/hosted-probe.cjs",
     "tools/inference-mesh/live-throughput-probe.cjs",
+    "tools/inference-mesh/verify-live-throughput-receipt.cjs",
+    "tools/inference-mesh/verify-live-throughput-receipt.test.cjs",
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs"
   ],
@@ -417,5 +419,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "3ddd371819398cd94992972bac2b0928b25ded375c931ed16a301898aca27cdc"
+  "manifestSha256": "4f003221094e77d4554af5aab2a7a41e4fe6ac93207d9783724735a749cb8434"
 }
