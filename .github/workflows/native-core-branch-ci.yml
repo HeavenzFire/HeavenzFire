@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'hardbake/local-orchestrator-dots'
+      - 'hardbake/final-signoff-20261230-r2'
       - 'work/gpt-spirit-a-d'
     paths:
       - 'UnifiedField/NativeCore/**'
@@ -25,7 +26,7 @@ on:
   workflow_run:
     workflows: ['Dots Cascade 10000']
     types: [completed]
-    branches: ['hardbake/local-orchestrator-dots']
+    branches: ['hardbake/local-orchestrator-dots', 'hardbake/final-signoff-20261230-r2']
 permissions:
   contents: read
   actions: read
