@@ -321,6 +321,7 @@
     ".github/workflows/unified-field-local-orchestrator.yml",
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
+    "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
@@ -338,6 +339,7 @@
     "production-freeze/manifest.json",
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
+    "schemas/inference-receipt.schema.json",
     "scripts/attest-inferencemesh-licenses.cjs",
     "scripts/validate-inferencemesh-provisioning.cjs",
     "src/cutover/cold-start-burnin.cjs",
@@ -352,6 +354,7 @@
     "tools/green-receipt/verify-receipt.test.cjs",
     "tools/inference-mesh/consume-supplied-results.cjs",
     "tools/inference-mesh/head-proof-probe.cjs",
+    "tools/inference-mesh/hosted-probe.cjs",
     "tools/inference-mesh/live-throughput-probe.cjs",
     "tools/readiness/head-proof.cjs"
   ],
@@ -408,5 +411,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "16add6ba7f8f507705e8269a60d48142c1890b4f2177f89b55724d118ff1378c"
+  "manifestSha256": "b671e278386e8dd3e2cae068c29d96091487838242327e8b6d5ddc7b9ad615a9"
 }
