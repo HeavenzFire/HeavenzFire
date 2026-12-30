@@ -21,7 +21,7 @@ async function freePort() {
   return port;
 }
 
-async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}, stateDir, rebaselineIntegrity = true, recovery = false) {
+async function startServer(t, enableShell = false, branch = 'hf-mcp-test', browserPort, extraRoots = {}, stateDir, rebaselineIntegrity = true, recovery = false, captureStderr = false) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-root-'));
   const oauthStateDir = stateDir || await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-oauth-state-'));
   const init = spawnSync('git', ['init', '-b', branch, root], { encoding: 'utf8', windowsHide: true });
@@ -29,12 +29,23 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
   const port = await freePort();
   const child = spawn(process.execPath, [ENTRY], {
     env: { ...process.env, HF_MCP_HOST: '127.0.0.1', HF_MCP_PORT: String(port), HF_MCP_TOKEN: TOKEN, HF_MCP_OWNER_TOKEN_HASH: crypto.createHash('sha256').update(TOKEN).digest('hex'), HF_MCP_ROOT: root, HF_MCP_EXTRA_ROOTS: JSON.stringify(extraRoots), HF_MCP_STATE_DIR: oauthStateDir, HF_MCP_ENABLE_SHELL: enableShell ? '1' : '0', HF_MCP_INTEGRITY_RECOVERY: recovery ? '1' : '0', HF_MCP_INTEGRITY_REBASELINE: rebaselineIntegrity ? '1' : '0', HF_MCP_INTEGRITY_INITIALIZE: rebaselineIntegrity ? '1' : '0', ...(browserPort ? { HF_BROWSER_PORT: String(browserPort) } : {}) },
-    stdio: 'ignore'
+    stdio: captureStderr ? ['ignore', 'ignore', 'pipe'] : 'ignore'
   });
+  let stderr = '';
+  if (captureStderr) {
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', chunk => { stderr += chunk; });
+  }
+  const closed = new Promise(resolve => child.once('close', resolve));
   const base = 'http://127.0.0.1:' + port;
   let ready = false;
   for (let i = 0; i < 80; i++) {
-    if (child.exitCode !== null) throw new Error('MCP server exited before becoming ready');
+    if (child.exitCode !== null) {
+      await closed;
+      await fs.rm(root, { recursive: true, force: true });
+      if (!stateDir) await fs.rm(oauthStateDir, { recursive: true, force: true });
+      throw new Error('MCP server exited before becoming ready: ' + stderr);
+    }
     try {
       const response = await fetch(base + '/health');
       if (response.ok) { ready = true; break; }
@@ -43,7 +54,10 @@ async function startServer(t, enableShell = false, branch = 'hf-mcp-test', brows
   }
   if (!ready) {
     child.kill();
-    throw new Error('MCP server startup timed out');
+    await closed;
+    await fs.rm(root, { recursive: true, force: true });
+    if (!stateDir) await fs.rm(oauthStateDir, { recursive: true, force: true });
+    throw new Error('MCP server startup timed out: ' + stderr);
   }
   t.after(async () => {
     child.kill();
@@ -224,10 +238,23 @@ test('combined shell, authenticated recovery, and rebaseline starts MCP from anc
 });
 
 test('MCP refuses startup without an explicitly enrolled runtime source baseline', async t => {
+  const stateDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-mcp-unenrolled-state-'));
+  t.after(() => fs.rm(stateDir, { recursive: true, force: true }));
+  const { createIntegrityLedger } = require('./mcp-integrity-ledger.cjs');
+  const ownerKey = crypto.createHash('sha256').update(TOKEN, 'utf8').digest();
+  createIntegrityLedger({ directory: stateDir, key: ownerKey, allowInitialize: true });
+
   await assert.rejects(
-    startServer(t, false, 'hf-mcp-test', undefined, {}, undefined, false),
-    /exited before becoming ready|startup timed out/
+    startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir, false, false, true),
+    /runtime_source_baseline_missing_or_mismatch/
   );
+
+  const enrolled = await startServer(t, false, 'hf-mcp-test', undefined, {}, stateDir, true);
+  const health = await fetch(enrolled.base + '/health');
+  assert.equal(health.status, 200, 'the same authenticated ledger starts after explicit enrollment');
+  const payload = await health.json();
+  assert.equal(payload.integrity.verified, true);
+  assert.ok(payload.integrity.sequence >= 2);
 });
 
 test('MCP integrity tools expose a verified chain and record tool activity without arguments', async t => {
