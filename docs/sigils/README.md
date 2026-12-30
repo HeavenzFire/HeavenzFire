@@ -1,6 +1,6 @@
 # W3-2 — Jeu / Queens-Pantheon Sigil Consolidation
 
-**Status: partial completion; Jeu source still missing; Zach canon and Muse review pending.**
+**Status: partial completion; Jeu source still missing; Zach canon and independent review pending.**
 
 ## Repository and governance
 - Repository: `HeavenzFire/HeavenzFire`
@@ -8,7 +8,7 @@
 - W3-1 source branch: `feat/w3-1-queens-pantheon-sigil-registry`
 - W3-1 source commit: `b8c290a8b0d80c7d034b7e5ed6d25abb561b55b4`
 - PR: #342 (draft; branch-only)
-- GPT integrates; Muse independently verifies; Zach approves canon. No merge to `main`.
+- GPT integrates; a named independent reviewer verifies; Zach approves canon. No merge to `main`.
 
 ## Source recovery result
 The W3-1 branch contains the exact source registry at `docs/identity/sigils/registry.json`, eleven original SVG masters at `docs/identity/sigils/assets/`, a source README, and the W3-1 validator. This W3-2 branch copies the eleven SVG masters byte-for-byte to `docs/sigils/assets/`; the source geometry is retained without redrawing or geometric mutation.
@@ -44,6 +44,6 @@ The latest W3-2 validation completed successfully on commit `24daec0bd465e4b9699
 - [x] Record Jeu as a separate unresolved source collection.
 - [x] Implement OASIS read-only resolver and tests.
 - [ ] Locate and import exact Jeu originals.
-- [ ] Muse visual/render review and independent integration verification.
+- [ ] Independent visual/render review and integration verification.
 - [ ] Zach explicitly approves names, aliases, and exact artwork hashes.
 - [ ] No merge to main until the above gates are complete.
