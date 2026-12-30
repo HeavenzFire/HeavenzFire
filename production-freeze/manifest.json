@@ -312,6 +312,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/cross-slice-parity-compactor.yml",
     ".github/workflows/dots-500-cloud.yml",
     ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/head-proof.yml",
@@ -326,6 +327,8 @@
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
     "UnifiedField/LocalOrchestrator/quota-scheduler.cjs",
@@ -343,6 +346,7 @@
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
     "production-freeze/amendments/signoff-pack.v1.json",
+    "production-freeze/evidence/zdh-llama-server-evidence.v1.json",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
     "production-freeze/manifest.json",
@@ -361,6 +365,7 @@
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
+    "tools/ci/ci-correlator.test.cjs",
     "tools/green-receipt/create-receipt.cjs",
     "tools/green-receipt/inference-evidence.cjs",
     "tools/green-receipt/inference-evidence.test.cjs",
@@ -368,6 +373,7 @@
     "tools/green-receipt/receipt-envelope.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
     "tools/green-receipt/verify-receipt.test.cjs",
+    "tools/green-receipt/zdh-external-receipt-e708470.json",
     "tools/inference-mesh/consume-supplied-results.cjs",
     "tools/inference-mesh/head-proof-probe.cjs",
     "tools/inference-mesh/hosted-probe.cjs",
@@ -377,17 +383,12 @@
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
     "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/launch-10k.test.cjs",
+    "tools/swarm/merge-quorum.test.cjs",
     "tools/swarm/probe.test.cjs",
     "tools/swarm/sentinel.test.cjs",
     "tools/swarm/tombstone.test.cjs",
-    "tools/swarm/window-guard.test.cjs",
-    ".github/workflows/cross-slice-parity-compactor.yml",
-    "UnifiedField/LocalOrchestrator/forked-dot-pool.cjs",
-    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
-    "tools/swarm/launch-10k.test.cjs",
-    "tools/swarm/merge-quorum.test.cjs",
-    "production-freeze/evidence/zdh-llama-server-evidence.v1.json",
-    "tools/green-receipt/zdh-external-receipt-e708470.json"
+    "tools/swarm/window-guard.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -442,5 +443,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "76aa5c336ef9c717c8a35cdaac70c998a650f9dbbd07abb65c15764b568943c3"
+  "manifestSha256": "31325fb25aa067e09879e3545a40662dd692c6ade1077b17680bfb5ac7a91909"
 }
