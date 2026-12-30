@@ -1,8 +1,8 @@
 name: Production freeze manifest and guard
 
 concurrency:
-  # Freeze/signoff evidence must finish for its exact checkout; keep all workflow evidence paths explicitly allowlisted.
-  group: ${{ github.workflow }}-${{ github.sha }}
+  # Each exact-head freeze/signoff run owns an independent slot; no pending run is replaced.
+  group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: false
 on:
   pull_request:
