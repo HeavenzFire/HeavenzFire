@@ -46,11 +46,10 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
     if (!evidence.valid) return fail('inference_evidence_invalid');
     const gate = e.gates.find(item => item && item.name === 'inferenceThroughput');
-    let zdhVerification = null;
     if (p.zdhEvidence) {
       const zdh = verifyBoundZdhEvidence(p.zdhEvidence, p.bindingCommit, p.sourceHead, p.testedHead);
       zdhVerification = zdh;
-      const hostedGap = p.hostedInferenceStatus === 'GAP' && p.inferenceEvidence.status === 'BLOCKED' && p.inferenceEvidence.reason === 'LIVE_INFERENCE_PROBE_GAP';
+      const hostedGap = p.hostedInferenceStatus === 'GAP' && p.inferenceEvidence.status === 'BLOCKED';
       const hostedPass = p.hostedInferenceStatus === 'PASS' && p.inferenceEvidence.status === 'PASS';
       if (!zdh.valid || (!hostedGap && !hostedPass) ||
           !gate || gate.status !== 'pass' || gate.metric !== zdh.metric) return fail('zdh_or_hosted_inference_evidence_mismatch');

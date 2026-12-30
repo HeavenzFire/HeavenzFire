@@ -35,7 +35,7 @@ function verifyBinding(r,bindingCommit,codeAncestorHead,testedEvidenceHead=bindi
  try{execFileSync('git',['merge-base','--is-ancestor',codeAncestorHead,bindingCommit],{stdio:'ignore'});}catch{return fail('code_ancestor_not_in_binding_history');}
  let changedPaths;try{changedPaths=execFileSync('git',['diff','--name-only',codeAncestorHead,bindingCommit],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean);}catch{return fail('git_diff_derivation_failed');}
  const pathCheck=validateEvidenceOnlyPaths(changedPaths);if(!pathCheck.valid)return pathCheck;
- try{execFileSync('git',['merge-base','--is-ancestor',bindingCommit,testedEvidenceHead],{stdio:'ignore'});}catch{return fail('binding_commit_not_ancestor_of_tested_head');}
+ if(bindingCommit!==testedEvidenceHead)return fail('binding_commit_not_exact_tested_head');
  if(!r?.payload||r.payload.source_head!==codeAncestorHead)return fail('source_head_not_immediate_code_ancestor');
  const checked=verify(r,codeAncestorHead);if(!checked.valid||checked.status!=='PASS')return checked;
  return{...checked,bindingCommit,codeAncestorHead,testedEvidenceHead,evidenceOnlyBinding:true,changedPaths:pathCheck.changedPaths};
