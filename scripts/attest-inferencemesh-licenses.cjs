@@ -5,30 +5,58 @@ const path = require('node:path');
 
 const file = path.resolve(__dirname, '../artifacts/inference-mesh/license-attestations.json');
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+const expected = [
+  'heavenzfire-inference-whisper',
+  'heavenzfire-inference-embeddings',
+  'heavenzfire-inference-ollama',
+  'heavenzfire-inference-llama-cpp',
+  'heavenzfire-inference-openai-compat',
+  'heavenzfire-brain-samples-gpt',
+  'heavenzfire-brain-samples-gemini',
+  'heavenzfire-brain-samples-muse'
+].sort();
 const required = ['licenseExpression', 'evidenceUrl', 'evidenceSha256', 'reviewedBy', 'reviewedAt', 'scope'];
 const errors = [];
-for (const entry of data.attestations) {
+const attestations = Array.isArray(data.attestations) ? data.attestations : [];
+const names = attestations.map(entry => entry && entry.repository).sort();
+if (attestations.length !== 8) errors.push('Exactly eight repository attestations are required');
+if (names.some((name, index) => name !== expected[index])) errors.push('Attestations must cover each canonical private target exactly once');
+if (new Set(names).size !== names.length) errors.push('Duplicate repository attestations are not allowed');
+for (const entry of attestations) {
+  if (!entry || typeof entry.repository !== 'string') {
+    errors.push('Attestation repository name is required');
+    continue;
+  }
   for (const field of required) {
     if (typeof entry[field] !== 'string' || !entry[field].trim() || entry[field].startsWith('PENDING_')) {
       errors.push(entry.repository + ': missing ' + field);
     }
   }
-  if (entry.evidenceSha256 && !/^[a-f0-9]{64}$/i.test(entry.evidenceSha256)) {
-    errors.push(entry.repository + ': evidenceSha256 must be a 64-character SHA-256');
+  if (typeof entry.licenseExpression === 'string' &&
+      (entry.licenseExpression.startsWith('PENDING_') || !/^[A-Za-z0-9.+() -]+$/.test(entry.licenseExpression))) {
+    errors.push(entry.repository + ': licenseExpression must be a reviewed SPDX expression');
   }
-  if (entry.reviewedAt && Number.isNaN(Date.parse(entry.reviewedAt))) {
-    errors.push(entry.repository + ': reviewedAt must be an ISO-8601 timestamp');
+  if (typeof entry.evidenceUrl === 'string' && !/^https:\/\//i.test(entry.evidenceUrl)) {
+    errors.push(entry.repository + ': evidenceUrl must be an HTTPS evidence reference');
+  }
+  if (typeof entry.evidenceSha256 === 'string' && !/^[a-f0-9]{64}$/.test(entry.evidenceSha256)) {
+    errors.push(entry.repository + ': evidenceSha256 must be a lowercase 64-character SHA-256');
+  }
+  if (typeof entry.reviewedAt === 'string' &&
+      (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/.test(entry.reviewedAt) ||
+       Number.isNaN(Date.parse(entry.reviewedAt)))) {
+    errors.push(entry.repository + ': reviewedAt must be a UTC ISO-8601 timestamp');
   }
   if (entry.useAllowed !== true) errors.push(entry.repository + ': useAllowed must be explicitly true');
 }
-if (data.attestations.length !== 8) errors.push('Exactly eight repository attestations are required');
 const result = {
-  schema: 'heavenzfire.inferencemesh.license-validation.v1',
+  schema: 'heavenzfire.inferencemesh.license-validation.v2',
   status: errors.length ? 'BLOCKED' : 'PASS',
-  checked: data.attestations.length,
+  checked: attestations.length,
   errors,
   networkCalls: 0,
-  modelPulls: 0
+  modelPulls: 0,
+  spendUsd: 0
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
