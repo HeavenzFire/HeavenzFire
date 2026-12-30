@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { assertLoopbackEndpoint, resolveEngine, resolveSuppliedBrain, buildRequest } = require('./registry.cjs');
 const { canonical, sha256, verifySuppliedReceipt } = require('./supplied-receipt.cjs');
+require('./adapter-contracts.test.cjs');
 
 test('requires an explicit known engine and configured endpoint', () => {
   assert.throws(() => resolveEngine('missing', {}), /inference_engine_unknown/);
