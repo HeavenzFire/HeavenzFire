@@ -46,7 +46,7 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  group: dots-cascade-${{ github.ref }}
+  group: dots-cascade-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   wave1:
