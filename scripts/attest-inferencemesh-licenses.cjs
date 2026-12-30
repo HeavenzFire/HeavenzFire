@@ -102,6 +102,60 @@ for (const entry of attestations) {
     }
   }
 }
+// Verify every claimed source-license capture against the exact committed bytes.
+// A syntactically valid SHA-256 is not evidence that the referenced bytes match.
+function sha256Bytes(bytes) {
+  return crypto.createHash('sha256').update(bytes).digest('hex');
+}
+function readCapture(storedAt, label) {
+  if (typeof storedAt !== 'string' || !storedAt.trim() || path.isAbsolute(storedAt) || storedAt.split(/[\\/]/).includes('..')) {
+    errors.push(label + ': unsafe or missing storedAt path');
+    return null;
+  }
+  const target = path.resolve(__dirname, '..', storedAt);
+  const root = path.resolve(__dirname, '..') + path.sep;
+  if (!target.startsWith(root)) {
+    errors.push(label + ': capture path escapes repository root');
+    return null;
+  }
+  try { return fs.readFileSync(target); }
+  catch { errors.push(label + ': capture file is missing or unreadable'); return null; }
+}
+const sourceCaptures = Array.isArray(captureIndex.sourceLicenseCaptures) ? captureIndex.sourceLicenseCaptures : [];
+if (sourceCaptures.length !== 4) errors.push('Exactly four upstream source-license captures are required');
+for (const capture of sourceCaptures) {
+  const label = String(capture.repository || 'unknown-source');
+  const bytes = readCapture(capture.storedAt, label);
+  if (!bytes) continue;
+  const actualHash = sha256Bytes(bytes);
+  if (!Number.isSafeInteger(capture.bytes) || capture.bytes !== bytes.length) errors.push(label + ': capture index byte count does not match committed bytes');
+  if (typeof capture.sha256 !== 'string' || capture.sha256 !== actualHash) errors.push(label + ': capture index SHA-256 does not match committed bytes');
+  const matches = attestations.filter(entry => entry?.sourceCapture?.upstreamRepository === capture.repository &&
+    entry.sourceCapture.upstreamRevision === capture.revision && entry.sourceCapture.storedAt === capture.storedAt);
+  if (matches.length !== 1) {
+    errors.push(label + ': exactly one matching attestation sourceCapture is required');
+    continue;
+  }
+  const source = matches[0].sourceCapture;
+  if (source.path !== capture.path || source.bytes !== bytes.length || source.sha256 !== actualHash ||
+      matches[0].evidenceSha256 !== actualHash || matches[0].repositoryLicenseSha256 !== actualHash) {
+    errors.push(label + ': attestation evidence hashes/metadata do not match the exact committed source-license bytes');
+  }
+}
+// Also verify the exact bytes behind every repository-level capture, including
+// HeavenzFire-owned adapter notices. This proves only source-notice integrity,
+// never model or provider rights.
+for (const entry of attestations) {
+  if (!entry?.sourceCapture) continue;
+  const capture = entry.sourceCapture;
+  const bytes = readCapture(capture.storedAt, entry.repository || 'unknown-attestation');
+  if (!bytes) continue;
+  const actualHash = sha256Bytes(bytes);
+  if (capture.bytes !== bytes.length || capture.sha256 !== actualHash ||
+      entry.evidenceSha256 !== actualHash || entry.repositoryLicenseSha256 !== actualHash) {
+    errors.push(entry.repository + ': repository sourceCapture SHA-256/byte count does not match committed bytes');
+  }
+}
 const result = {
   schema: 'heavenzfire.inferencemesh.license-validation.v2',
   status: errors.length ? 'BLOCKED' : 'PASS',
