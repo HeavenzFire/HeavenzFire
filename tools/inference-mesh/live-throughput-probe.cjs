@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const { createInferenceMesh } = require('../../UnifiedField/LocalOrchestrator/inference-mesh.cjs');
 
 function canonical(value) {
@@ -22,6 +23,9 @@ function sign(unsigned) {
 async function main() {
   const engine = process.env.HF_INFER_ENGINE || 'ollama';
   const mesh = createInferenceMesh({ timeoutMs: 1500 });
+  const runtime = mesh.registry.find(item => item.id === engine);
+  const sourceCommitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const sourceTreeSha = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
   let result = null, reason = null;
   try {
     result = await mesh.infer({ engine, prompt: 'Return exactly: HEAVENZFIRE_LIVE_INFERENCE_OK' });
@@ -45,6 +49,9 @@ async function main() {
     status: liveInferenceCount > 0 ? 'PASS' : 'GAP',
     generatedAt: new Date().toISOString(),
     engine,
+    runtimeEndpoint: runtime ? runtime.endpoint : null,
+    sourceCommitSha,
+    sourceTreeSha,
     source: result ? result.source : 'none',
     modelId: result ? result.modelId : null,
     liveInferenceCount,
