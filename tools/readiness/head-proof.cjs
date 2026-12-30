@@ -86,7 +86,7 @@ function evaluate({headSha,gitHead,launch,inference,liveInference,cascade}) {
     launchSignature.workerReceiptsVerified === true && suppliedPass && !!liveInference && verifySignedDocument(liveInference);
   const gates = {launch:launchPass,killRestart,suppliedResults:suppliedPass,
     inferenceThroughput:throughputPass,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
-  const verificationStatus = launchPass && killRestart && suppliedPass && cascadePass &&
+  const verificationStatus = launchPass && killRestart && suppliedPass && throughputPass && cascadePass &&
     commitBinding && evidenceSignatures ? 'PASS' : 'HOLD';
   return {gates,verificationStatus,readiness:Object.values(gates).every(Boolean)?'PASS':'HOLD'};
 }
@@ -127,7 +127,7 @@ function main() {
   const envelope = signEnvelope(unsigned);
   envelope.gates.signature = envelope.signing.verified && verifySignedDocument(envelope);
   envelope.verificationStatus = envelope.gates.launch && envelope.gates.killRestart && envelope.gates.suppliedResults &&
-    envelope.gates.cascade && envelope.gates.commitBinding && envelope.gates.signature ? 'PASS' : 'HOLD';
+    envelope.gates.inferenceThroughput && envelope.gates.cascade && envelope.gates.commitBinding && envelope.gates.signature ? 'PASS' : 'HOLD';
   envelope.readiness = Object.values(envelope.gates).every(Boolean) ? 'PASS' : 'HOLD';
   fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'head-proof-envelope.json'),JSON.stringify(envelope,null,2)+'\n',{mode:0o600});
