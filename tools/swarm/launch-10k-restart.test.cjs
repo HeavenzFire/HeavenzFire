@@ -20,7 +20,7 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 function readWalEvents(walPath) {
   if (!fs.existsSync(walPath)) return [];
-  return fs.readFileSync(walPath, 'utf8').split(/\\r?\\n/).filter(Boolean).flatMap(line => {
+  return fs.readFileSync(walPath, 'utf8').split(/\r?\n/).filter(Boolean).flatMap(line => {
     try { return [JSON.parse(line)]; } catch { return []; }
   });
 }
