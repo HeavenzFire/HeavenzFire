@@ -249,7 +249,8 @@
       "exactHeadRule": "source_head must equal the final freeze HEAD; ancestry does not upgrade stale evidence",
       "freshReceiptRequired": true,
       "spendUsd": 0,
-      "externalNetworkCalls": 0
+      "externalNetworkCalls": 0,
+      "receiptFileSha256": "89c6af4088287790bdd2187cbd336915f4877d34e7a866139bb04407594498b8"
     }
   },
   "signoff": {
@@ -461,5 +462,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "d5583c0bb37c974b3af3900913fd2dfed52be5c9bfbf8fab2c298dbd2619675c"
+  "manifestSha256": "0620065baab51d379734facec70ce5f88931e2919b7d6b59d7e97d6561d90c97"
 }

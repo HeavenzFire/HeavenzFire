@@ -15,5 +15,18 @@ function verify(r,expectedHead){
  const base={valid:true,cryptographicallyVerified:true,sourceHead:p.source_head,expectedHead,canonicalSha256:digest,sourceFileSha256Claimed:r.file_sha256,sourceFileSha256IndependentlyVerified:false};
  return p.source_head===expectedHead?{...base,status:'PASS',reason:null,exactHeadBound:true}:{...base,status:'HOLD',reason:'source_head_mismatch',exactHeadBound:false};
 }
-if(require.main===module){const[file,head]=process.argv.slice(2);if(!file||!head)throw Error('usage: verify-zdh-live-inference-receipt.cjs receipt.json expected-head');const r=verify(JSON.parse(fs.readFileSync(file,'utf8')),head);console.log(JSON.stringify(r));if(!r.valid)process.exitCode=1;}
-module.exports={verify};
+function verifyFile(file,expectedHead,expectedFileSha256){
+ const raw=fs.readFileSync(file),actualFileSha256=crypto.createHash('sha256').update(raw).digest('hex');
+ if(actualFileSha256!==expectedFileSha256)return{valid:false,status:'FAIL',reason:'receipt_file_hash_mismatch',actualFileSha256,expectedFileSha256};
+ return{...verify(JSON.parse(raw.toString('utf8')),expectedHead),actualFileSha256};
+}
+if(require.main===module){
+ const[file,head]=process.argv.slice(2);
+ if(!file||!head)throw Error('usage: verify-zdh-live-inference-receipt.cjs receipt.json expected-head');
+ const manifest=JSON.parse(fs.readFileSync('production-freeze/manifest.json','utf8'));
+ const expected=manifest.evidence?.zdhLiveInferenceReceipt?.receiptFileSha256;
+ const result=verifyFile(file,head,expected);
+ console.log(JSON.stringify(result));
+ if(!result.valid)process.exitCode=1;
+}
+module.exports={verify,verifyFile};
