@@ -133,7 +133,7 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
   const workerKillCount = crashEvents.filter(event => event.type === 'requeued' && event.data?.reason === 'worker_exit').length;
   const latestByDot = new Map();
   for (const event of crashEvents) latestByDot.set(event.dotId, event);
-  const restartRecoveredPending = [...latestByDot.values()].filter(event => event.type !== 'completed').length;
+  const restartRecoveredPending = [...latestByDot.values()].filter(event => event.type === 'assigned' || event.type === 'requeued').length;
   assert.ok(workerKillCount > 0, 'at least one worker received an injected SIGKILL and was requeued');
   assert.ok(restartRecoveredPending > 0, 'durable WAL contains in-flight work for exact-entrypoint restart');
 
