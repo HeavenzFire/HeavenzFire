@@ -318,6 +318,8 @@
     ".github/workflows/inference-mesh-hosted.yml",
     ".github/workflows/inferencemesh-provisioning-license.yml",
     ".github/workflows/live-inference-benchmark.yml",
+    ".github/workflows/native-core-branch-ci.yml",
+    ".github/workflows/post-merge-canary.yml",
     ".github/workflows/production-freeze.yml",
     ".github/workflows/unified-field-local-orchestrator.yml",
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
@@ -414,5 +416,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "60880163d5c480009c7abe4b03ac65534c3a8c11a0585adf1abe69150c420313"
+  "manifestSha256": "e595cb03cfa1d84b882bf2e72a31f5ab4e0d8b1634a8861a80e3c47cdb4e23bf"
 }
