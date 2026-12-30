@@ -36,7 +36,7 @@ for (const item of targets) {
       license.modelWeightsPulled !== false || license.modelWeightsVendored !== false) {
     errors.push('license_requirements_incomplete:' + item.name);
   }
-  if (item.mergeStatus !== 'PENDING') errors.push('merge_state_not_explicit:' + item.name);
+  if (item.mergeStatus !== 'MERGED' || !/^[a-f0-9]{40}$/.test(item.integrationCommitSha || '')) errors.push('merge_state_not_verified:' + item.name);
   if (!['PASS', 'QUEUED'].includes(item.adapterCI)) errors.push('adapter_ci_state_not_explicit:' + item.name);
 }
 const result = {
@@ -47,7 +47,8 @@ const result = {
   privateVerifiedCount: targets.filter(item => item.visibility === 'private' && item.visibilityVerified === true).length,
   adapterCiPassed: targets.filter(item => item.adapterCI === 'PASS').length,
   adapterCiQueued: targets.filter(item => item.adapterCI === 'QUEUED').length,
-  adapterMergePending: targets.filter(item => item.mergeStatus === 'PENDING').length,
+  adapterMerged: targets.filter(item => item.mergeStatus === 'MERGED').length,
+  adapterMergePending: targets.filter(item => item.mergeStatus !== 'MERGED').length,
   creationAvailable: false,
   executionPerformed: false,
   repositoryPulls: 0,
