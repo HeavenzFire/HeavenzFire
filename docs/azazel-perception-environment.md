@@ -73,4 +73,4 @@ Tests cover consent expiry/scope isolation, no processor invocation on denied ca
 3. Implement actual GLB generation/rendering from the scene manifest; validate coordinate/unit conversion and accessibility.
 4. Wire OASIS and Sophia host adapters and test that no raw media crosses the boundary.
 5. Run the test commands in CI and attach the run URL before calling the worker complete.
-6. Muse verification and Zach approval remain external gates; no merge to `main` is authorized by this worker.
+6. Named independent technical verification and Zach approval remain separate external gates; the digital mirror is advisory-only and cannot sign off. No merge to `main` is authorized by this worker.
