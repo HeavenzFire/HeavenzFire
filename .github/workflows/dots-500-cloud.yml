@@ -1,6 +1,7 @@
 name: Dots Cascade 10000
 # Exact-HEAD rerun: supplied events stay separate; local 100-token benchmark only; zero live is GAP.
 # Signoff HEAD refreshed after duplicate proof workflow removal; no external pulls.
+# Final cascade signoff is rerun after PR759 history merge; exact commit SHA is mandatory.
 # Current-head proof rerun: native DER SHA-256 and observability consensus fix merged at b9e4f4dac4fd131f934982cf8d20101d7817384a.
 # Current-head verification marker: key-lifecycle DER hashing and observability consensus fixture fixed at 171ffa05141c63b690b2ebc604711fa91539fb22.
 # Current-head rerun marker: sweep read-only policy verified.
