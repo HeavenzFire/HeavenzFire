@@ -21,7 +21,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: inferencemesh-provisioning-license-${{ github.ref }}
+  # Preserve every exact-HEAD legal evidence report; never cancel validation on later pushes.
+  group: inferencemesh-provisioning-license-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   validate:
