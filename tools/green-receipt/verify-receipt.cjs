@@ -35,6 +35,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   if (new Set(names).size !== names.length || REQUIRED.some(name => !names.includes(name))) return fail('missing_or_duplicate_gate');
   for (const gate of e.gates) {
     if (!gate || typeof gate !== 'object') return fail('gate_shape');
+    if (gate.name === 'inferenceThroughput' && gate.status === 'gap' && gate.metric === null) return fail('gate_gap:inferenceThroughput');
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
