@@ -94,4 +94,4 @@ This implementation maintains bounded in-memory state and event/observation hist
 - No semantic vision model, speech recognition, music transcription, biometric device integration, or sensor drivers are included.
 - The WebAudio adapter reports local RMS only; it does not claim music understanding.
 - Production persistent state needs an explicit retention, encryption, deletion, and consent design before enabling disk writes.
-- Muse verification and Zach approval are required before any merge. This branch is not merged to `main`.
+- Deterministic tests and a named independent technical review provide implementation evidence; Zach retains owner approval for consequential release. The legacy Muse persona and Zachary digital mirror are optional advisory inputs, not execution or technical-signoff gates. This branch is not merged to `main`.
