@@ -28,6 +28,8 @@ name: Dots Cascade 10000
       - 'artifacts/inference-mesh/license-attestations.json'
       - 'artifacts/inference-mesh/owner-authorization-2026-12-29.json'
       - '.github/workflows/production-freeze.yml'
+      - '.github/workflows/live-inference-benchmark.yml'
+      - '.github/workflows/inferencemesh-provisioning-license.yml'
       - '.github/workflows/native-core-branch-ci.yml'
       - 'scripts/attest-inferencemesh-licenses.cjs'
       - 'scripts/validate-inferencemesh-provisioning.cjs'
