@@ -55,7 +55,8 @@ function main() {
   });
   const ledgerValid = validation.accepted && manifestSignatureVerified && verifyLedger(ledger);
   const counts = {
-    actualInference: validation.modelInferenceEvents,
+    actualInference: 0,
+    liveInference: 0,
     suppliedResult: validation.modelInferenceEvents,
     inferenceEvents: validation.events.length,
     dotAssignments: validation.assignments.length,
@@ -68,15 +69,23 @@ function main() {
     spendUsd: 0,
     deterministicFallback: 0
   };
-  const accountingPass = counts.actualInference === 2 && counts.suppliedResult === 2 &&
+  const accountingPass = counts.actualInference === 0 && counts.liveInference === 0 && counts.suppliedResult === 2 &&
     counts.inferenceEvents === 2 && counts.dotAssignments === 200 &&
     counts.assignments === 200 && counts.events === 2 && counts.uniqueSampledDots === 100;
-  const status = ledgerValid && accountingPass ? 'PASS' : 'HOLD';
+  const verificationStatus = ledgerValid && accountingPass ? 'PASS' : 'HOLD';
+  const inferenceThroughput = {
+    live: { count: counts.liveInference, status: counts.liveInference > 0 ? 'PASS' : 'GAP',
+      reason: counts.liveInference > 0 ? null : 'hosted supplied-result verification does not execute a live model' },
+    supplied: { count: counts.suppliedResult, status: counts.suppliedResult > 0 ? 'RECORDED' : 'NONE' }
+  };
+  const status = inferenceThroughput.live.status === 'PASS' ? verificationStatus : 'GAP';
   const sourceCommitSha = process.env.GITHUB_SHA || 'unknown';
   const unsigned = {
     schema: 'heavenzfire.inference-receipt.v1',
     mode: 'supplied-result-only',
     status,
+    verificationStatus,
+    inferenceThroughput,
     generatedAt: new Date().toISOString(),
     sourceCommitSha,
     sourceCommitSha256: sha256(Buffer.from(sourceCommitSha)),
@@ -122,12 +131,12 @@ function main() {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n', { mode: 0o600 });
   process.stdout.write(JSON.stringify({
-    status, actualInference: counts.actualInference, assignments: counts.assignments,
+    status, verificationStatus, inferenceThroughput, actualInference: counts.actualInference, assignments: counts.assignments,
     events: counts.events, uniqueSampledDots: counts.uniqueSampledDots,
     manifestSignatureVerified, providerIdentityAttested: false,
     receiptSha256, modelPulls: 0, spendUsd: 0, artifact: output
   }) + '\n');
-  if (status !== 'PASS' || !signatureVerified) process.exitCode = 2;
+  if (verificationStatus !== 'PASS' || !signatureVerified) process.exitCode = 2;
 }
 
 try { main(); }
