@@ -1,0 +1,38 @@
+name: InferenceMesh Provisioning and License Gate
+on:
+  push:
+    branches: [hardbake/local-orchestrator-dots, 'feature/inferencemesh-provisioning-attestation']
+    paths:
+      - 'scripts/provision-inferencemesh-repos.cjs'
+      - 'scripts/attest-inferencemesh-licenses.cjs'
+      - 'artifacts/inference-mesh/license-attestations.json'
+      - '.github/workflows/inferencemesh-provisioning-license.yml'
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - 'scripts/provision-inferencemesh-repos.cjs'
+      - 'scripts/attest-inferencemesh-licenses.cjs'
+      - 'artifacts/inference-mesh/license-attestations.json'
+      - '.github/workflows/inferencemesh-provisioning-license.yml'
+permissions:
+  contents: read
+concurrency:
+  group: inferencemesh-provisioning-license-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate provisioning manifest and script syntax
+        run: |
+          node --check scripts/provision-inferencemesh-repos.cjs
+          node --check scripts/attest-inferencemesh-licenses.cjs
+          node -e "const m=require('./artifacts/inference-mesh/license-attestations.json'); if(m.attestations.length!==8) process.exit(1)"
+      - name: Enforce license evidence gate (pending evidence must fail closed)
+        run: node scripts/attest-inferencemesh-licenses.cjs
