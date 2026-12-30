@@ -315,6 +315,7 @@
     ".github/workflows/inferencemesh-provisioning-license.yml",
     ".github/workflows/production-freeze.yml",
     ".github/workflows/unified-field-local-orchestrator.yml",
+    "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
@@ -322,6 +323,7 @@
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
+    "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
@@ -398,5 +400,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "09d339417a9ce8d8fcf564babaca8c3f5451a7e731dd811cc25467335d357fd4"
+  "manifestSha256": "2a705301168ba15f3163221c09fbbdfdc447bd66801542467976fc1c0e95b8ee"
 }
