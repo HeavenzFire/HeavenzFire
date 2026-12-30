@@ -239,6 +239,17 @@
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
+    },
+    "zdhLiveInferenceReceipt": {
+      "status": "CRYPTOGRAPHICALLY_VERIFIED_STALE_SOURCE_HEAD",
+      "sourceHead": "c615164fcefec821071e48ad8e152355fec83d48",
+      "canonicalSha256": "2e5ab72a3c9c71d777e3f21d6929d80aae0884a006ac43bd91214e6c0bcbcc7e",
+      "sourceFileSha256Claimed": "200f2d2cf4b0d56190fae4f318ade4e36d4d17db5d23928c43edc664111a0386",
+      "sourceFileSha256IndependentlyVerified": false,
+      "exactHeadRule": "source_head must equal the final freeze HEAD; ancestry does not upgrade stale evidence",
+      "freshReceiptRequired": true,
+      "spendUsd": 0,
+      "externalNetworkCalls": 0
     }
   },
   "signoff": {
@@ -347,6 +358,7 @@
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
     "production-freeze/amendments/signoff-pack.v1.json",
+    "production-freeze/evidence/zdh-live-inference-receipt.v1.json",
     "production-freeze/evidence/zdh-llama-server-evidence.v1.json",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
@@ -383,6 +395,8 @@
     "tools/inference-mesh/live-throughput-probe.cjs",
     "tools/inference-mesh/verify-live-throughput-receipt.cjs",
     "tools/inference-mesh/verify-live-throughput-receipt.test.cjs",
+    "tools/inference-mesh/verify-zdh-live-inference-receipt.cjs",
+    "tools/inference-mesh/verify-zdh-live-inference-receipt.test.cjs",
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
     "tools/swarm/epilogue.test.cjs",
@@ -447,5 +461,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "df765de9622fdf459d29a3b7c374b1fa721613a42a2a6c04648c4e113023da0f"
+  "manifestSha256": "d5583c0bb37c974b3af3900913fd2dfed52be5c9bfbf8fab2c298dbd2619675c"
 }

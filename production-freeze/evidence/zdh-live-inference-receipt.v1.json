@@ -1,0 +1,25 @@
+{
+  "payload": {
+    "schema": "heavenzfire.live-inference-receipt.v1",
+    "source_head": "c615164fcefec821071e48ad8e152355fec83d48",
+    "model": "qwen2.5:0.5b",
+    "model_blob_sha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
+    "engine": "llama-server (Ollama-bundled llama.cpp)",
+    "endpoint": "127.0.0.1:18080/completion",
+    "tokens_predicted": 100,
+    "tokens_evaluated": 16,
+    "predicted_per_second": 27.826302039049576,
+    "predicted_ms": 3557.785,
+    "wall_ms": 4276,
+    "network": "loopback-only",
+    "spend_usd": 0,
+    "bound_at": "2026-12-30T15:03:59.697Z",
+    "signer": "ZDH evidence key"
+  },
+  "canonicalization": "Node JSON.stringify(payload) insertion order, Ed25519 over UTF-8 bytes",
+  "canonical_sha256": "2e5ab72a3c9c71d777e3f21d6929d80aae0884a006ac43bd91214e6c0bcbcc7e",
+  "signature_base64": "qHuiyFTe5M0iYnaqUM89K8Nz8skRqFU0+AZrumUIu5kcOxQtpkNoNdJkY+9Ucc+FbgosiYcwPqbYNOcClB4LCg==",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\n-----END PUBLIC KEY-----\n",
+  "verify": true,
+  "file_sha256": "200f2d2cf4b0d56190fae4f318ade4e36d4d17db5d23928c43edc664111a0386"
+}
