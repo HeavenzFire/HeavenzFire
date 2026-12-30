@@ -27,6 +27,10 @@ test('worker registers and reports idle heartbeat without inventing active work'
   assert.equal(calls.filter(c => c.url.endsWith('/register')).length, 1);
   assert.equal(calls.filter(c => c.url.endsWith('/heartbeat-worker')).length, 1);
   assert.ok(calls.every(c => c.options.headers.authorization === 'Bearer ' + 'x'.repeat(48)));
+  const registration = JSON.parse(calls.find(c => c.url.endsWith('/register')).options.body);
+  assert.equal(registration.provider, 'ollama');
+  assert.equal(registration.endpoint, 'http://127.0.0.1:11434');
+  assert.equal(registration.metadata.model, 'qwen2.5:0.5b');
 });
 
 test('worker completes approved work, stores review-required evidence and never sends tool definitions', async () => {
@@ -55,9 +59,18 @@ test('worker completes approved work, stores review-required evidence and never 
     const worker = createWorkerAgent({ apiToken: 'x'.repeat(48), workerId: 'worker-02', fetchImpl, outputDir: dir, freeMemoryBytes: () => 8 * 1024 * 1024 * 1024 });
     const result = await worker.runOnce();
     assert.equal(result.state, 'completed');
+    assert.equal(result.provider, 'ollama');
+    assert.equal(result.endpoint, 'http://127.0.0.1:11434');
+    assert.equal(result.model, 'fixture-model');
+    assert.equal(result.workerId, 'worker-02');
+    assert.equal(result.evidencePath, path.join(dir, result.evidenceRef));
     assert.equal(result.outputSha256, sha(output));
     const evidence = JSON.parse(await fs.readFile(path.join(dir, result.evidenceRef), 'utf8'));
     assert.equal(evidence.status, 'review_required');
+    assert.equal(evidence.provider, 'ollama');
+    assert.equal(evidence.endpoint, 'http://127.0.0.1:11434');
+    assert.equal(evidence.model, 'fixture-model');
+    assert.equal(evidence.evidenceRef, result.evidenceRef);
     assert.equal(evidence.output, output);
     assert.equal(evidence.outputSha256, sha(output));
     const completion = calls.find(c => c.route.endsWith('/complete'));
