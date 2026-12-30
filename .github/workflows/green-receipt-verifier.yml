@@ -12,7 +12,6 @@ on:
       - 'UnifiedField/NativeCore/native-core.test.cjs'
       - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
-      - '.github/workflows/head-proof.yml'
       - '.github/workflows/live-inference-benchmark.yml'
   push:
     branches:
