@@ -1,0 +1,44 @@
+{
+  "schema": "heavenzfire.inferencemesh.owner-authorization.v1",
+  "repository": "HeavenzFire/HeavenzFire",
+  "targetBranch": "hardbake/local-orchestrator-dots",
+  "approver": {
+    "name": "Zachary Dakota Hulse",
+    "handle": "HeavenzFire",
+    "approvalStatement": "all is approved",
+    "approvalTimestampLocal": "2026-12-29T20:50:00-06:00",
+    "approvalTimestampUtc": "2026-12-30T02:50:00Z",
+    "timezone": "America/Chicago",
+    "source": "User-provided confirmation in ChatGPT conversation on 2026-12-29"
+  },
+  "authorization": {
+    "scope": [
+      "Proceed with the eight requested inference-engine/adapter integration workstreams",
+      "Record owner approval and proceed with repository-side legal-evidence review using already captured evidence",
+      "Wire only preinstalled or already-cached local inference runtimes",
+      "Run local-only live throughput measurements without downloading models",
+      "Run exact-HEAD cascade and signoff evidence workflows",
+      "Merge authorized completed work into hardbake/local-orchestrator-dots only"
+    ],
+    "constraints": {
+      "mainBranchWrites": false,
+      "secretsAccess": false,
+      "modelWeightsPulls": false,
+      "runtimeDownloads": false,
+      "externalProviderCalls": false,
+      "spendUsd": 0,
+      "fabricatedEvidence": false
+    }
+  },
+  "evidenceAndLegalBoundary": {
+    "ownerApprovalRecorded": true,
+    "ownerApprovalIsNotProviderTerms": true,
+    "ownerApprovalDoesNotReplaceExactModelDatasetTokenizerRights": true,
+    "providerTermsMustBeCapturedAsExactBytesBeforeProviderSpecificUseIsAllowed": true,
+    "sourceAdapterLicenseAndModelLicenseAreSeparate": true,
+    "missingOrAmbiguousRightsRemainBlocked": true,
+    "useAllowedMayOnlyBeTrueForThePreciselyReviewedAndEvidencedScope": true
+  },
+  "recordingNote": "This file records the owner's existing authorization; no renewed approval is requested. The timestamp is the owner's stated approval time, not a GitHub commit timestamp.",
+  "recordedAtUtc": "2026-12-30T03:10:00Z"
+}
