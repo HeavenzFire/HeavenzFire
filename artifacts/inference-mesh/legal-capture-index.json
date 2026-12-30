@@ -1,6 +1,6 @@
 {
   "schema": "heavenzfire.inferencemesh.legal-capture-index.v1",
-  "captureStatus": "PARTIAL_CAPTURED_NOT_APPROVED",
+  "captureStatus": "PARTIAL_CAPTURED_OWNER_APPROVED_SOURCE_ONLY",
   "capturedAt": "2026-12-30T00:00:00Z",
   "sourceLicenseCaptures": [
     {
@@ -12,7 +12,7 @@
       "sha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc",
       "bytes": 1058,
       "storedAt": "artifacts/inference-mesh/legal-captures/ollama-LICENSE.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
     },
     {
       "repository": "ggml-org/llama.cpp",
@@ -23,7 +23,7 @@
       "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
       "bytes": 1078,
       "storedAt": "artifacts/inference-mesh/legal-captures/llama-cpp-LICENSE.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
     },
     {
       "repository": "ggml-org/whisper.cpp",
@@ -34,7 +34,7 @@
       "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
       "bytes": 1078,
       "storedAt": "artifacts/inference-mesh/legal-captures/whisper-LICENSE.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
     },
     {
       "repository": "huggingface/sentence-transformers",
@@ -45,7 +45,7 @@
       "sha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a",
       "bytes": 11338,
       "storedAt": "artifacts/inference-mesh/legal-captures/embeddings-LICENSE.txt",
-      "status": "CAPTURED_NOT_REVIEWED"
+      "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
     }
   ],
   "adapterLicenseCaptures": [
@@ -125,7 +125,7 @@
     "Usage restrictions and redistribution rights review",
     "OpenAI API/business terms and Google Gemini API terms captured as exact bytes and reviewed",
     "Muse provider identity and authoritative terms",
-    "Named authorized human legal reviewer, review timestamp, written approval, and explicit useAllowed=true"
+    "Provider/model-scope legal review and explicit useAllowed=true only where authoritative evidence supports it"
   ],
   "approvalPolicy": {
     "defaultUseAllowed": false,
