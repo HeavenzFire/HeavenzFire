@@ -7,7 +7,8 @@ const agents=[],shards=[],missingShards=[],invalidShards=[];
 for(const spec of waves){
   const prefix='wave'+spec.wave+'-shard-';
   let names=[];try{names=fs.readdirSync(dir).filter(n=>n.startsWith(prefix)&&n.endsWith('.json'));}catch{}
-  const present=new Set(names);
+  const present=new Set(names),expectedNames=new Set(Array.from({length:20},(_,shard)=>prefix+shard+'.json'));
+  for(const name of names)if(!expectedNames.has(name))invalidShards.push('wave'+spec.wave+':unexpected:'+name.slice(prefix.length,-5));
   for(let shard=0;shard<20;shard++){
     const name=prefix+shard+'.json';
     if(!present.has(name)){missingShards.push('wave'+spec.wave+':shard'+shard);continue;}
