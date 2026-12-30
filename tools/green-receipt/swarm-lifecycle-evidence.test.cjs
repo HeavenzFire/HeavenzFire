@@ -18,14 +18,14 @@ function exactKillRestartProof(overrides={}){
   killCount:2,recoveries:129,entrypointReceiptSha256:'c'.repeat(64),
   measured:{recoveryCount:129},generatedAt:'2026-12-30T00:00:00.000Z',...overrides};
  const pair=crypto.generateKeyPairSync('ed25519');
- const signature=crypto.sign(null,Buffer.from(JSON.stringify(body,null,2)+'\\n'),pair.privateKey).toString('base64');
+ const signature=crypto.sign(null,Buffer.from(JSON.stringify(body,null,2)+'\n'),pair.privateKey).toString('base64');
  return{...body,signing:{algorithm:'Ed25519',publicKey:pair.publicKey.export({type:'spki',format:'pem'}).toString(),signature,signedBytesFormat:'json-pretty-v1',verified:true}};
 }
 test('signed exact-entrypoint 128-worker kill/restart proof binds to exact HEAD and passes lifecycle metrics',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hf-exact-lifecycle-'));
  try{
   const file=path.join(dir,'freeze-lifecycle-proof.json'),proof=exactKillRestartProof();
-  fs.writeFileSync(file,JSON.stringify(proof,null,2)+'\\n');
+  fs.writeFileSync(file,JSON.stringify(proof,null,2)+'\n');
   const e=inspectSwarmLifecycleReceipt(file,head);
   assert.equal(e.status,'PASS',e.reason);
   assert.equal(verifySwarmLifecycleEvidence(e,head).valid,true);
