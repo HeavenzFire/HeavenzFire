@@ -17,18 +17,18 @@ export function classifyTask(prompt) {
   return {taskClass:"general",authority:"LOCAL_PREAUTHORIZED",consensusRequired:false,reason:"default_local_task"};
 }
 export function requiredMemoryMb(profile) { return profile.approximateWeightsMb+profile.kvCacheMb+profile.runtimeMb+profile.reserveMb; }
-export function planRoute(prompt,{availableRamMb=null,installedModels=null}={}) {
+export function planRoute(prompt,{availableRamMb=null,processRssMb=null,installedModels=null}={}) {
   const task=classifyTask(prompt);
   if(task.authority!=="LOCAL_PREAUTHORIZED") return {...task,status:"HUMAN_HANDOFF",model:null,availableRamMb};
   const profile=task.taskClass==="fast_schema"?MODEL_PROFILES.gemmaFast:task.taskClass==="deep_reasoning"?MODEL_PROFILES.qwenDeep:MODEL_PROFILES.qwenFallback;
-  if(!Number.isFinite(availableRamMb)) return {...task,status:"MEMORY_GAP",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb:null,reason:"measured_free_memory_missing_no_model_load"};
+  if(!Number.isFinite(availableRamMb)||!Number.isFinite(processRssMb)) return {...task,status:"MEMORY_GAP",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb:Number.isFinite(availableRamMb)?availableRamMb:null,processRssMb:Number.isFinite(processRssMb)?processRssMb:null,reason:"measured_free_memory_or_process_rss_missing_no_model_load"};\n  if(processRssMb>ROUTER_LIMITS.processRssCapMb) return {...task,status:"PROCESS_RSS_HOLD",model:null,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,processRssMb,reason:"process_rss_exceeds_6144_MiB_cap"};
   if(availableRamMb<requiredMemoryMb(profile)) {
     const fallback=MODEL_PROFILES.qwenFallback;
-    if(profile!==fallback && availableRamMb>=requiredMemoryMb(fallback)) return {...task,status:"ROUTED_FALLBACK",model:fallback.model,profile:fallback.id,requiredMemoryMb:requiredMemoryMb(fallback),requestedProfile:profile.id,availableRamMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
+    if(profile!==fallback && availableRamMb>=requiredMemoryMb(fallback)) return {...task,status:"ROUTED_FALLBACK",model:fallback.model,profile:fallback.id,requiredMemoryMb:requiredMemoryMb(fallback),requestedProfile:profile.id,availableRamMb,processRssMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
     return {...task,status:"MEMORY_HOLD",model:null,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,reason:"insufficient_measured_free_memory_no_silent_model_load"};
   }
   if(Array.isArray(installedModels)&&!installedModels.includes(profile.model)) return {...task,status:"MODEL_NOT_CONFIRMED",model:null,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,reason:"model_inventory_not_confirmed_no_download"};
-  return {...task,status:"ROUTED",model:profile.model,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
+  return {...task,status:"ROUTED",model:profile.model,profile:profile.id,requiredMemoryMb:requiredMemoryMb(profile),availableRamMb,processRssMb,exclusiveLoad:true,consensusRequired:task.consensusRequired};
 }
 export function cosineSimilarity(a,b) {
   if(!Array.isArray(a)||!Array.isArray(b)||a.length===0||a.length!==b.length||!a.every(Number.isFinite)||!b.every(Number.isFinite)) return null;
