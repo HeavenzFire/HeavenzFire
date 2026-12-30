@@ -328,11 +328,14 @@
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
+    "UnifiedField/LocalOrchestrator/orchestrator.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
+    "UnifiedField/LocalOrchestrator/swarm-control-api.integration.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.cjs",
+    "UnifiedField/LocalOrchestrator/wal-compaction.test.cjs",
     "artifacts/inference-mesh/legal-capture-index.json",
     "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
@@ -419,5 +422,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "8fa529bef3e457b5a041277f9cef9a5d6922b5c4da8c025fe4bd56b7642e1044"
+  "manifestSha256": "63b3803a3dae3bdc009584c6a5e5e6f0ae0bd2d1f6e1ef3064720f034edcf002"
 }
