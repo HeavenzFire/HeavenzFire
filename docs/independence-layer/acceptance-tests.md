@@ -51,7 +51,7 @@ Allowed result labels: `PASS`, `FAIL`, `PENDING`, `BLOCKED`. Never rename a fail
 | T-IL-027 | Cell | Replay of expired task, grant, or duplicate idempotency key is rejected or safely deduplicated | replay transcript |
 | T-IL-028 | Cell | Offline queue quota exhaustion raises an alert and preserves existing committed records | quota test |
 | T-IL-029 | Macro | ChatGPT/Muse outage does not prevent core local operation or evidence verification | provider-isolation run |
-| T-IL-030 | Macro | Muse independent verification is bound to exact commit and artifact digests; Zach approval remains separate | verifier attestation + owner approval |
+| T-IL-030 | Macro | Named independent technical verification is bound to exact commit and artifact digests; Zach approval remains separate; advisory personas are not mandatory | verifier attestation + owner approval |
 
 ## Baseline repository tests
 
@@ -68,6 +68,6 @@ Then run the repository's full test suite and configured static/security checks.
 - Any critical test FAIL → release HOLD.
 - Any test not run → PENDING; do not convert to PASS.
 - Any test BLOCKED by missing hardware, permissions, endpoint, or independent reviewer → disclose blocker and preserve evidence.
-- Muse must verify the exact candidate commit and report each test as PASS/FAIL/PENDING with artifact digests.
+- A named independent technical reviewer must verify the exact candidate commit and report each test as PASS/FAIL/PENDING with artifact digests.
 - Zach alone authorizes release after reviewing verifier evidence and residual risks.
 - No merge to `main` and no deployment in this worker task.
