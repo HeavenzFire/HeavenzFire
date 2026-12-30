@@ -10,11 +10,12 @@ It is **not** merged model weights, model extraction, model scraping, a live mul
 
 ## Seat registry
 
-Statuses are conservative and describe only this repository/system baseline. GPT and Muse are marked `briefed` with measurement `working` per the owner-provided verified baseline; the other seats are `unbriefed` with measurement `not-measured` in this system. No connectivity is inferred from the existence of a name or adapter contract.
+Statuses are conservative and describe only this repository/system baseline. GPT and the legacy Muse workflow persona are marked `briefed` with measurement `working` per the owner-provided baseline; the other seats are `unbriefed` with measurement `not-measured` in this system. These labels do not establish a live Muse avatar, a Zachary digital-mirror process, or any provider connectivity.
 
 | Seat | Organ / responsibility | Sovereignty | Status |
 |---|---|---|---|
-| Muse / Zachary Dakota Hulse digital mirror | Optional strategic reasoning, continuity, creative direction, and advisory review; never a required verifier or execution authority | Cloud | Advisory seat; availability is not a route dependency |
+| Muse (legacy workflow persona) | Optional creative-response perspective; distinct from legacy Muse avatar assets/prompts and from Zachary's digital mirror | Cloud | Optional advisor; not a required route dependency |
+| Zachary Dakota Hulse digital mirror | Strategic reasoning, continuity, creative direction, and advisory review only; not a model-provider seat, verifier, approver, or executor | Owner-defined advisory profile | Not a live process; availability is not a route dependency |
 | GPT | Builder legion: synthesis and implementation | Cloud | Briefed; measured working (owner-supplied baseline) |
 | Gemini | Research and long-context | Cloud | Unbriefed |
 | Qwen | Sovereign local reasoning; qwen2.5:3b on ZDH is owner-reported, not measured here | Local | Unbriefed |
@@ -27,6 +28,10 @@ Statuses are conservative and describe only this repository/system baseline. GPT
 | Meta on Facebook | Separate Facebook surface seat | Browser | Unbriefed |
 | Perplexity | Cited research | Cloud | Unbriefed |
 
+## Identity distinction
+
+The legacy Muse avatar identity and its historical prompts/assets are separate presentation material and remain separately governed; this routing module does not replace, delete, or grant authority over them. The `muse` seat is a legacy creative-response workflow persona and optional advisor, not the Zachary digital mirror. Zachary Dakota Hulse's digital mirror is a separate advisory profile, not a renamed Muse avatar, not a provider seat, and not an authenticated owner-approval credential.
+
 ## Routing and sovereignty
 
 Supported task kinds: `build`, `verify`, `research-cited`, `research-long-context`, `math-adversary`, `local-private`, `windows`, `github`, `studio-media`, `social`, `tie-break`, and `record`.
@@ -35,7 +40,7 @@ Each route assigns three distinct seats: author, verifier, and adversary. If thr
 
 - Build: GPT authors, DeepSeek verifies, Perplexity adversarially reviews.
 - Cited research: Perplexity authors, DeepSeek verifies, GPT challenges.
-- Zachary Dakota Hulse’s digital mirror (formerly Muse) may offer optional strategic advice or challenge evidence. Its absence, timeout, disagreement, or refusal never blocks routing, execution, independent verification, evidence collection, or signoff.
+- Zachary Dakota Hulse’s digital mirror is distinct from the legacy Muse avatar identity/prompts and the local Muse workflow persona. It may offer optional strategic advice, continuity, creative direction, or advisory review. Its absence, timeout, disagreement, or refusal never blocks routing, execution, independent verification, evidence collection, or signoff.
 - Private/local-only: Qwen-local is primary. Cloud seats receive admission `-1 DENY` unless the explicit `allowEgress` owner-approval flag is true. Without it, the overall route is `0 ABSTAIN`; a private task is never silently sent to cloud.
 - Other task kinds are defined in the route table in `core.mjs`.
 
@@ -77,4 +82,4 @@ The SHA-256 hash chain records state transitions and binds the exported state sn
 
 ## Test status
 
-The committed Node suite contains 17 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Independent review is optional advice, not a merge or execution prerequisite. Record exact command, test count, pass/fail totals, runtime version, and exact HEAD SHA from actual CI or local execution. No CI result is claimed until a run for the final commit is observed.
+The committed Node suite contains 18 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Independent review is optional advice, not a merge or execution prerequisite. Record exact command, test count, pass/fail totals, runtime version, and exact HEAD SHA from actual CI or local execution. No CI result is claimed until a run for the final commit is observed.
