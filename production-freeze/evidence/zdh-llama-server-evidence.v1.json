@@ -39,20 +39,21 @@
     "exact_source_head_binding": "PENDING: supplied payload contains only 7-character source_head"
   },
   "lifecycle_binding": {
-    "requested_run_id": 52693308841,
+    "requested_run_id": 52698982345,
     "run_conclusion": "success",
-    "artifact_id": 18217246413,
-    "artifact_name": "exact-launch-10k-restart-52693308841-1",
-    "artifact_sha256": "2c26bb4f10079fbc8f7eea1f8ee09f2b3a97df3f39e093fa317bae07285fd939",
-    "artifact_size_bytes": 5525,
-    "artifact_source_head": "bfaabcd847a8df0d7a5123da676c3a125982dfd3",
-    "binding_status": "HEAD_MISMATCH_NOT_BOUND_TO_E708470"
+    "run_head": "ab44f4a29da5186d5c2ac68eac18439fd6aa0e53",
+    "artifact_id": 18219945175,
+    "artifact_name": "exact-launch-10k-restart-52698982345-1",
+    "artifact_archive_sha256": "12fb481d51b1666c3e6e89e0ddc5f150e9432c17b0322bffdd564cf16fc19c16",
+    "artifact_size_bytes": 5524,
+    "artifact_source_head": "ab44f4a29da5186d5c2ac68eac18439fd6aa0e53",
+    "binding_status": "EXACT_HEAD_RUN_SUCCESS_ARTIFACT_RECORDED; artifact payload not independently inspected"
   },
   "freeze": {
-    "prior_run_id": 52697296675,
+    "prior_run_id": 52698982593,
     "prior_conclusion": "failure",
     "failure_step": "Verify signed receipt, exact checkout, and explicit inference HOLD",
-    "rerun_status": "NOT_YET_RUN",
+    "rerun_status": "REQUIRED_AFTER_EVIDENCE_UPDATE",
     "production_status": "HOLD"
   }
 }
