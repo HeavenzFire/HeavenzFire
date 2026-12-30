@@ -212,6 +212,18 @@ test('exact launch-10k entrypoint survives orchestrator SIGKILL and resumes 128 
   fs.writeFileSync(path.join(OUT, 'restart-proof.json'), signed.payload);
   fs.writeFileSync(path.join(OUT, 'restart-proof.sig'), signed.signature.toString('base64') + '\n');
   fs.writeFileSync(path.join(OUT, 'restart-proof-public-key.pem'), signed.publicKeyPem);
+  const freezeLifecycleProof = {
+    ...proof,
+    signing: {
+      algorithm: 'Ed25519',
+      publicKey: signed.publicKeyPem,
+      signature: signed.signature.toString('base64'),
+      signedBytesFormat: 'json-pretty-v1',
+      verified: true
+    }
+  };
+  fs.writeFileSync(path.join(OUT, 'freeze-lifecycle-proof.json'),
+    JSON.stringify(freezeLifecycleProof, null, 2) + '\\n');
   fs.writeFileSync(path.join(OUT, 'restart-proof.sha256'),
     crypto.createHash('sha256').update(signed.payload).digest('hex') + '\n');
 
