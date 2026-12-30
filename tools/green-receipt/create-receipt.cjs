@@ -3,6 +3,7 @@ const crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),
 const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../..');
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
 const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
+const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
@@ -12,6 +13,7 @@ const groups=[
 ['Transactional storage',['UnifiedField/SpiritRuntime/durable-storage.test.cjs']],
 ['Slices A-D',['UnifiedField/SpiritRuntime/slices-a-d.test.cjs']],
 ['Inference throughput evidence',['tools/green-receipt/inference-evidence.test.cjs','tools/green-receipt/verify-receipt.test.cjs']],
+['Swarm lifecycle evidence',['tools/green-receipt/swarm-lifecycle-evidence.test.cjs']],
 ['Offline receipt envelope',['tools/green-receipt/receipt-envelope.test.cjs']]
 ];
 function run(cmd,args){const r=spawnSync(cmd,args,{cwd:root,encoding:'utf8',maxBuffer:33554432});if(r.error)throw r.error;if(r.status!==0)throw new Error(cmd+' '+args.join(' ')+' exited '+r.status+'\n'+r.stdout+'\n'+r.stderr);return r.stdout||'';}
@@ -51,6 +53,8 @@ const commit=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']);
 const liveReceiptPath=process.env.HF_LIVE_INFERENCE_RECEIPT_FILE;
 const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree);
 const inferenceThroughput=inferenceEvidence.metric;
+const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','head-proof','head-proof-envelope.json');
+const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,commit);
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
 const totals=results.reduce((a,x)=>({tests:a.tests+x.tests,passed:a.passed+x.passed,failed:a.failed+x.failed}),{tests:0,passed:0,failed:0});
@@ -58,10 +62,11 @@ const timestamp=new Date().toISOString();
 const envelope=createReceiptEnvelope({
   commitSha:commit,environment,testGroups:results,timestamp,
   runnerId:process.env.RUNNER_NAME||os.platform()+'-'+os.arch(),
-  consensusRatio,inferenceThroughput,inferenceThroughputReason:inferenceEvidence.reason,controlCharacters,
+  consensusRatio,inferenceThroughput,inferenceThroughputReason:inferenceEvidence.reason,
+  swarmLifecycleStatus:swarmLifecycleEvidence.status,swarmLifecycleMetric:swarmLifecycleEvidence.metric,controlCharacters,
   testsPassed:totals.passed,testsFailed:totals.failed
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);
