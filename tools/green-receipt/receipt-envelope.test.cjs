@@ -48,8 +48,13 @@ test('missing gate, failing metrics, and unverified signature reject', () => {
   const envelope = make();
   const missing = { ...envelope, gates: envelope.gates.slice(1) };
   assert.ok(verifyReceiptEnvelope(missing, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).reasons.includes('required_gate_missing_or_duplicate'));
-  const failing = make({ inferenceThroughput: 0 });
-  assert.equal(verifyReceiptEnvelope(failing, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, false);
+  const gap = make({ inferenceThroughput: 0 });
+  const throughputGate = gap.gates.find(g => g.name === 'inferenceThroughput');
+  assert.deepEqual({ status: throughputGate.status, metric: throughputGate.metric }, { status: 'gap', metric: null });
+  const gapResult = verifyReceiptEnvelope(gap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
+  assert.equal(gapResult.valid, false);
+  assert.equal(gapResult.offlineEligible, false);
+  assert.ok(gapResult.reasons.includes('gate_gap:inferenceThroughput'));
   assert.ok(verifyReceiptEnvelope(envelope, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: false }).reasons.includes('signature_not_verified'));
 });
 

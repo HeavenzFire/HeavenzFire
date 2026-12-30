@@ -11,7 +11,7 @@ const amendment = JSON.parse(fs.readFileSync('production-freeze/amendments/signo
 test('signoff pack and amendment canonical hashes verify deterministically', () => {
  assert.equal(digest(pack, 'packSha256'), pack.packSha256);
  assert.equal(digest(amendment, 'amendmentSha256'), amendment.amendmentSha256);
- assert.equal(manifest.amendments.at(-1).amendmentSha256, amendment.amendmentSha256);
+ assert.equal(manifest.amendments.find(item => item.id === 'cutover-signoff-pack').amendmentSha256, amendment.amendmentSha256);
  assert.equal(manifest.evidence.signoffPack.sha256, pack.packSha256);
 });
 test('signoff remains fail-closed until every required evidence gate and operator approval pass', () => {

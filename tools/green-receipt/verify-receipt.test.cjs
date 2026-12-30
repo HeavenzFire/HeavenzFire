@@ -44,6 +44,11 @@ test('consensus threshold rejects 0.66 and accepts 0.67', () => {
 });
 test('missing required gate is rejected', () =>
   assert.equal(check(signed({ gates: gates.slice(1) })).reason, 'missing_or_extra_gate'));
+test('zero live throughput is an explicit GAP, never a numeric PASS', () => {
+  const gapGates = gates.map(g => ({ ...g }));
+  gapGates[1] = { name: 'inferenceThroughput', status: 'gap', metric: null };
+  assert.equal(check(signed({ gates: gapGates })).reason, 'gate_gap:inferenceThroughput');
+});
 test('evidence tampering fails its canonical SHA-256 fingerprint', () => {
   assert.equal(check(signed({ environment: { node: 'tampered' } })).reason, 'environment_fingerprint_mismatch');
 });
