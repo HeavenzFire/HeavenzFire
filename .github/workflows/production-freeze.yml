@@ -13,6 +13,7 @@ on:
       - 'tools/green-receipt/**'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
       - '.github/workflows/production-freeze.yml'
+      - '.github/workflows/dots-500-cloud.yml'
   push:
     branches: [hardbake/local-orchestrator-dots, work/gpt-freeze-manifest]
     paths:
@@ -22,6 +23,7 @@ on:
       - 'tools/green-receipt/**'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
       - '.github/workflows/production-freeze.yml'
+      - '.github/workflows/dots-500-cloud.yml'
 permissions:
   contents: read
   id-token: write
