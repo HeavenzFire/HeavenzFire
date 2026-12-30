@@ -117,7 +117,11 @@ jobs:
           print('secret_pattern_scan_passed')
           PY
 
-      - name: Execute exact 128-worker / 10000-dot kill and restart lifecycle proof\n        env:\n          GITHUB_SHA: ${{ github.sha }}\n          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: node --test tools/swarm/launch-10k-restart.test.cjs\n      - name: Probe one already-running loopback Ollama runtime without pulling models
+      - name: Execute exact 128-worker / 10000-dot kill and restart lifecycle proof
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node --test tools/swarm/launch-10k-restart.test.cjs\n      - name: Probe one already-running loopback Ollama runtime without pulling models
         env:
           HF_INFER_ENGINE: ollama
           HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/live-inference-receipt.json
@@ -125,6 +129,8 @@ jobs:
       - name: Generate exact-checkout signed green receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
+          HF_SWARM_LIFECYCLE_PROOF_FILE: ${{ github.workspace }}/artifacts/launch-10k-restart-proof/restart-proof.json
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node tools/green-receipt/create-receipt.cjs
       - name: Verify signed receipt, exact checkout, and explicit inference HOLD
         shell: bash
@@ -157,7 +163,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: exact-checkout-signed-receipt
-          path: artifacts/green-receipt/
+          path: |
+            artifacts/green-receipt/
+            artifacts/launch-10k-restart-proof/
           if-no-files-found: error
           retention-days: 30
       - name: Sign cutover manifest amendment with GitHub artifact attestation
