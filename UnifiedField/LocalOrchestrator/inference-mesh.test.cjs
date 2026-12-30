@@ -176,3 +176,37 @@ test('probes configured local-runtime engines and excludes supplied-result adapt
   assert.ok(calls.some(call => call.url === 'http://127.0.0.1:8080/v1/models'));
   assert.equal(health.engines.find(item => item.id === 'gpt-supplied').available, true);
 });
+
+
+test('zero live inference is an explicit throughput GAP, not a PASS', () => {
+  const mesh = createInferenceMesh({ env: {} });
+  const gate = mesh.health().inferenceThroughput;
+  assert.equal(gate.live.count, 0);
+  assert.equal(gate.live.status, 'GAP');
+  assert.equal(gate.supplied.count, 0);
+  assert.equal(gate.supplied.status, 'NONE');
+});
+
+test('verified supplied Gemini results remain separate from live throughput', async () => {
+  const fixture = makeReceipt();
+  const mesh = createInferenceMesh({ env: { HF_INFERENCE_RECEIPT_PUBLIC_KEY: fixture.publicPem } });
+  await mesh.infer({ engine: 'gemini-supplied', prompt: fixture.prompt, receipt: fixture.receipt });
+  const gate = mesh.health().inferenceThroughput;
+  assert.equal(gate.live.count, 0);
+  assert.equal(gate.live.status, 'GAP');
+  assert.equal(gate.supplied.count, 1);
+  assert.equal(gate.supplied.status, 'RECORDED');
+});
+
+test('successful loopback inference alone clears the live throughput gate', async () => {
+  const fetchImpl = async (url, init = {}) => (init.method || 'GET') === 'GET'
+    ? { ok: true, json: async () => ({ models: [{ name: 'local-model' }] }) }
+    : { ok: true, json: async () => ({ model: 'local-model', message: { content: 'live answer' }, prompt_eval_count: 1, eval_count: 2 }) };
+  const mesh = createInferenceMesh({ env: {}, ollamaUrl: 'http://127.0.0.1:11434', fetchImpl });
+  await mesh.infer({ engine: 'ollama', prompt: 'prove live inference' });
+  const gate = mesh.health().inferenceThroughput;
+  assert.equal(gate.live.count, 1);
+  assert.equal(gate.live.status, 'PASS');
+  assert.equal(gate.supplied.count, 0);
+  assert.equal(gate.supplied.status, 'NONE');
+});
