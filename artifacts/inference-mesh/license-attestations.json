@@ -7,7 +7,7 @@
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
-      "evidenceSha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
+      "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -30,7 +30,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "upstreamRepository": "ggml-org/whisper.cpp",
@@ -38,16 +38,19 @@
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/whisper-LICENSE.txt",
         "bytes": 1078,
-        "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483"
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
+      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "repositoryLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "repositoryLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
+      "repositoryLicenseBytes": 1078
     },
     {
       "repository": "hf-inference-embeddings",
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "Apache-2.0",
       "evidenceUrl": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
-      "evidenceSha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a",
+      "evidenceSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -70,7 +73,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "upstreamRepository": "huggingface/sentence-transformers",
@@ -78,16 +81,19 @@
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/embeddings-LICENSE.txt",
         "bytes": 11338,
-        "sha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a"
+        "sha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
+      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "repositoryLicenseSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
+      "repositoryLicenseBlobSha": "8e5d3560eeeb3e6bb8f233d0ff7cee7372cca397",
+      "repositoryLicenseBytes": 11338
     },
     {
       "repository": "hf-inference-ollama",
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
-      "evidenceSha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc",
+      "evidenceSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -110,7 +116,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "upstreamRepository": "ollama/ollama",
@@ -118,16 +124,19 @@
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/ollama-LICENSE.txt",
         "bytes": 1058,
-        "sha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc"
+        "sha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
+      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "repositoryLicenseSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
+      "repositoryLicenseBlobSha": "8e3dc978a7ca8c53f56bbedc5b558116140fc02e",
+      "repositoryLicenseBytes": 1058
     },
     {
       "repository": "hf-inference-llama-cpp",
       "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
-      "evidenceSha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
+      "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -150,7 +159,7 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "upstreamRepository": "ggml-org/llama.cpp",
@@ -158,16 +167,19 @@
         "path": "LICENSE",
         "storedAt": "artifacts/inference-mesh/legal-captures/llama-cpp-LICENSE.txt",
         "bytes": 1078,
-        "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483"
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
+      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "repositoryLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "repositoryLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
+      "repositoryLicenseBytes": 1078
     },
     {
       "repository": "hf-inference-openai-compat",
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
-      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-openai-compat/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-openai-compat/blob/main/LICENSE",
+      "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -190,24 +202,27 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": false,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "repository": "hf-inference-openai-compat",
         "path": "LICENSE",
-        "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+        "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071,
-        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
+        "bytes": 616,
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW"
+      "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
+      "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "repositoryLicenseBytes": 616
     },
     {
       "repository": "hf-inference-supplied-gpt",
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
-      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/blob/main/LICENSE",
+      "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -227,25 +242,28 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": true,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "repository": "hf-inference-supplied-gpt",
         "path": "LICENSE",
-        "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+        "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071,
-        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
+        "bytes": 616,
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
-      "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED"
+      "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
+      "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "repositoryLicenseBytes": 616
     },
     {
       "repository": "hf-inference-supplied-gemini",
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
-      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/blob/main/LICENSE",
+      "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -265,25 +283,28 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": true,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "repository": "hf-inference-supplied-gemini",
         "path": "LICENSE",
-        "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+        "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071,
-        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
+        "bytes": 616,
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
-      "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED"
+      "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
+      "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "repositoryLicenseBytes": 616
     },
     {
       "repository": "hf-inference-supplied-muse",
       "scope": "HeavenzFire adapter source notice only; provider/model terms remain pending",
       "licenseExpression": "LicenseRef-HeavenzFire-Proprietary",
-      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-muse/blob/hardbake/adapter-license-integration-20261229/LICENSE",
-      "evidenceSha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
+      "evidenceUrl": "https://github.com/HeavenzFire/hf-inference-supplied-muse/blob/main/LICENSE",
+      "evidenceSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "reviewedBy": "PENDING_HUMAN_REVIEW",
       "reviewedAt": "PENDING_HUMAN_REVIEW",
       "useAllowed": false,
@@ -303,18 +324,21 @@
       "modelWeightsPulled": false,
       "modelWeightsVendored": false,
       "suppliedResultsOnly": true,
-      "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW",
+      "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT",
       "sourceCapture": {
         "status": "CAPTURED_NOT_REVIEWED",
         "repository": "hf-inference-supplied-muse",
         "path": "LICENSE",
-        "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+        "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
         "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
-        "bytes": 1071,
-        "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555"
+        "bytes": 616,
+        "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
       "approvalStatus": "PENDING_AUTHORIZED_HUMAN_REVIEW",
-      "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED"
+      "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
+      "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "repositoryLicenseBytes": 616
     }
   ]
 }
