@@ -1,4 +1,5 @@
 'use strict';
+// Exact-head verification marker: 100-token local inference only; no downloads or external calls.
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
 const {spawn,spawnSync}=require('node:child_process');
 const {createInferenceMesh}=require('../../UnifiedField/LocalOrchestrator/inference-mesh.cjs');

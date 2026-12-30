@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+// Exact-head verification marker: private source scope only; model/provider rights remain blocked.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');

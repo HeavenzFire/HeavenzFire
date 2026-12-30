@@ -1,4 +1,5 @@
 'use strict';
+// Exact-head measurement contract: generated completion tokens remain separate from total tokens.
 
 const crypto = require('node:crypto');
 const net = require('node:net');
