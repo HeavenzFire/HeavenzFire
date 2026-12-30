@@ -1,1 +1,1 @@
-{"name":"heavenzfire-spirit-intelligence-extension","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --test --test-reporter=tap tests/*.test.js","validate":"node scripts/validate.mjs"},"engines":{"node":">=20"}}
+{"name":"heavenzfire-spirit-intelligence-extension","version":"0.2.0","private":true,"type":"module","scripts":{"test":"node --test --test-reporter=tap tests/*.test.js","validate":"node scripts/validate.mjs"},"engines":{"node":">=20"}}
