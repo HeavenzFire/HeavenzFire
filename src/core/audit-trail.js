@@ -39,8 +39,7 @@ function build(input, privateKey) {
   const entries = Array.isArray(input.entries) ? input.entries.map((entry, index) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !Object.hasOwn(entry, 'event')) throw new TypeError('audit_event_invalid');
     const seq = index + 1;
-    const previousHash = index === 0 ? null : undefined;
-    return { seq, event: entry.event, hash: entryHash(seq, entry.event, previousHash) };
+    return { seq, event: entry.event, hash: '' };
   }) : [];
   // The chain uses the prior computed digest, making every later record commit to its history.
   let previousHash = null;
