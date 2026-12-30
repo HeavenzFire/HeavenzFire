@@ -41,5 +41,22 @@
     "signature_verifies_over_payload_hash_bytes": false,
     "signature_verifies_over_hex_digest_text": false,
     "scope": "The Ed25519 signature authenticates the payload bytes under the canonicalization above. It does not prove the referenced receipt file bytes are present, nor bind an exact 40-character commit and tree."
+  },
+  "lifecycle_binding": {
+    "requested_run_id": 52698982345,
+    "run_conclusion": "success",
+    "run_head": "ab44f4a29da5186d5c2ac68eac18439fd6aa0e53",
+    "artifact_id": 18219945175,
+    "artifact_name": "exact-launch-10k-restart-52698982345-1",
+    "artifact_archive_sha256": "12fb481d51b1666c3e6e89e0ddc5f150e9432c17b0322bffdd564cf16fc19c16",
+    "artifact_size_bytes": 5524,
+    "artifact_source_head": "ab44f4a29da5186d5c2ac68eac18439fd6aa0e53",
+    "binding_status": "EXACT_HEAD_RUN_SUCCESS_ARTIFACT_RECORDED; artifact payload not independently inspected"
+  },
+  "freeze": {
+    "prior_run_id": 52698982593,
+    "prior_conclusion": "failure",
+    "rerun_status": "REQUIRED_AFTER_EVIDENCE_UPDATE",
+    "production_status": "HOLD"
   }
 }
