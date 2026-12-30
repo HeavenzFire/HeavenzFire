@@ -210,3 +210,27 @@ test('successful loopback inference alone clears the live throughput gate', asyn
   assert.equal(gate.supplied.count, 0);
   assert.equal(gate.supplied.status, 'NONE');
 });
+
+
+test('bounded live benchmark requests 100 generated tokens and reports completion tokens separately', async () => {
+  let requestBody;
+  const fetchImpl = async (url, init = {}) => {
+    if ((init.method || 'GET') === 'GET') {
+      return { ok: true, json: async () => ({ data: [{ id: 'cached-model' }] }) };
+    }
+    requestBody = JSON.parse(init.body);
+    return { ok: true, json: async () => ({
+      model: 'cached-model',
+      choices: [{ message: { content: 'measured local output' } }],
+      usage: { prompt_tokens: 12, completion_tokens: 100, total_tokens: 112 }
+    }) };
+  };
+  const mesh = createInferenceMesh({ env: { HF_INFER_OPENAI_COMPAT_URL: 'http://127.0.0.1:18080' }, fetchImpl });
+  const result = await mesh.infer({ engine: 'openai-compatible', prompt: 'benchmark', maxTokens: 100 });
+  assert.equal(requestBody.max_tokens, 100);
+  assert.equal(result.tokenCount, 112);
+  assert.equal(result.completionTokenCount, 100);
+  assert.equal(result.inference, true);
+  assert.ok(result.requestLatencyMs >= 0);
+  assert.ok(result.latencyMs >= 0);
+});
