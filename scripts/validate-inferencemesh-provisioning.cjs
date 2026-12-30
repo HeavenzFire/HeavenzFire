@@ -34,10 +34,11 @@ for (const item of targets) {
   const prUrl = item.adapterPullRequest;
   const pullRequestRecorded = typeof prUrl === 'string' && prUrl.startsWith(prefix) &&
     /^[0-9]+$/.test(prUrl.slice(prefix.length));
+  const mergedToMain = item.adapterStatus === 'implemented-merged-to-main' &&
+    item.adapterBranch === 'main' && /^[a-f0-9]{40}$/.test(item.adapterMergeCommitSha || '');
   const mergedToHardbake = item.adapterStatus === 'implemented-merged-to-hardbake-branch' &&
-    item.adapterBranch === 'hardbake/adapter-license-integration-20261229' &&
-    /^[a-f0-9]{40}$/.test(item.adapterMergeCommitSha || '');
-  if (!pullRequestRecorded || !mergedToHardbake) {
+    item.adapterBranch === 'hardbake/adapter-license-integration-20261229' && /^[a-f0-9]{40}$/.test(item.adapterMergeCommitSha || '');
+  if (!pullRequestRecorded || (!mergedToMain && !mergedToHardbake)) {
     errors.push('adapter_branch_or_pull_request_status_invalid:' + item.name);
   }
   const license = item.licenseRequirements;
@@ -61,8 +62,9 @@ const result = {
   creationAvailable: false,
   repositoriesAlreadyExist: targets.filter(item => item.repositoryVisibilityVerified === true).length,
   adapterPullRequestsOpen: targets.filter(item => item.adapterStatus === 'implemented-pr-open').length,
-  adapterPullRequestsMerged: targets.filter(item => item.adapterStatus === 'implemented-merged-to-hardbake-branch').length,
-  adaptersMergedToMain: 0,
+  adapterPullRequestsMerged: targets.filter(item => ['implemented-merged-to-hardbake-branch','implemented-merged-to-main'].includes(item.adapterStatus)).length,
+  adaptersMergedToMain: targets.filter(item => item.adapterStatus === 'implemented-merged-to-main' && item.adapterBranch === 'main').length,
+  adaptersMergedToHardbakeBranch: targets.filter(item => item.adapterStatus === 'implemented-merged-to-hardbake-branch').length,
   executionPerformed: false,
   repositoryPulls: 0,
   modelPulls: 0,
