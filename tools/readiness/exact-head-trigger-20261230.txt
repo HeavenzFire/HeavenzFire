@@ -1,0 +1,3 @@
+Exact-HEAD CI trigger marker.
+Base evidence commit: 25d9b44193429dc849e748663dd2d11a92736b27
+Purpose: trigger Native Core and pull-request live benchmark workflows; this marker is not evidence of passing gates.
