@@ -83,3 +83,5 @@ jobs:
           retention-days: 30
 
 # Acceptance v2 rerun marker: SHA-256 provenance, Ed25519, model ID, latency, tokens, split ledgers and nonce.
+
+# exact-head evidence refresh after canonical freeze-manifest hash repair; comment-only marker 2026-12-30
