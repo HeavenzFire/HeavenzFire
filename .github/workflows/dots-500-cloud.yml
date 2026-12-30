@@ -26,6 +26,7 @@ name: Dots Cascade 10000
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - 'artifacts/inference-mesh/license-attestations.json'
+      - 'artifacts/inference-mesh/owner-authorization-2026-12-29.json'
       - 'scripts/attest-inferencemesh-licenses.cjs'
       - 'scripts/validate-inferencemesh-provisioning.cjs'
       - 'tools/inference-mesh/consume-supplied-results.cjs'
