@@ -310,7 +310,7 @@ async function runForkedDotBatch(options = {}) {
         if (lease && lease.workerId === workerId) {
           leases.delete(entry.currentDot);
           active = Math.max(0, active - 1);
-          if (!terminal.has(entry.currentDot)) { if (!stopped && durableState) durableState.append('requeued', entry.currentDot, { reason: 'worker_exit', previousLeaseToken: lease.leaseToken }); queue.unshift(lease.job); recoveries++; }
+          if (!terminal.has(entry.currentDot)) { if (!stopped && durableState) durableState.append('requeued', entry.currentDot, { reason: lease.injectKill ? 'injected_worker_kill' : 'worker_exit', injectedKill: lease.injectKill === true, previousLeaseToken: lease.leaseToken }); queue.unshift(lease.job); recoveries++; }
         }
       }
       workersById.delete(workerId);
