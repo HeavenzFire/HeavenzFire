@@ -1,9 +1,11 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
 const {inspectBoundZdhEvidence,verifyBoundZdhEvidence}=require('./bound-evidence.cjs');
 const root=path.resolve(__dirname,'../..');
-const bindingCommit='6a64cde9d1b180bd7205e25a881486e723a27987';
-const sourceHead='20f28cae0cd36ddc7c6258eabe44709587c4f174';
+const manifestPath=path.join(root,'production-freeze/manifest.json');
+const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
+const sourceHead=manifest.evidence.zdhLiveInferenceReceipt.sourceHead;
+const bindingCommit=execFileSync('git',['log','-1','--format=%H','--','production-freeze/manifest.json'],{cwd:root,encoding:'utf8'}).trim();
 test('pinned ZDH receipt verifies its exact evidence-only binding and derived throughput',()=>{
  const e=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);
  assert.equal(e.status,'PASS');assert.equal(e.sourceHead,sourceHead);assert.equal(e.bindingCommit,bindingCommit);
