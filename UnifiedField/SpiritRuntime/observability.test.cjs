@@ -66,7 +66,7 @@ test('routing, lease, commit and consensus paths emit telemetry', () => {
     const claimed=lease.claim('d1','worker',1000,100);
     committed=lease.commit('d1','worker',claimed.fence,{ok:true},101);
     assert.equal(committed.state,'COMMITTED');
-    const votes=['a','b','c'].map(voterId=>makeVote({proposalHash:'p'.repeat(64),voterId,createdUtc:'2026-01-01T00:00:00.000Z'}));
+    const votes=['a','b','c'].map(voterId=>makeVote({proposalHash:'a'.repeat(64),voterId,createdUtc:'2026-01-01T00:00:00.000Z'}));
     assert.equal(decide(votes,{telemetry:o}).outcome,'ACCEPT');
   });
   const events=o.eventsSnapshot();
