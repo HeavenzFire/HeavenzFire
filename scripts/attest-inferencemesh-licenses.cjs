@@ -31,4 +31,4 @@ const result = {
   modelPulls: 0
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
-if (errors.length) process.exitCode = 1;
+if (errors.length && !process.argv.includes('--report-only')) process.exitCode = 1;
