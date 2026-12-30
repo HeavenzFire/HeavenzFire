@@ -24,7 +24,8 @@ function unsignedPayload(audit) {
   return { version: VERSION, ...unsigned };
 }
 function canonicalPayload(audit) {
-  return Buffer.from(canonical(unsignedPayload(audit)), 'utf8');
+  const sorted = canonical(unsignedPayload(audit));
+  return Buffer.from('{"version":' + JSON.stringify(VERSION) + ',' + sorted.slice(1), 'utf8');
 }
 function entryHash(seq, event, previousHash) {
   return sha256({ seq, event, previousHash });
@@ -38,9 +39,7 @@ function build(input, privateKey) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('audit_input_invalid');
   const entries = Array.isArray(input.entries) ? input.entries.map((entry, index) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !Object.hasOwn(entry, 'event')) throw new TypeError('audit_event_invalid');
-    const seq = index + 1;
-    const previousHash = index === 0 ? null : undefined;
-    return { seq, event: entry.event, hash: entryHash(seq, entry.event, previousHash) };
+    return { seq: index + 1, event: entry.event, hash: '' };
   }) : [];
   // The chain uses the prior computed digest, making every later record commit to its history.
   let previousHash = null;
