@@ -33,6 +33,7 @@ test('swarm launch remains fail-closed without a verified dispatch adapter', () 
   assert.match(server, /NO_VERIFIED_JOB_SCOPED_GITHUB_TOKEN_OR_DISPATCH_ADAPTER/);
   assert.match(server, /dispatchAdapter: 'NOT_CONFIGURED'/);
   assert.match(server, /launched: false/);
+  assert.match(server, /invalid_swarm_launch_request/);
 });
 test('receipts are hash-chained and record separate logical/concurrent/inference/failClosed counts', () => {
   for (const field of ['logical','concurrent','inference','failClosed','runId','shardId','workerId','previousHash','hash']) assert.ok(server.includes(field));
