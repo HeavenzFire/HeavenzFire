@@ -49,7 +49,7 @@ concurrency:
   # Keep one active proof and let only the newest pending revision wait; do not kill
   # an active aggregate. Lower shard fan-out to leave hosted-runner capacity for
   # the independent live/legal/freeze gates. Every shard remains bound to github.sha.
-  group: dots-cascade-${{ github.ref }}
+  group: dots-cascade-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   wave1:

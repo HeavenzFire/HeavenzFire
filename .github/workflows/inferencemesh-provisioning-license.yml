@@ -28,7 +28,7 @@ permissions:
   contents: read
 concurrency:
   # Latest hardbake legal validation wins; stale pending runs are superseded.
-  group: inferencemesh-provisioning-license-${{ github.ref }}
+  group: inferencemesh-provisioning-license-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   validate:

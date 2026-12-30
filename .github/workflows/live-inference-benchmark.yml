@@ -27,7 +27,7 @@ permissions:
   contents: read
 concurrency:
   # Latest hardbake revision wins; canceled attempts are not evidence.
-  group: live-inference-benchmark-${{ github.ref }}
+  group: live-inference-benchmark-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   benchmark:
