@@ -312,6 +312,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/cross-slice-parity-compactor.yml",
     ".github/workflows/dots-500-cloud.yml",
     ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/head-proof.yml",
@@ -326,6 +327,8 @@
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
     "UnifiedField/LocalOrchestrator/quota-scheduler.cjs",
@@ -345,6 +348,8 @@
     "production-freeze/amendments/signoff-pack.v1.json",
     "production-freeze/freeze-guard.cjs",
     "production-freeze/freeze-guard.test.cjs",
+    "production-freeze/lifecycle-run-evidence.cjs",
+    "production-freeze/lifecycle-run-evidence.test.cjs",
     "production-freeze/manifest.json",
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
@@ -366,6 +371,8 @@
     "tools/green-receipt/inference-evidence.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
     "tools/green-receipt/receipt-envelope.test.cjs",
+    "tools/green-receipt/swarm-lifecycle-evidence.cjs",
+    "tools/green-receipt/swarm-lifecycle-evidence.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
     "tools/green-receipt/verify-receipt.test.cjs",
     "tools/inference-mesh/consume-supplied-results.cjs",
@@ -377,15 +384,12 @@
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
     "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/launch-10k.test.cjs",
+    "tools/swarm/merge-quorum.test.cjs",
     "tools/swarm/probe.test.cjs",
     "tools/swarm/sentinel.test.cjs",
     "tools/swarm/tombstone.test.cjs",
-    "tools/swarm/window-guard.test.cjs",
-    ".github/workflows/cross-slice-parity-compactor.yml",
-    "UnifiedField/LocalOrchestrator/forked-dot-pool.cjs",
-    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
-    "tools/swarm/launch-10k.test.cjs",
-    "tools/swarm/merge-quorum.test.cjs"
+    "tools/swarm/window-guard.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -440,5 +444,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "506ab33441ffda030d55f06d1ae766a24201b35717c8a21eca32a6d152796522"
+  "manifestSha256": "a7b5bd8b403ecd1a0faa0e6dc2d6d1db0381583a2680ece257cdbcb0ca877531"
 }
