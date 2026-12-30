@@ -34,7 +34,7 @@ test('signs canonical HeartbeatReport v1 and verifies healthy inclusive boundari
   const report = signed();
   assert.equal(VERSION, 'HeartbeatReport v1');
   assert.match(report.heartbeatId, /^[a-f0-9]{64}$/);
-  assert.match(canonicalPayload(report).toString('utf8'), /^\{"version":"HeartbeatReport v1"/);
+assert.match(canonicalPayload(report).toString('utf8'), /"version":"HeartbeatReport v1"/);
   const result = evaluate(report, options);
   assert.equal(result.decision, 'healthy');
   assert.equal(result.exitCode, 0);

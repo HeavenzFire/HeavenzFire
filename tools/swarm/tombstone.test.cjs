@@ -71,7 +71,7 @@ test('rejects malformed hashes, commit SHAs, and sequence numbers', () => {
 test('rejects invalid retention and age values', () => {
   assert.equal(tombstone.evaluate(make({ retentionDays: 0 }), options).exitCode, 2);
   assert.equal(tombstone.evaluate(make({ ageDays: -1 }), options).exitCode, 2);
-  assert.equal(tombstone.evaluate(make({ ageDays: Infinity }), options).exitCode, 2);
+  assert.throws(() => make({ ageDays: Infinity }), /non_canonical_value/);
 });
 
 test('rejects unknown fields and invalid timestamps', () => {

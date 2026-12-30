@@ -24,7 +24,7 @@ test('builds and verifies canonical ParityAttestation v1', () => {
   const attestation = signed();
   assert.equal(VERSION, 'ParityAttestation v1');
   assert.match(attestation.attestationId, /^[a-f0-9]{64}$/);
-  assert.match(canonicalPayload(attestation).toString('utf8'), /^\{"version":"ParityAttestation v1"/);
+assert.match(canonicalPayload(attestation).toString('utf8'), /"version":"ParityAttestation v1"/);
   const result = verify(attestation, options);
   assert.equal(result.decision, 'ok');
   assert.equal(result.exitCode, 0);

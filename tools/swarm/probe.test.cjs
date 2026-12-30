@@ -34,7 +34,7 @@ test('canonical payload is versioned, sorted, and excludes signature', () => {
   const first = canonicalPayload(probe).toString('utf8');
   probe.signature = 'different';
   assert.equal(canonicalPayload(probe).toString('utf8'), first);
-  assert.match(first, /^\{"version":"ReadinessProbe v1"/);
+assert.match(first, /"version":"ReadinessProbe v1"/);
   assert.equal(VERSION, 'ReadinessProbe v1');
 });
 

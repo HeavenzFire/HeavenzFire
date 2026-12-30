@@ -326,13 +326,16 @@
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
+    "UnifiedField/LocalOrchestrator/orchestrator.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.cjs",
+    "UnifiedField/LocalOrchestrator/wal-compaction.test.cjs",
     "artifacts/inference-mesh/legal-capture-index.json",
     "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
@@ -347,6 +350,7 @@
     "schemas/inference-receipt.schema.json",
     "scripts/attest-inferencemesh-licenses.cjs",
     "scripts/validate-inferencemesh-provisioning.cjs",
+    "src/core/audit-trail.js",
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
@@ -364,7 +368,17 @@
     "tools/inference-mesh/verify-live-throughput-receipt.cjs",
     "tools/inference-mesh/verify-live-throughput-receipt.test.cjs",
     "tools/readiness/cascade-proof.cjs",
-    "tools/readiness/head-proof.cjs"
+    "tools/readiness/head-proof.cjs",
+    "tools/swarm/anchor.test.cjs",
+    "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/heartbeat.test.cjs",
+    "tools/swarm/merge-quorum.test.cjs",
+    "tools/swarm/parity-attest.test.cjs",
+    "tools/swarm/probe.test.cjs",
+    "tools/swarm/retention.test.cjs",
+    "tools/swarm/sentinel.test.cjs",
+    "tools/swarm/tombstone.test.cjs",
+    "tools/swarm/window-guard.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -419,5 +433,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "8fa529bef3e457b5a041277f9cef9a5d6922b5c4da8c025fe4bd56b7642e1044"
+  "manifestSha256": "41fca24b4b031d32cc80758e9e46d347fc580d2dead2efe388830f0b81c0da4f"
 }

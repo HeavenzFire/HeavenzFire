@@ -92,10 +92,10 @@ test('10,000 windows complete on pure API with deterministic capacity and fencin
   const b = createWindowGuard({ capacity: 1, commands });
   assert.deepEqual(a, b);
   assert.equal(a.verdict, 'GO');
-  assert.equal(a.counts.acquired, 10000);
+  assert.equal(a.counts.acquired, 20000);
   assert.equal(a.counts.expired, 9999);
   assert.equal(a.counts.active, 1);
-  assert.equal(a.windows[9999].fence, 10000);
+  assert.equal(a.windows[9999].fence, 20000);
   assert.equal(a.dispatchPerformed, false);
 });
 

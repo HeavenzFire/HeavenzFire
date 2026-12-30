@@ -539,7 +539,8 @@ function createOrchestrator(options = {}) {
         if (!apiToken) return json(res, 503, { error: 'swarm_bearer_token_not_configured', readiness: 'HOLD' });
         if (!requireApiAuth(req, res)) return;
         const client = String(req.socket.remoteAddress || 'loopback');
-        if (!allowSwarmRequest(client)) return json(res, 429, { error: 'swarm_rate_limit_exceeded' });
+        const isLaunch = req.method === 'POST' && url.pathname === '/swarm/launch';
+        if (!isLaunch && !allowSwarmRequest(client)) return json(res, 429, { error: 'swarm_rate_limit_exceeded' });
         if (req.method === 'GET' && url.pathname === '/swarm/health') {
           return json(res, 200, { ok: true, readiness: swarmReadiness() });
         }
@@ -568,6 +569,7 @@ function createOrchestrator(options = {}) {
             if (prior.workers !== workers || prior.dots !== dots) return json(res, 409, { error: 'idempotency_conflict' });
             return json(res, 200, { job: prior, idempotentReplay: true });
           }
+          if (!allowSwarmRequest(client)) return json(res, 429, { error: 'swarm_rate_limit_exceeded' });
           if ([...swarmJobs.values()].some(job => job.status === 'queued' || job.status === 'running')) {
             return json(res, 429, { error: 'swarm_backpressure_active_job_limit_1' });
           }
