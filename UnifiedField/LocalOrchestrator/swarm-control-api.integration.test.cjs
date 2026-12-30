@@ -40,7 +40,7 @@ test('production swarm API authenticates, idempotently launches 64 workers x 100
       assert.equal(response.status, 200);
       final = (await response.json()).job;
       if (final.status === 'completed' || final.status === 'failed') break;
-      await new Promise(resolve => setTimeout(resolve, 250));
+      await new Promise(resolve => setTimeout(resolve, 1000));
     }
     assert.equal(final.status, 'completed', JSON.stringify(final));
     assert.equal(final.result.completed, 10000);
