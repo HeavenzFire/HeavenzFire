@@ -6,14 +6,14 @@ const path = require('node:path');
 const file = path.resolve(__dirname, '../UnifiedField/InferenceMesh/private-repo-provisioning.json');
 const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
 const expected = [
-  'heavenzfire-inference-whisper',
-  'heavenzfire-inference-embeddings',
-  'heavenzfire-inference-ollama',
-  'heavenzfire-inference-llama-cpp',
-  'heavenzfire-inference-openai-compat',
-  'heavenzfire-brain-samples-gpt',
-  'heavenzfire-brain-samples-gemini',
-  'heavenzfire-brain-samples-muse'
+  'hf-inference-whisper',
+  'hf-inference-embeddings',
+  'hf-inference-ollama',
+  'hf-inference-llama-cpp',
+  'hf-inference-openai-compat',
+  'hf-inference-supplied-gpt',
+  'hf-inference-supplied-gemini',
+  'hf-inference-supplied-muse'
 ].sort();
 const pending = manifest.repositories.filter(item => item.status === 'not-created');
 const actual = pending.map(item => item.name).sort();
@@ -41,6 +41,7 @@ const result = {
   targetCount: pending.length,
   targets: actual,
   creationAvailable: false,
+  repositoriesAlreadyExist: pending.filter(item => item.status === 'existing-private-repository-verified-adapter-license-pending').length,
   executionPerformed: false,
   repositoryPulls: 0,
   modelPulls: 0,
