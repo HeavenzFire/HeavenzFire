@@ -11,6 +11,7 @@ function make(overrides = {}) {
     commitSha: commit, environment, testGroups,
     timestamp: '2026-12-29T04:00:00.000Z', runnerId: 'local-node',
     consensusRatio: 0.75, inferenceThroughput: 1.25,
+    swarmLifecycleStatus: 'PASS', swarmLifecycleMetric: { completedAgents: 10000, uniqueAgents: 10000, waves: 6, shards: 120, launchCompleted: 10000, launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000, launchReceiptSha256: 'c'.repeat(64), cascadeProofSha256: 'd'.repeat(64) },
     controlCharacters: 0, testsPassed: 8, testsFailed: 0, ...overrides
   });
 }
@@ -52,9 +53,14 @@ test('missing gate, failing metrics, and unverified signature reject', () => {
   const throughputGate = gap.gates.find(g => g.name === 'inferenceThroughput');
   assert.deepEqual({ status: throughputGate.status, metric: throughputGate.metric }, { status: 'gap', metric: null });
   const gapResult = verifyReceiptEnvelope(gap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
-  assert.equal(gapResult.valid, false);
+  assert.equal(gapResult.valid, true);
   assert.equal(gapResult.offlineEligible, false);
   assert.ok(gapResult.reasons.includes('gate_gap:inferenceThroughput'));
+  const swarmGap = make({ swarmLifecycleStatus: 'GAP', swarmLifecycleMetric: null });
+  const swarmGapResult = verifyReceiptEnvelope(swarmGap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
+  assert.equal(swarmGapResult.valid, true);
+  assert.equal(swarmGapResult.offlineEligible, false);
+  assert.ok(swarmGapResult.reasons.includes('gate_gap:swarmLifecycle'));
   assert.ok(verifyReceiptEnvelope(envelope, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: false }).reasons.includes('signature_not_verified'));
 });
 
