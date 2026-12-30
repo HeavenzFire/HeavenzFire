@@ -25,35 +25,79 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 concurrency:
-  # Latest hardbake revision wins; canceled attempts are not evidence.
   group: live-inference-benchmark-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
-  benchmark:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  mirrored-local-probe:
+    runs-on: [self-hosted, Windows, X64, zdh, heavenzfire, hive]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Use runner-preinstalled Node and Python; do not install runtimes
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assert exact checkout and preinstalled Node
+        shell: pwsh
         run: |
+          if ((git rev-parse HEAD).Trim() -ne "${{ github.sha }}") { throw "checkout SHA mismatch" }
           node --version
-          python3 --version || python --version
-      - name: Detect preinstalled runtimes and run 100-token local benchmark or GAP
+          if ($LASTEXITCODE -ne 0) { throw "Node is not preinstalled" }
+      - name: Probe only cached local Ollama qwen2.5:0.5b; no pulls or external calls
+        shell: pwsh
         env:
           HF_LIVE_INFERENCE_RECEIPT_PATH: artifacts/head-proof/live-inference-receipt.json
+          HF_EXPECTED_MODEL_ID: qwen2.5:0.5b
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
           HF_DATASETS_OFFLINE: '1'
           HF_HUB_DISABLE_TELEMETRY: '1'
-        run: node tools/inference-mesh/live-throughput-probe.cjs
-      - name: Upload signed live inference receipt
+        run: |
+          node tools/inference-mesh/live-throughput-probe.cjs
+          if ($LASTEXITCODE -ne 0) { throw "local probe failed" }
+      - name: Upload signed local receipt for independent hosted verification
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: live-inference-benchmark-${{ github.sha }}
+          name: live-inference-local-receipt-${{ github.sha }}
           path: artifacts/head-proof/live-inference-receipt.json
           if-no-files-found: error
           retention-days: 14
-
-# hardbake exact-head proof dispatch marker
-# Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
+      - name: Attest the local receipt with GitHub artifact provenance
+        if: success()
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/head-proof/live-inference-receipt.json
+  github-hosted-verification:
+    needs: mirrored-local-probe
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          name: live-inference-local-receipt-${{ github.sha }}
+          path: artifacts/head-proof
+      - name: Verify signed receipt against exact hosted checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          TREE="$(git rev-parse HEAD^{tree})"
+          node --test tools/inference-mesh/verify-live-throughput-receipt.test.cjs
+          node tools/inference-mesh/verify-live-throughput-receipt.cjs artifacts/head-proof/live-inference-receipt.json "${GITHUB_SHA}" "$TREE"
+          gh attestation verify artifacts/head-proof/live-inference-receipt.json --repo "${GITHUB_REPOSITORY}" > artifacts/head-proof/attestation-verification.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-inference-mirrored-hosted-verification-${{ github.sha }}
+          path: artifacts/head-proof/
+          if-no-files-found: warn
+          retention-days: 30
