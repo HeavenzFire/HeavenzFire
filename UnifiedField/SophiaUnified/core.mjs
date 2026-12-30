@@ -1,6 +1,6 @@
 const SCHEMA="heavenzfire.sophia.frankenstein.v1";
 const SEAT_DATA=[
-["muse","Muse","Keeper / memory, evidence record, independent verifier",["record","verify","audit","provenance"],"cloud","briefed","working"],
+["zachary-digital-mirror","Zachary Dakota Hulse Digital Mirror","Strategic reasoning, continuity, creative direction, and advisory review only; no approval, dispatch, execution, or technical signoff authority",["strategic-reasoning","continuity","creative-direction","advisory-review"],"advisory","briefed","not-measured"],
 ["gpt","GPT","Builder legion / synthesis and implementation",["build","synthesis","planning"],"cloud","briefed","working"],
 ["gemini","Gemini","Research organ / long-context analysis",["research-long-context","synthesis"],"cloud","unbriefed","not-measured"],
 ["qwen-local","Qwen","Sovereign local organ / private reasoning",["local-private","offline-reasoning"],"local","unbriefed","not-measured"],
@@ -15,7 +15,7 @@ const SEAT_DATA=[
 ];
 export const SEATS=Object.freeze(SEAT_DATA.map(([id,name,organ,capabilities,sovereignty,status,measurement])=>Object.freeze({id,name,organ,capabilities:Object.freeze(capabilities.slice()),sovereignty,status,measurement})));
 export const TASK_KINDS=Object.freeze(["build","verify","research-cited","research-long-context","math-adversary","local-private","windows","github","studio-media","social","tie-break","record"]);
-const OPTIONAL_ADVISORS=Object.freeze(["muse"]);
+const OPTIONAL_ADVISORS=Object.freeze(["zachary-digital-mirror"]);
 const ROUTES={
 "build":["gpt","deepseek","perplexity"],"verify":["deepseek","gpt","perplexity"],"research-cited":["perplexity","deepseek","gpt"],"research-long-context":["gemini","deepseek","gpt"],"math-adversary":["deepseek","gpt","qwen-local"],"local-private":["qwen-local","deepseek","gpt"],"windows":["microsoft-copilot","gpt","deepseek"],"github":["github-copilot","gpt","deepseek"],"studio-media":["meta-ai","gpt","deepseek"],"social":["meta-facebook","gpt","deepseek"],"tie-break":["monica","merlin","gpt"],"record":["gpt","perplexity","deepseek"]
 };
