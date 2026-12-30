@@ -1379,7 +1379,7 @@ test('Ollama adapter enforces loopback and forwards role prompt and token budget
     agent: { id: 'architect', objective: 'test' }, goal: 'test', model: 'm',
     ollamaUrl: 'http://192.168.1.20:11434',
     fetchImpl: async () => { throw new Error('must not fetch'); }
-  }), /ollama_must_be_loopback_without_credentials_without_credentials/);
+  }), /ollama_must_use_http_loopback_without_credentials/);
 });
 
 
