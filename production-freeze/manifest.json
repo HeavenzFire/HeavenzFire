@@ -241,21 +241,27 @@
       "productionCutover": false
     },
     "zdhLiveInferenceReceipt": {
-      "status": "CRYPTOGRAPHICALLY_VERIFIED_EXACT_CODE_ANCESTOR",
-      "sourceHead": "2a676d357f9ddd3b5b45bf289393030d9b1cf73e",
-      "canonicalSha256": "de7a8be40568eddd2ff9ae078faf853446787fcee265d7cb25e2399d76fe7e2e",
+      "status": "CRYPTOGRAPHICALLY_VERIFIED_EXACT_CODE_HEAD_EVIDENCE_ONLY_BOUND",
+      "sourceHead": "30017d7590819a6ce4a1f2b60152e192f93d4d6f",
+      "canonicalSha256": "1a164b7311dcbc6934e6730184ba8918c18115a1da62808e0444fdf04b8d4d3c",
       "canonicalSha256IndependentlyRecomputed": true,
-      "receiptFileSha256": "21b0a26f13e5f1eb4bf61fdc3f2c8d24b9bf5795fd86c35c869cfd52af0cc64f",
-      "receiptFileSha256Claimed": "9973e55c8dfa3bb36c5a300a1fcc69ca2f9a80edcde4017ead5e66bc131a2d76",
+      "signatureIndependentlyVerified": true,
+      "signer": "ZDH evidence key",
+      "receiptFileSha256": "8b2cc3674296811b75b77e69b8d5cb4adba142292da3e051db2d3334dcb95871",
+      "receiptFileSha256Claimed": "5aef3fcf389ef277114ab1284b7c304ff52dca1ceb1f994a9729d88bd2810df7",
       "receiptFileSha256ClaimIndependentlyVerified": false,
       "model": "qwen2.5:0.5b",
       "modelBlobSha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
-      "tokensPredicted": 100,
-      "predictedPerSecond": 20.552535186355442,
+      "engine": "llama-server (Ollama-bundled llama.cpp)",
       "endpoint": "127.0.0.1:18080/completion",
+      "tokensPredicted": 100,
+      "tokensEvaluated": 16,
+      "predictedPerSecond": 27.381991223933518,
+      "predictedMs": 3615.515,
+      "wallMs": 3882,
       "network": "loopback-only",
       "spendUsd": 0,
-      "bindingPolicy": "source_head is the immediate code ancestor: every commit/path after source_head through the binding commit is evidence-only; diff paths are exactly receipt, manifest, verifier, and verifier tests",
+      "bindingPolicy": "source_head is the immediate code ancestor; independently derived Git diff from source_head through binding commit must contain exactly the receipt and manifest paths",
       "freshReceiptRequired": false
     }
   },
@@ -468,5 +474,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "245c6d617504831e856cbec95f8302e396def2cd10f42bdf783faec838a7cb91"
+  "manifestSha256": "3cedd43939c84a7fcad260a5da048d746b648a9ac3795c79c706eb48f9e4d357"
 }
