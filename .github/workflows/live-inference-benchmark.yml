@@ -1,0 +1,33 @@
+name: live-inference-benchmark
+on:
+  pull_request:
+  push:
+    branches:
+      - 'hardbake/local-orchestrator-dots'
+      - 'hardbake/live-inference-honest-gate-20261230'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-inference-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Detect preinstalled runtimes and run 100-token local benchmark or GAP
+        env:
+          HF_LIVE_INFERENCE_RECEIPT_PATH: artifacts/head-proof/live-inference-receipt.json
+        run: node tools/inference-mesh/live-throughput-probe.cjs
+      - name: Upload signed live inference receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-inference-benchmark-${{ github.sha }}
+          path: artifacts/head-proof/live-inference-receipt.json
+          if-no-files-found: error
+          retention-days: 14
