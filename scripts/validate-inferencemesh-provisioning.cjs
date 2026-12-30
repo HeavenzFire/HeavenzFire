@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+
+const file = path.resolve(__dirname, '../UnifiedField/InferenceMesh/private-repo-provisioning.json');
+const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+const expected = [
+  'heavenzfire-inference-whisper',
+  'heavenzfire-inference-embeddings',
+  'heavenzfire-inference-ollama',
+  'heavenzfire-inference-llama-cpp',
+  'heavenzfire-inference-openai-compat',
+  'heavenzfire-brain-samples-gpt',
+  'heavenzfire-brain-samples-gemini',
+  'heavenzfire-brain-samples-muse'
+].sort();
+const pending = manifest.repositories.filter(item => item.status === 'not-created');
+const actual = pending.map(item => item.name).sort();
+const errors = [];
+if (manifest.owner !== 'HeavenzFire') errors.push('owner_mismatch');
+if (manifest.connectorRepositoryCreationSupported !== false) errors.push('repository_creation_capability_must_remain_explicit');
+if (manifest.executionPerformed !== false) errors.push('provisioning_execution_must_not_be_claimed');
+if (actual.length !== 8 || actual.some((name, index) => name !== expected[index])) errors.push('canonical_eight_private_targets_mismatch');
+if (pending.some(item => item.visibility !== 'private')) errors.push('pending_target_visibility_must_be_private');
+const result = {
+  schema: 'heavenzfire.inferencemesh.provisioning-validation.v1',
+  status: errors.length ? 'BLOCKED' : 'GAP',
+  targetCount: pending.length,
+  targets: actual,
+  creationAvailable: false,
+  executionPerformed: false,
+  repositoryPulls: 0,
+  modelPulls: 0,
+  spendUsd: 0,
+  errors
+};
+process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+if (errors.length) process.exitCode = 1;

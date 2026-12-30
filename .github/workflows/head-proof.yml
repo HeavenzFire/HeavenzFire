@@ -44,6 +44,7 @@ jobs:
           node --test tests/head-proof.test.cjs tests/supplied-inference.test.cjs
           node --check tools/readiness/head-proof.cjs
           node --check tools/inference-mesh/consume-supplied-results.cjs
+          node --check tools/inference-mesh/live-throughput-probe.cjs
       - name: Run 256-worker 10000-Dot launch with exactly 128 injected kills
         env:
           HF_SKIP_SAMPLED_OLLAMA_INFERENCE: '1'
@@ -61,6 +62,10 @@ jobs:
         env:
           HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
         run: node tools/inference-mesh/consume-supplied-results.cjs artifacts/supplied-inference/supplied-results.json ${{ runner.temp }}/head-proof-launch/receipt.json
+      - name: Measure actual cached loopback inference (zero is an explicit GAP)
+        env:
+          HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+        run: node tools/inference-mesh/live-throughput-probe.cjs
       - name: Create signed HEAD-bound readiness envelope
         env:
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -82,6 +87,7 @@ jobs:
             ${{ runner.temp }}/head-proof-launch/metrics.json
             ${{ runner.temp }}/head-proof-launch/receipt-verification.json
             ${{ runner.temp }}/head-proof/inference-receipt.json
+            ${{ runner.temp }}/head-proof/live-inference-receipt.json
             artifacts/supplied-inference/supplied-results.json
             cascade-proof/cascade-proof.json
             ${{ runner.temp }}/head-proof/head-proof-envelope.json

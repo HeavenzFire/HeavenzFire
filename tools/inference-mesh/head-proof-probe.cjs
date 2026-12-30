@@ -23,13 +23,17 @@ async function main() {
   const ledgerValid = mesh.verifyLedger();
   const engines = health.engines.map(({id,kind,available,cachedModels,lastError}) =>
     ({id,kind,available,cachedModels,lastError}));
-  const modelAvailable = engines.some(engine => engine.kind === 'local' && engine.available && engine.cachedModels.length > 0);
+  const modelAvailable = engines.some(engine => engine.kind === 'local-runtime' && engine.available && engine.cachedModels.length > 0);
   const unsigned = {
     schema: 'heavenzfire.inference-receipt.v1',
     generatedAt: new Date().toISOString(),
-    status: ledgerValid && health.inferenceCount === 0 ? 'PASS' : 'HOLD',
+    status: health.inferenceThroughput.live.status,
+    verificationStatus: ledgerValid ? 'PASS' : 'HOLD',
+    inferenceThroughput: health.inferenceThroughput,
     engines,
-    counts: {actualInference: 0, modelPulls: 0, externalNetworkCalls: 0, spendUsd: 0, suppliedResult: 0, deterministicFallback: 0},
+    counts: {actualInference: health.inferenceThroughput.live.count, liveInference: health.inferenceThroughput.live.count,
+      modelPulls: 0, externalNetworkCalls: 0, spendUsd: 0,
+      suppliedResult: health.inferenceThroughput.supplied.count, deterministicFallback: 0},
     ledgerValid,
     failClosed: !modelAvailable || health.inferenceCount === 0,
     modelAvailable,
@@ -45,8 +49,11 @@ async function main() {
   const out = path.resolve(process.env.HF_HEAD_PROOF_DIR || path.join('artifacts','head-proof'));
   fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'inference-receipt.json'),JSON.stringify(receipt,null,2)+'\n',{mode:0o600});
-  process.stdout.write(JSON.stringify({status:receipt.status,modelAvailable,actualInference:0,failClosed:receipt.failClosed,ledgerValid,artifact:path.join(out,'inference-receipt.json')})+'\n');
-  if (!verified || !ledgerValid || health.inferenceCount !== 0 || !receipt.failClosed) process.exitCode = 2;
+  process.stdout.write(JSON.stringify({status:receipt.status,verificationStatus:receipt.verificationStatus,
+    inferenceThroughput:receipt.inferenceThroughput,modelAvailable,actualInference:0,failClosed:receipt.failClosed,
+    ledgerValid,artifact:path.join(out,'inference-receipt.json')})+'\n');
+  if (!verified || !ledgerValid || health.inferenceCount !== 0 || !receipt.failClosed ||
+      receipt.status !== 'GAP' || receipt.verificationStatus !== 'PASS') process.exitCode = 2;
 }
 
 main().catch(error => { process.stderr.write(String(error && error.message || error)+'\n'); process.exitCode=1; });

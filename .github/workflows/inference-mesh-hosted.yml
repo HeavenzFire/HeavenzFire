@@ -12,6 +12,8 @@ name: Inference mesh hosted verification
       - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
       - 'UnifiedField/LocalOrchestrator/durable-dot-state.cjs'
       - 'tools/inference-mesh/**'
+      - 'tools/readiness/head-proof.cjs'
+      - 'tests/head-proof.test.cjs'
       - 'artifacts/supplied-inference/supplied-results.json'
       - '.github/workflows/inference-mesh-hosted.yml'
   pull_request:
@@ -53,7 +55,10 @@ jobs:
           node --check UnifiedField/InferenceMesh/supplied-receipt.cjs
           node --check UnifiedField/InferenceMesh/nonce-store.cjs
           node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
-          node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs UnifiedField/InferenceMesh/nonce-store.test.cjs
+          node --check tools/readiness/head-proof.cjs
+          node --check tools/inference-mesh/consume-supplied-results.cjs
+          node --check tools/inference-mesh/live-throughput-probe.cjs
+          node --test UnifiedField/LocalOrchestrator/inference-mesh.test.cjs UnifiedField/InferenceMesh/nonce-store.test.cjs tests/head-proof.test.cjs
       - name: Validate supplied Gemini and GPT receipts separately; live inference remains an explicit GAP
         env:
           HF_SUPPLIED_RESULTS_PATH: artifacts/supplied-inference/supplied-results.json
