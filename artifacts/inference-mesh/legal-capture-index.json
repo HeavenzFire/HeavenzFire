@@ -1,7 +1,7 @@
 {
   "schema": "heavenzfire.inferencemesh.legal-capture-index.v1",
   "captureStatus": "PARTIAL_CAPTURED_OWNER_APPROVED_SOURCE_ONLY",
-  "capturedAt": "2026-12-30T00:00:00Z",
+  "capturedAt": "2026-12-30T03:12:57.436Z",
   "sourceLicenseCaptures": [
     {
       "repository": "ollama/ollama",
@@ -9,7 +9,7 @@
       "path": "LICENSE",
       "url": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
       "spdx": "MIT",
-      "sha256": "cebd348b192d8cb88ee17dea54f13278aef0e833556823eff03505fa77ed95cc",
+      "sha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
       "bytes": 1058,
       "storedAt": "artifacts/inference-mesh/legal-captures/ollama-LICENSE.txt",
       "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
@@ -20,7 +20,7 @@
       "path": "LICENSE",
       "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
       "spdx": "MIT",
-      "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "bytes": 1078,
       "storedAt": "artifacts/inference-mesh/legal-captures/llama-cpp-LICENSE.txt",
       "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
@@ -31,7 +31,7 @@
       "path": "LICENSE",
       "url": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
       "spdx": "MIT",
-      "sha256": "de10bd5e5d2f29835484188f68121f175b228dbb6979a8e789bbf7c8e0cbd483",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "bytes": 1078,
       "storedAt": "artifacts/inference-mesh/legal-captures/whisper-LICENSE.txt",
       "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
@@ -42,7 +42,7 @@
       "path": "LICENSE",
       "url": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
       "spdx": "Apache-2.0",
-      "sha256": "d94dbae128dff4416f9a8f36be7472aba21ae5c1b059870b200835bc1119696a",
+      "sha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
       "bytes": 11338,
       "storedAt": "artifacts/inference-mesh/legal-captures/embeddings-LICENSE.txt",
       "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY"
@@ -52,40 +52,40 @@
     {
       "repository": "HeavenzFire/hf-inference-openai-compat",
       "path": "LICENSE",
-      "branch": "hardbake/adapter-license-integration-20261229",
-      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
-      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
-      "bytes": 1071,
+      "branch": "main",
+      "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
       "status": "CAPTURED_NOT_REVIEWED"
     },
     {
       "repository": "HeavenzFire/hf-inference-supplied-gpt",
       "path": "LICENSE",
-      "branch": "hardbake/adapter-license-integration-20261229",
-      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
-      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
-      "bytes": 1071,
+      "branch": "main",
+      "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
       "status": "CAPTURED_NOT_REVIEWED"
     },
     {
       "repository": "HeavenzFire/hf-inference-supplied-gemini",
       "path": "LICENSE",
-      "branch": "hardbake/adapter-license-integration-20261229",
-      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
-      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
-      "bytes": 1071,
+      "branch": "main",
+      "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
       "status": "CAPTURED_NOT_REVIEWED"
     },
     {
       "repository": "HeavenzFire/hf-inference-supplied-muse",
       "path": "LICENSE",
-      "branch": "hardbake/adapter-license-integration-20261229",
-      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
-      "sha256": "7e5c787e6166e13c07975ba6a21c7549e2e74039db1ec83b7def44a64a16f555",
-      "bytes": 1071,
+      "branch": "main",
+      "blobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "bytes": 616,
       "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
       "status": "CAPTURED_NOT_REVIEWED"
     }
