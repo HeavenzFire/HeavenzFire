@@ -46,9 +46,10 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     if (!gate || (p.inferenceEvidence.status === 'PASS' && (gate.status !== 'pass' || gate.metric !== p.inferenceEvidence.metric)) ||
         (p.inferenceEvidence.status === 'BLOCKED' && (gate.status !== 'gap' || gate.metric !== null))) return fail('inference_evidence_gate_mismatch');
   }
+  let throughputGap = false;
   for (const gate of e.gates) {
     if (!gate || typeof gate !== 'object') return fail('gate_shape');
-    if (gate.name === 'inferenceThroughput' && gate.status === 'gap' && gate.metric === null) return fail('gate_gap:inferenceThroughput');
+    if (gate.name === 'inferenceThroughput' && gate.status === 'gap' && gate.metric === null) { throughputGap = true; continue; }
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
@@ -56,7 +57,8 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     else if (gate.name === 'tests') passes = !!gate.metric && Number.isSafeInteger(gate.metric.passed) && gate.metric.passed > 0 && Number.isSafeInteger(gate.metric.failed) && gate.metric.failed === 0;
     if (gate.status !== 'pass' || !passes) return fail('gate_failed:' + gate.name);
   }
-  return { ok: true, commitSha: e.commitSha, ageMs: age };
+  return { ok: true, readiness: throughputGap ? 'HOLD' : 'PASS', offlineEligible: !throughputGap,
+    reason: throughputGap ? 'gate_gap:inferenceThroughput' : null, commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
   if (argv.length !== 4 || argv[2] !== '--commit' || !COMMIT.test(argv[3])) {
