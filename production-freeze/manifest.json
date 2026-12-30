@@ -384,6 +384,7 @@
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
     "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/launch-10k-restart.test.cjs",
     "tools/swarm/launch-10k.test.cjs",
     "tools/swarm/merge-quorum.test.cjs",
     "tools/swarm/probe.test.cjs",
@@ -444,5 +445,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "ff1313c7944c5e6847921fede893923407f99ed76e2cde279592901d03fd5282"
+  "manifestSha256": "08e7faa74af02b6a61be4fff0424d3766fb578bc4a50680750efd7985b2be29e"
 }
