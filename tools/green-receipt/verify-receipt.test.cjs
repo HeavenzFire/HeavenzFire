@@ -37,3 +37,25 @@ test('missing swarm lifecycle proof is a signed GAP and never production eligibl
 test('evidence tampering fails its canonical SHA-256 fingerprint',()=>assert.equal(check(signed({environment:{node:'tampered'}})).reason,'environment_fingerprint_mismatch'));
 test('signed receipt rejects tampered live-inference evidence digest',()=>{const r=signed();r.payload.inferenceEvidence.liveReceiptSha256='0'.repeat(64);r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_invalid');});
 test('signed receipt rejects stale or unsigned swarm proof',()=>{const r=signed();r.payload.swarmLifecycleEvidence.proofSha256='0'.repeat(64);r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'swarm_lifecycle_evidence_invalid');});
+
+function makeExactKillRestartSwarmEvidence(){
+ const body={schema:'heavenzfire.exact-entrypoint-kill-restart-proof.v1',entrypoint:'tools/swarm/launch-10k.cjs',
+  testedCommit:commit,serviceId:'receipt-test-exact-kill-restart',stateDir:'/tmp/hf-receipt-test',
+  workload:{workers:128,dots:10000},
+  interruption:{signal:'SIGKILL',firstExitSignal:'SIGKILL',killCount:1,workerKillCount:1,orchestratorKillCount:0,restartRecoveredPending:64},
+  restart:{exitCode:0,sameStateNamespace:true},
+  exactlyOnce:{completed:10000,uniqueReceipts:10000,verifiedReceipts:10000,receiptCount:10000,invariant:true},
+  killCount:1,recoveries:65,entrypointReceiptSha256:'c'.repeat(64),measured:{recoveryCount:65},
+  generatedAt:new Date(now).toISOString()};
+ const keys=crypto.generateKeyPairSync('ed25519');
+ const signature=crypto.sign(null,Buffer.from(JSON.stringify(body,null,2)+'\n'),keys.privateKey).toString('base64');
+ const proof={...body,signing:{algorithm:'Ed25519',publicKey:keys.publicKey.export({type:'spki',format:'pem'}).toString(),signature,signedBytesFormat:'json-pretty-v1',verified:true}};
+ return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,sourceCommitSha:commit,proof,
+  proofSha256:swarmSha256(Buffer.from(swarmCanonical(proof))),metric:metricFrom(proof)};
+}
+test('signed receipt accepts exact-head 128-worker SIGKILL/recovery lifecycle evidence',()=>{
+ const evidence=makeExactKillRestartSwarmEvidence(),gs=gates.map(g=>({...g}));
+ gs[2]={name:'swarmLifecycle',status:'pass',metric:evidence.metric};
+ const result=check(signed({gates:gs,swarmLifecycleEvidence:evidence}));
+ assert.equal(result.ok,true,result.reason);assert.equal(result.readiness,'PASS');assert.equal(result.offlineEligible,true);
+});
