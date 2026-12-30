@@ -58,6 +58,7 @@ jobs:
             artifacts/launch-10k-restart-proof/restart-proof.json
             artifacts/launch-10k-restart-proof/restart-proof.sig
             artifacts/launch-10k-restart-proof/restart-proof-public-key.pem
+            artifacts/launch-10k-restart-proof/freeze-lifecycle-proof.json
             artifacts/launch-10k-restart-proof/restart-proof.sha256
             artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt.json
             artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt.sig
