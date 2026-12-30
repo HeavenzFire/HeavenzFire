@@ -46,7 +46,11 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     let zdhDocument;
     try { zdhDocument = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '../../production-freeze/evidence/zdh-llama-server-evidence.v1.json'), 'utf8')); }
     catch { return fail('zdh_external_evidence_source_missing'); }
-    const zdhExpected = verifyEvidenceDocument(zdhDocument, { expectedCommit: p.commit, resolveCommit: prefix => p.zdhExternalEvidence.resolvedSourceCommit });
+    let zdhExpected;
+    try {
+      if (typeof p.zdhExternalEvidence.resolvedSourceCommit !== 'string') return fail('zdh_external_evidence_invalid');
+      zdhExpected = verifyEvidenceDocument(zdhDocument, { expectedCommit: p.commit, resolveCommit: prefix => p.zdhExternalEvidence.resolvedSourceCommit });
+    } catch { return fail('zdh_external_evidence_invalid'); }
     if (canonical(p.zdhExternalEvidence) !== canonical(zdhExpected)) return fail('zdh_external_evidence_invalid');
     const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
     if (!evidence.valid) return fail('inference_evidence_invalid');
