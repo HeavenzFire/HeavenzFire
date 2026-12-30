@@ -328,14 +328,18 @@
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
+    "UnifiedField/LocalOrchestrator/orchestrator.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
+    "UnifiedField/LocalOrchestrator/swarm-control-api.integration.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
     "UnifiedField/LocalOrchestrator/wal-compaction.cjs",
+    "UnifiedField/LocalOrchestrator/wal-compaction.test.cjs",
     "artifacts/inference-mesh/legal-capture-index.json",
     "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
+    "docs/operations/tesla-return-thread.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
     "production-freeze/amendments/signoff-pack.v1.json",
@@ -364,7 +368,8 @@
     "tools/inference-mesh/verify-live-throughput-receipt.cjs",
     "tools/inference-mesh/verify-live-throughput-receipt.test.cjs",
     "tools/readiness/cascade-proof.cjs",
-    "tools/readiness/head-proof.cjs"
+    "tools/readiness/head-proof.cjs",
+    "tools/swarm/launch-10k.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -419,5 +424,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "8fa529bef3e457b5a041277f9cef9a5d6922b5c4da8c025fe4bd56b7642e1044"
+  "manifestSha256": "df8870625e9407a7eb73c4452fa432a34ab6d80471b2224b017a7453cc2b0003"
 }
