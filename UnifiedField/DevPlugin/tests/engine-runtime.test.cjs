@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { ENGINES, resolveEndpoint, inferEngine, digestOutput } = require('../engine-runtime.cjs');
 
-test('runtime exposes only the 11 executable inference adapters, not Muse', () => {
-  assert.equal(Object.keys(ENGINES).length, 11);
+test('runtime exposes only the 10 executable chat and embedding adapters, not Muse', () => {
+  assert.equal(Object.keys(ENGINES).length, 10);
   assert.equal(Object.hasOwn(ENGINES, 'supplied-muse'), false);
 });
 
@@ -47,6 +47,11 @@ test('OpenAI-compatible adapter invokes chat completions protocol', async () => 
 test('failed HTTP response and malformed output fail closed', async () => {
   await assert.rejects(() => inferEngine({ engine: 'vllm', model: 'm', prompt: 'x', fetchImpl: async () => new Response('{}', { status: 503 }) }), /engine_http_503/);
   await assert.rejects(() => inferEngine({ engine: 'vllm', model: 'm', prompt: 'x', fetchImpl: async () => new Response('{"choices":[]}', { status: 200 }) }), /engine_output_invalid/);
+});
+
+test('ONNX adapter rejects unsupported chat task and unknown engines are denied', async () => {
+  await assert.rejects(() => inferEngine({ engine: 'onnx-runtime', task: 'chat', model: 'm', prompt: 'x' }), /engine_capability_not_supported/);
+  await assert.rejects(() => inferEngine({ engine: 'whisper', task: 'chat', model: 'm', prompt: 'x' }), /engine_not_executable/);
 });
 
 test('output digest is deterministic and changes with output', () => {
