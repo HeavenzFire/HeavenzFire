@@ -1,0 +1,107 @@
+{
+  "schema": "heavenzfire.inferencemesh.legal-capture-index.v1",
+  "captureStatus": "PARTIAL_CAPTURED_NOT_APPROVED",
+  "capturedAt": "2026-12-30T00:00:00Z",
+  "sourceLicenseCaptures": [
+    {
+      "repository": "ollama/ollama",
+      "revision": "213dce9551b99ccf679f8b31fb5c095c3a46ae50",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
+      "spdx": "MIT",
+      "sha256": "83e4b2e57c90815dfeea3075df1c4542bbb9e53f6fdfe2f97831e6b5293f3e95",
+      "bytes": 1058,
+      "storedAt": "artifacts/inference-mesh/legal-captures/ollama-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "ggml-org/llama.cpp",
+      "revision": "2bbde6cd123cb9e344cb7fe4f58746c7f28a204d",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
+      "spdx": "MIT",
+      "sha256": "07961a01fddad7a3eb870dcef94752c66312848d5e3b651966f2edf0624c43bc",
+      "bytes": 1078,
+      "storedAt": "artifacts/inference-mesh/legal-captures/llama-cpp-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "ggml-org/whisper.cpp",
+      "revision": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
+      "spdx": "MIT",
+      "sha256": "07961a01fddad7a3eb870dcef94752c66312848d5e3b651966f2edf0624c43bc",
+      "bytes": 1078,
+      "storedAt": "artifacts/inference-mesh/legal-captures/whisper-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    },
+    {
+      "repository": "huggingface/sentence-transformers",
+      "revision": "a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea",
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
+      "spdx": "Apache-2.0",
+      "sha256": "907549808b12ffa48b33ace4bb3335b0d771a3caccb2b1193fb3d1fea99408f0",
+      "bytes": 11338,
+      "storedAt": "artifacts/inference-mesh/legal-captures/embeddings-LICENSE.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    }
+  ],
+  "adapterLicenseCaptures": [
+    {
+      "repository": "HeavenzFire/hf-inference-openai-compat",
+      "path": "LICENSE",
+      "branch": "hardbake/adapter-license-integration-20261229",
+      "blobSha": "5b86f9665c4703c92c75121a4b6882d1002a5208",
+      "sha256": "c1a36ffe165b3b5e3a5e5ddf8777d31ae0b57e6a69c60a5a6368b42bba5c6d68",
+      "bytes": 1071,
+      "storedAt": "artifacts/inference-mesh/legal-captures/heavenzfire-proprietary-notice.txt",
+      "status": "CAPTURED_NOT_REVIEWED"
+    }
+  ],
+  "providerTerms": [
+    {
+      "repository": "hf-inference-supplied-gpt",
+      "provider": "OpenAI",
+      "reference": "https://openai.com/policies/services-agreement/",
+      "status": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
+      "sha256": null,
+      "reviewedBy": null,
+      "approved": false
+    },
+    {
+      "repository": "hf-inference-supplied-gemini",
+      "provider": "Google",
+      "reference": "https://ai.google.dev/gemini-api/terms",
+      "status": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
+      "sha256": null,
+      "reviewedBy": null,
+      "approved": false
+    },
+    {
+      "repository": "hf-inference-supplied-muse",
+      "provider": null,
+      "reference": null,
+      "status": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
+      "sha256": null,
+      "reviewedBy": null,
+      "approved": false
+    }
+  ],
+  "remainingRequirements": [
+    "Exact model ID and immutable model revision for each runtime",
+    "Authoritative model, dataset, and tokenizer license captures with exact-byte SHA-256",
+    "Usage restrictions and redistribution rights review",
+    "OpenAI API/business terms and Google Gemini API terms captured as exact bytes and reviewed",
+    "Muse provider identity and authoritative terms",
+    "Named authorized human legal reviewer, review timestamp, written approval, and explicit useAllowed=true"
+  ],
+  "approvalPolicy": {
+    "defaultUseAllowed": false,
+    "reviewerMustBeNamedAndAuthorized": true,
+    "approvalMustBeWrittenAndScoped": true,
+    "sourceAndModelLicensesAreSeparate": true,
+    "missingOrAmbiguousEvidenceMeans": "BLOCKED"
+  }
+}
