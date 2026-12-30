@@ -17,7 +17,7 @@ const testGroups = [{ name: 'unit', tests: 2, passed: 2, failed: 0 }];
 const gates = [
   { name: 'consensus', status: 'pass', metric: 0.67 },
   { name: 'inferenceThroughput', status: 'pass', metric: 1.5 },
-  { name: 'swarmLifecycle', status: 'pass', metric: { completedAgents: 10000, uniqueAgents: 10000, waves: 6, shards: 120, launchCompleted: 10000, launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000 } },
+  { name: 'swarmLifecycle', status: 'pass', metric: { completedAgents: 10000, uniqueAgents: 10000, waves: 6, shards: 120, launchCompleted: 10000, launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000, killCount: 1, recoveries: 1 } },
   { name: 'controlCharacters', status: 'pass', metric: 0 },
   { name: 'tests', status: 'pass', metric: { passed: 2, failed: 0 } }
 ];
