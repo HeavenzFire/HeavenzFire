@@ -18,6 +18,9 @@ function canonical(value) {
   return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
 }
 function sha256(value) { return crypto.createHash('sha256').update(canonical(value), 'utf8').digest('hex'); }
+function isProductionEligible(gapGates, zdhVerified, lifecycleVerified) {
+  return Array.isArray(gapGates) && gapGates.length === 0 && zdhVerified === true && lifecycleVerified === true;
+}
 function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   const fail = reason => ({ ok: false, reason });
   if (!receipt || typeof receipt !== 'object' || !receipt.payload) return fail('receipt_shape');
@@ -87,7 +90,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.sourceHead || p.testedHead || p.commit, p.testedHead || p.commit).status === 'PASS';
   // Hosted inference availability is reported independently. A signed, exact-bound ZDH
   // measurement satisfies the inferenceThroughput gate even when the hosted probe is GAP.
-  const productionEligible = gapGates.length === 0 && zdhVerified && lifecycleVerified;
+  const productionEligible = isProductionEligible(gapGates, zdhVerified, lifecycleVerified);
   return { ok: true, readiness: productionEligible ? 'PASS' : 'HOLD', offlineEligible: gapGates.length === 0,
     productionEligible, hostedInferenceStatus: p.hostedInferenceStatus || (p.inferenceEvidence && p.inferenceEvidence.status === 'BLOCKED' ? 'GAP' : 'PASS'),
     zdhEvidenceVerified: zdhVerified, lifecycleEvidenceVerified: lifecycleVerified,
@@ -108,4 +111,4 @@ function main(argv) {
   } catch (error) { process.stderr.write(String(error.message || error) + '\n'); return 1; }
 }
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { canonical, sha256, verifyReceipt, main };
+module.exports = { canonical, sha256, isProductionEligible, verifyReceipt, main };

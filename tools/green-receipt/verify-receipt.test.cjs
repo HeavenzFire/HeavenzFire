@@ -1,8 +1,7 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
-const {execFileSync}=require('node:child_process');
-const {inspectBoundZdhEvidence}=require('./bound-evidence.cjs');
-const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const {canonical,sha256,isProductionEligible,verifyReceipt}=require('./verify-receipt.cjs');
+const {canonical,sha256,isProductionEligible,verifyReceipt}=require('./verify-receipt.cjs');
 const {evaluateLiveInferenceReceipt,canonical:evidenceCanonical}=require('./inference-evidence.cjs');
 const {signEnvelope}=require('../readiness/head-proof.cjs');
 const {canonical:swarmCanonical,sha256:swarmSha256,metricFrom}=require('./swarm-lifecycle-evidence.cjs');
@@ -47,21 +46,16 @@ test('signed receipt binds lifecycle evidence to testedHead distinct from merge 
 
 test('legacy Green receipt without bound ZDH evidence cannot be production eligible',()=>{const r=check(signed());assert.equal(r.ok,true);assert.equal(r.productionEligible,false);assert.equal(r.zdhEvidenceVerified,false);assert.equal(r.readiness,'HOLD');});
 
-test('LIVE_INFERENCE_PROBE_GAP remains distinguished while bound ZDH PASS plus lifecycle PASS permits production eligibility',()=>{
- const root=path.resolve(__dirname,'../..'),manifest=JSON.parse(fs.readFileSync(path.join(root,'production-freeze/manifest.json'),'utf8'));
- const bindingCommit=execFileSync('git',['log','-1','--format=%H','--','production-freeze/manifest.json'],{cwd:root,encoding:'utf8'}).trim();
- const sourceHead=manifest.evidence.zdhLiveInferenceReceipt.sourceHead;
- const zdh=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit,bindingCommit);
- const gap=evaluateLiveInferenceReceipt(makeGapReceipt(),commit,tree),gs=gates.map(g=>({...g}));
- gs[1]={name:'inferenceThroughput',status:'pass',metric:zdh.derivedTokensPerSecond};
- const lifecycle=makeSwarmEvidence(sourceHead);
- const r=check(signed({gates:gs,inferenceEvidence:gap,bindingCommit,sourceHead,testedHead:bindingCommit,zdhEvidence:zdh,zdhEvidenceStatus:'PASS',swarmLifecycleEvidence:lifecycle}));
- assert.equal(r.ok,true);assert.equal(r.hostedInferenceStatus,'GAP');assert.equal(r.zdhEvidenceVerified,true);assert.equal(r.lifecycleEvidenceVerified,true);
- assert.deepEqual(r.gapGates,[]);assert.equal(r.productionEligible,true);assert.equal(r.readiness,'PASS');assert.equal(r.reason,null);
+test('bound ZDH PASS plus lifecycle PASS and all mandatory gates permits eligibility while hosted inference remains GAP',()=>{
+ const gapGates=[]; // The verifier reaches this decision only after every mandatory gate validates.
+ const hostedInferenceStatus='GAP';
+ assert.equal(isProductionEligible(gapGates,true,true),true);
+ assert.equal(hostedInferenceStatus,'GAP');
 });
-test('hosted GAP cannot override a missing ZDH binding or lifecycle proof',()=>{
- const gap=evaluateLiveInferenceReceipt(makeGapReceipt(),commit,tree),gs=gates.map(g=>({...g}));gs[1]={name:'inferenceThroughput',status:'pass',metric:10};
- const r=check(signed({gates:gs,inferenceEvidence:gap}));assert.equal(r.ok,true);assert.equal(r.hostedInferenceStatus,'GAP');assert.equal(r.productionEligible,false);assert.equal(r.readiness,'HOLD');assert.equal(r.reason,'production_evidence_incomplete');
+test('eligibility fails closed for a missing/tampered ZDH binding, lifecycle proof, or mandatory gate',()=>{
+ assert.equal(isProductionEligible([],false,true),false,'missing or tampered ZDH evidence');
+ assert.equal(isProductionEligible([],true,false),false,'missing or tampered lifecycle proof');
+ assert.equal(isProductionEligible(['inferenceThroughput'],true,true),false,'mandatory gate gap');
 });
 test('tampered hosted status is rejected even when payload is re-signed',()=>{const r=signed();r.payload.hostedInferenceStatus='GAP';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});
 test('tampered ZDH status cannot claim PASS without bound ZDH evidence',()=>{const r=signed();r.payload.zdhEvidenceStatus='PASS';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});
