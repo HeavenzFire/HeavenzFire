@@ -209,10 +209,12 @@
       ]
     },
     "secretScan": "PENDING exact freeze branch; no pass claimed.",
-    "receipt": "PENDING: no completed signed receipt verified for exact base 927b1fcbd8cc8945715437ce9c7af4c72b46c790.",
+    "receipt": "Exact-head signed receipt must be verified; a live inferenceThroughput GAP receipt produces HOLD, never production PASS.",
     "blockers": [
-      "GitHub-hosted runner queue: seven post-merge workflows queued/pending; no completed job evidence.",
-      "Exact-base signed green receipt unavailable; #447/#449 provide tooling, not this commit's receipt."
+      "PR #759 is the consolidated implementation branch; exact-head CI must complete successfully before merge. No signoff is claimed while required workflows remain pending or failing.",
+      "Live inferenceThroughput remains BLOCKED: the local Ollama endpoint is reachable but reports zero installed models and zero running models. No model pull was performed; a real exact-head loopback measurement is still required for PASS.",
+      "All eight canonical private repositories contain adapter implementations and fail-closed LICENSE notices merged to hardbake/adapter-license-integration-20261229; default main branches are untouched. All eight legal attestations remain PENDING with useAllowed=false.",
+      "Production signoff remains NOT_APPROVED and productionCutover=false until exact-head CI, signed evidence, and operator approval are complete."
     ],
     "cutover": {
       "pr": 470,
@@ -311,6 +313,7 @@
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
     ".github/workflows/dots-500-cloud.yml",
+    ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/head-proof.yml",
     ".github/workflows/inference-mesh-hosted.yml",
     ".github/workflows/inferencemesh-provisioning-license.yml",
@@ -318,6 +321,7 @@
     ".github/workflows/unified-field-local-orchestrator.yml",
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
+    "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
@@ -335,17 +339,22 @@
     "production-freeze/manifest.json",
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
+    "schemas/inference-receipt.schema.json",
     "scripts/attest-inferencemesh-licenses.cjs",
     "scripts/validate-inferencemesh-provisioning.cjs",
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
+    "tools/green-receipt/create-receipt.cjs",
+    "tools/green-receipt/inference-evidence.cjs",
+    "tools/green-receipt/inference-evidence.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
     "tools/green-receipt/receipt-envelope.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
     "tools/green-receipt/verify-receipt.test.cjs",
     "tools/inference-mesh/consume-supplied-results.cjs",
     "tools/inference-mesh/head-proof-probe.cjs",
+    "tools/inference-mesh/hosted-probe.cjs",
     "tools/inference-mesh/live-throughput-probe.cjs",
     "tools/readiness/head-proof.cjs"
   ],
@@ -402,5 +411,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "37fdf81832cd4aadf221ebaeeadf7f37e4040af897116df8a15f4099a939fe5b"
+  "manifestSha256": "14a12ba9fc6339391780001cafaeb2f0472495d67ffa01e1b18066ef59e699aa"
 }
