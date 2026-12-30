@@ -11,7 +11,6 @@ const ENGINES = Object.freeze({
   tgi: { env: 'HF_INFER_TGI_URL', base: 'http://127.0.0.1:8080', kind: 'openai' },
   localai: { env: 'HF_INFER_LOCALAI_URL', base: 'http://127.0.0.1:8080', kind: 'openai' },
   'onnx-runtime': { env: 'HF_INFER_ONNX_URL', base: 'http://127.0.0.1:8002', kind: 'openai' },
-  whisper: { env: 'HF_INFER_WHISPER_URL', base: 'http://127.0.0.1:8081', kind: 'whisper' },
   embeddings: { env: 'HF_INFER_EMBEDDINGS_URL', base: 'http://127.0.0.1:8003', kind: 'openai' },
   'openai-compatible': { env: 'HF_INFER_OPENAI_COMPAT_URL', base: 'http://127.0.0.1:8000', kind: 'openai' }
 });
@@ -49,10 +48,11 @@ async function probeEngine(id, options = {}) {
   return { engine: id, reachable: true, modelCount: models.length, models };
 }
 
-async function inferEngine({ engine, task = 'chat', model, prompt, input, env, timeoutMs, fetchImpl }) {
+async function performInference({ engine, task = 'chat', model, prompt, input, env, timeoutMs, fetchImpl }) {
   const spec = ENGINES[engine];
   if (!spec) throw new Error('engine_not_executable');
   if (!['chat', 'embeddings'].includes(task)) throw new Error('task_not_supported_by_execution_slice');
+  if (engine === 'onnx-runtime' && task !== 'embeddings') throw new Error('engine_capability_not_supported');
   const base = resolveEndpoint(engine, env || process.env);
   const doFetch = fetchImpl || fetch;
   const timeout = timeoutMs || 120000;
@@ -80,6 +80,15 @@ async function inferEngine({ engine, task = 'chat', model, prompt, input, env, t
   const p = await request(new URL('/v1/embeddings', base), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, input }) }, timeout, doFetch);
   if (!Array.isArray(p.data)) throw new Error('engine_output_invalid');
   return { engine, model: p.model || model, task, output: p.data.map(x => x.embedding) };
+}
+
+let activeInference = 0;
+const MAX_ACTIVE_INFERENCE = 1;
+async function inferEngine(args) {
+  if (activeInference >= MAX_ACTIVE_INFERENCE) throw new Error('inference_capacity_full');
+  activeInference += 1;
+  try { return await performInference(args); }
+  finally { activeInference -= 1; }
 }
 
 function digestOutput(output) {
