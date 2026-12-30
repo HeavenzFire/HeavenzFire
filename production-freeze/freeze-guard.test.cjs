@@ -20,6 +20,7 @@ test('manifest SHA-256 is deterministic and matches the sealed value', () => {
 });
 
 test('freeze guard accepts only explicitly listed changed paths', () => {
+  assert.ok(manifest.allowedChanges.includes('.github/workflows/inference-mesh.yml'));
   const result = evaluateFreeze(manifest, manifest.allowedChanges);
   assert.equal(result.ok, true);
   assert.equal(result.unlisted.length, 0);
