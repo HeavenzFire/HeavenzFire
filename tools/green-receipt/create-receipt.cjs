@@ -2,6 +2,7 @@
 const crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../..');
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
+const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
@@ -10,6 +11,7 @@ const groups=[
 ['Gemini swarm',['UnifiedField/SpiritRuntime/gemini-swarm.test.cjs']],
 ['Transactional storage',['UnifiedField/SpiritRuntime/durable-storage.test.cjs']],
 ['Slices A-D',['UnifiedField/SpiritRuntime/slices-a-d.test.cjs']],
+['Inference throughput evidence',['tools/green-receipt/inference-evidence.test.cjs','tools/green-receipt/verify-receipt.test.cjs']],
 ['Offline receipt envelope',['tools/green-receipt/receipt-envelope.test.cjs']]
 ];
 function run(cmd,args){const r=spawnSync(cmd,args,{cwd:root,encoding:'utf8',maxBuffer:33554432});if(r.error)throw r.error;if(r.status!==0)throw new Error(cmd+' '+args.join(' ')+' exited '+r.status+'\n'+r.stdout+'\n'+r.stderr);return r.stdout||'';}
@@ -45,29 +47,21 @@ function vote(brain,verdict){return consensus.createVote({
 const consensusReceipt=consensus.createReceipt(proposal,[vote('brain-a','AGREE'),vote('brain-b','AGREE'),vote('brain-c','AGREE'),vote('brain-d','ABSTAIN')],2);
 const consensusRatio=consensusReceipt.counts.agree/consensusReceipt.vote_count;
 
-let inferenceThroughput=0;
-const benchmarkPath=process.env.HF_INFERENCE_BENCHMARK_FILE;
-if(benchmarkPath){
-  const benchmark=JSON.parse(fs.readFileSync(path.resolve(benchmarkPath),'utf8'));
-  if(benchmark.benchmark!=='ollama-local-inference'||!Array.isArray(benchmark.failures)||
-     benchmark.failures.length!==0||!Number.isSafeInteger(benchmark.successes)||benchmark.successes<1||
-     !Number.isFinite(benchmark.generatedTokensPerSecond)||benchmark.generatedTokensPerSecond<=0){
-    throw new Error('Inference benchmark is incomplete or has no finite positive generated-token throughput');
-  }
-  inferenceThroughput=benchmark.generatedTokensPerSecond;
-}
+const commit=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']);
+const liveReceiptPath=process.env.HF_LIVE_INFERENCE_RECEIPT_FILE;
+const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree);
+const inferenceThroughput=inferenceEvidence.metric;
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
-const commit=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']);
 const totals=results.reduce((a,x)=>({tests:a.tests+x.tests,passed:a.passed+x.passed,failed:a.failed+x.failed}),{tests:0,passed:0,failed:0});
 const timestamp=new Date().toISOString();
 const envelope=createReceiptEnvelope({
   commitSha:commit,environment,testGroups:results,timestamp,
   runnerId:process.env.RUNNER_NAME||os.platform()+'-'+os.arch(),
-  consensusRatio,inferenceThroughput,controlCharacters,
+  consensusRatio,inferenceThroughput,inferenceThroughputReason:inferenceEvidence.reason,controlCharacters,
   testsPassed:totals.passed,testsFailed:totals.failed
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);
