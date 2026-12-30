@@ -1,0 +1,69 @@
+{
+  "schema": "heavenzfire.inferencemesh.project-authorization.v1",
+  "recordedAt": "2026-12-30T03:03:44.525Z",
+  "recordedBy": "ChatGPT at Zachary Dakota Hulse's explicit instruction in this conversation",
+  "approver": "Zachary Dakota Hulse",
+  "approverRole": "authorized HeavenzFire project approver (as asserted by approver)",
+  "authorizationStatus": "APPROVED_FOR_PROJECT_INTEGRATION_AND_EVIDENCE_COLLECTION",
+  "legalReviewStatus": "NOT_REPRESENTED_AS_INDEPENDENT_LEGAL_OPINION_OR_THIRD_PARTY_LICENSE_GRANT",
+  "scope": "Project authorization to continue hardbake integration, collect exact upstream/provider terms, run cached/preinstalled local inference only, and record evidence. This record does not override third-party licenses, provider terms, model/dataset/tokenizer restrictions, or missing evidence.",
+  "engines": [
+    {
+      "id": "hf-inference-whisper",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "SOURCE_LICENSE_CAPTURED; MODEL_DATASET_TOKENIZER_RIGHTS_PENDING"
+    },
+    {
+      "id": "hf-inference-embeddings",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "SOURCE_LICENSE_CAPTURED; MODEL_DATASET_TOKENIZER_RIGHTS_PENDING"
+    },
+    {
+      "id": "hf-inference-ollama",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "SOURCE_LICENSE_CAPTURED; MODEL_DATASET_TOKENIZER_RIGHTS_PENDING"
+    },
+    {
+      "id": "hf-inference-llama-cpp",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "SOURCE_LICENSE_CAPTURED; MODEL_DATASET_TOKENIZER_RIGHTS_PENDING"
+    },
+    {
+      "id": "hf-inference-openai-compat",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "PROPRIETARY_ADAPTER_NOTICE_ONLY; PROVIDER_AND_MODEL_TERMS_PENDING"
+    },
+    {
+      "id": "hf-inference-supplied-gpt",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "PROVIDER_TERMS_BYTES_AND_SCOPE_REVIEW_PENDING"
+    },
+    {
+      "id": "hf-inference-supplied-gemini",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "PROVIDER_TERMS_BYTES_AND_SCOPE_REVIEW_PENDING"
+    },
+    {
+      "id": "hf-inference-supplied-muse",
+      "projectApproval": "APPROVED",
+      "licenseUseStatus": "PROVIDER_IDENTITY_AND_TERMS_PENDING"
+    }
+  ],
+  "executionConstraints": {
+    "branch": "hardbake/local-orchestrator-dots",
+    "noMain": true,
+    "noSecrets": true,
+    "noModelPulls": true,
+    "noRepositoryPulls": true,
+    "noExternalProviderCalls": true,
+    "noSpend": true,
+    "onlyPreinstalledOrCachedRuntime": true,
+    "noFabricatedMetrics": true
+  },
+  "evidenceRefs": {
+    "priorExactHead": "1cbd8dd215c349109b58cae67bfc7f6474bd5a11",
+    "liveBenchmarkRun": 52666504741,
+    "liveBenchmarkArtifact": 18205023177,
+    "liveBenchmarkFinding": "GAP: ollama_not_preinstalled_or_running; no llama.cpp executable or GGUF model; no ONNX Runtime/model; tokensPerSecond=null; modelPulls=0; externalNetworkCalls=0; spendUsd=0"
+  }
+}
