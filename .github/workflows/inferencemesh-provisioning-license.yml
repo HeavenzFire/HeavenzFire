@@ -66,3 +66,4 @@ jobs:
           retention-days: 30
 
 # hardbake exact-head proof dispatch marker
+# Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
