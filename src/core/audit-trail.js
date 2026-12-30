@@ -24,7 +24,8 @@ function unsignedPayload(audit) {
   return { version: VERSION, ...unsigned };
 }
 function canonicalPayload(audit) {
-  return Buffer.from(canonical(unsignedPayload(audit)), 'utf8');
+  const { version, ...payload } = unsignedPayload(audit);
+  return Buffer.from('{"version":' + JSON.stringify(version) + ',' + canonical(payload).slice(1), 'utf8');
 }
 function entryHash(seq, event, previousHash) {
   return sha256({ seq, event, previousHash });
