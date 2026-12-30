@@ -16,6 +16,17 @@ function percentile(values, fraction) {
   return Number(sorted[Math.min(sorted.length - 1, Math.ceil(fraction * sorted.length) - 1)].toFixed(3));
 }
 
+function parsePssBytes(status) {
+  const match = /^Pss:\s+(\d+)\s+kB/m.exec(String(status));
+  return match ? Number(match[1]) * 1024 : 0;
+}
+
+function selectObservedMemoryBytes(options = {}) {
+  if (options.cgroupMemoryChecked) return Math.max(0, Number(options.peakCgroupMemoryBytes) || 0);
+  if (options.pssMeasurementAvailable) return Math.max(0, Number(options.peakPssPlusParentRssBytes) || 0);
+  return Math.max(0, Number(options.peakTotalRssBytes) || 0);
+}
+
 async function runForkedDotBatch(options = {}) {
   const dots = options.dots;
   const requestedWorkers = Number(options.workers || 1);
@@ -88,6 +99,8 @@ async function runForkedDotBatch(options = {}) {
   let completed = restoredTerminal.size;
   let peakWorkerRssBytes = 0;
   let peakWorkerPssBytes = 0;
+  let peakPssPlusParentRssBytes = 0;
+  let pssMeasurementAvailable = false;
   let peakTotalRssBytes = 0;
   let peakCgroupMemoryBytes = 0;
   let peakLiveWorkers = 0;
@@ -126,7 +139,7 @@ async function runForkedDotBatch(options = {}) {
     if (process.platform !== 'linux') return 0;
     try {
       const status = fs.readFileSync('/proc/' + pid + '/smaps_rollup', 'utf8');
-      const match = /^Pss:\\s+(\\d+)\\s+kB/m.exec(status);
+      return parsePssBytes(status);
       return match ? Number(match[1]) * 1024 : 0;
     } catch { return 0; }
   }
@@ -134,20 +147,31 @@ async function runForkedDotBatch(options = {}) {
   function sampleRss() {
     let total = 0;
     let pss = 0;
-    const samplePss = (++rssSampleCount % 10 === 0);
+    let pssComplete = true;
+    const sampleIndex = ++rssSampleCount;
+    const samplePss = startupReady < workers || sampleIndex % 10 === 0;
     for (const entry of workersById.values()) if (entry.child.pid) {
       total += readRssBytes(entry.child.pid);
-      if (samplePss) pss += readPssBytes(entry.child.pid);
+      if (samplePss) {
+        const workerPss = readPssBytes(entry.child.pid);
+        if (workerPss > 0) pss += workerPss;
+        else pssComplete = false;
+      }
     }
+    const parentRssBytes = process.memoryUsage().rss;
     peakWorkerRssBytes = Math.max(peakWorkerRssBytes, total);
-    if (samplePss) peakWorkerPssBytes = Math.max(peakWorkerPssBytes, pss);
-    peakTotalRssBytes = Math.max(peakTotalRssBytes, total + process.memoryUsage().rss);
+    peakTotalRssBytes = Math.max(peakTotalRssBytes, total + parentRssBytes);
+    if (samplePss && pssComplete) {
+      peakWorkerPssBytes = Math.max(peakWorkerPssBytes, pss);
+      peakPssPlusParentRssBytes = Math.max(peakPssPlusParentRssBytes, pss + parentRssBytes);
+      pssMeasurementAvailable = true;
+    }
     try {
       const currentCgroupBytes = Number(fs.readFileSync('/sys/fs/cgroup/memory.current', 'utf8').trim()) || 0;
       peakCgroupMemoryBytes = Math.max(peakCgroupMemoryBytes, Math.max(0, currentCgroupBytes - cgroupMemoryBaselineBytes));
     } catch {}
     peakLiveWorkers = Math.max(peakLiveWorkers, workersById.size);
-    const observed = cgroupMemoryChecked ? peakCgroupMemoryBytes : Math.max(peakWorkerPssBytes + process.memoryUsage().rss, peakTotalRssBytes);
+    const observed = selectObservedMemoryBytes({ cgroupMemoryChecked, peakCgroupMemoryBytes, pssMeasurementAvailable, peakPssPlusParentRssBytes, peakTotalRssBytes });
     if (observed > rssGuardBytes && !stopped) {
       stopped = true;
       errors++;
@@ -174,7 +198,7 @@ async function runForkedDotBatch(options = {}) {
         startupDurationMs: startupCompletedAt === null ? null : startupCompletedAt - startedAt,
         startupReadyWorkers: startupReady, spawnWaveCount,
         startupTimeoutMs, spawnWaveSize, spawnWaveIntervalMs, rssGuardBytes,
-        peakWorkerRssBytes, peakWorkerPssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, workerExecArgv: [...WORKER_EXEC_ARGV], rssMeasurement: process.platform === 'linux' ? 'sampled-/proc-vmRSS-plus-cgroup-memory.current' : 'parent-only-fallback',
+        peakWorkerRssBytes, peakWorkerPssBytes, peakPssPlusParentRssBytes, peakTotalRssBytes, peakCgroupMemoryBytes, peakLiveWorkers, workerExecArgv: [...WORKER_EXEC_ARGV], rssMeasurement: cgroupMemoryChecked ? 'cgroup-memory.current-delta' : pssMeasurementAvailable ? 'sampled-/proc-smaps_rollup-Pss-plus-parent-RSS' : 'conservative-summed-/proc-vmRSS-plus-parent-RSS',
         receipts
       };
       resolveDone(result);
@@ -373,4 +397,4 @@ async function runForkedDotBatch(options = {}) {
   }
 }
 
-module.exports = { runForkedDotBatch };
+module.exports = { runForkedDotBatch, parsePssBytes, selectObservedMemoryBytes };
