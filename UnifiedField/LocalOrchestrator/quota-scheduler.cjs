@@ -100,7 +100,15 @@ function createQuotaScheduler(options = {}) {
     const deadlineAt = Number.isFinite(request.deadlineAt) ? request.deadlineAt : Date.now() + 30000;
     return new Promise((resolve, reject) => {
       const item = { ...request, invoke, resolve, reject, deadlineAt, sequence: ++sequence };
-      item.deadlineTimer = setTimeout(() => pump(), Math.max(1, deadlineAt - Date.now()));
+      const expireOrRearm = () => {
+        const remaining = deadlineAt - Date.now();
+        if (remaining > 0) {
+          item.deadlineTimer = setTimeout(expireOrRearm, remaining);
+          return;
+        }
+        pump();
+      };
+      item.deadlineTimer = setTimeout(expireOrRearm, Math.max(1, deadlineAt - Date.now()));
       queue.push(item);
       queue.sort((a, b) => a.deadlineAt - b.deadlineAt || a.sequence - b.sequence);
       pump();

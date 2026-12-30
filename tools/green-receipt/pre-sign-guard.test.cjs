@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {runPreSignGuard,validateMacosEvidence}=require('./pre-sign-guard.cjs');
+const head='8'.repeat(40);
+const good={status:'PASS',headSha:head,runId:52824289328,node22:'PASS',node24:'PASS',node22JobId:163517608542,node24JobId:163517608096};
+test('pre-sign guard rejects an unresolved expected source head before signing',()=>assert.throws(()=>runPreSignGuard({root:path.resolve(__dirname,'../..'),expectedHead:'not-a-commit',checkoutHead:'a'.repeat(40),macosEvidenceFile:null}),/pre_sign_guard:expected_head_invalid/));
+test('pre-sign guard requires exact tested HEAD before reading evidence',()=>assert.throws(()=>runPreSignGuard({root:path.resolve(__dirname,'../..'),expectedHead:'a'.repeat(40),checkoutHead:'b'.repeat(40),macosEvidenceFile:null}),/pre_sign_guard:checkout_head_changed/));
+test('pre-sign guard accepts only complete exact-head Node 22 and Node 24 PASS evidence',()=>assert.deepEqual(validateMacosEvidence(good,head),good));
+test('tamper negative: stale macOS evidence head is rejected',()=>assert.throws(()=>validateMacosEvidence({...good,headSha:'9'.repeat(40)},head),/macos_node22_node24_not_exact_head_pass/));
+test('tamper negative: Node 22 queued or failed evidence is rejected',()=>{for(const status of ['QUEUED','FAIL','SKIPPED'])assert.throws(()=>validateMacosEvidence({...good,node22:status},head),/macos_node22_node24_not_exact_head_pass/);});
+test('tamper negative: Node 24 queued or failed evidence is rejected',()=>{for(const status of ['QUEUED','FAIL','SKIPPED'])assert.throws(()=>validateMacosEvidence({...good,node24:status},head),/macos_node22_node24_not_exact_head_pass/);});
+test('tamper negative: missing, zero, or forged job identifiers are rejected',()=>{for(const patch of [{node22JobId:0},{node24JobId:-1},{runId:0},{node22JobId:'163517608542'}])assert.throws(()=>validateMacosEvidence({...good,...patch},head),/macos_node22_node24_not_exact_head_pass/);});
+test('tamper negative: missing or malformed evidence object is rejected',()=>{for(const value of [null,[],{},'PASS'])assert.throws(()=>validateMacosEvidence(value,head),/pre_sign_guard:(macos_evidence_invalid|macos_node22_node24_not_exact_head_pass)/);});

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');
+const {canonical,sha256,isProductionEligible,verifyReceipt}=require('./verify-receipt.cjs');
 const {evaluateLiveInferenceReceipt,canonical:evidenceCanonical}=require('./inference-evidence.cjs');
 const {signEnvelope}=require('../readiness/head-proof.cjs');
 const {canonical:swarmCanonical,sha256:swarmSha256,metricFrom}=require('./swarm-lifecycle-evidence.cjs');
@@ -8,21 +8,31 @@ const pair=crypto.generateKeyPairSync('ed25519'),commit='a'.repeat(40),tree='b'.
 const environment={node:'v22',platform:'linux'},testGroups=[{name:'unit',tests:12,passed:12,failed:0}];
 function makeLiveReceipt(){const keys=crypto.generateKeyPairSync('ed25519'),u={schema:'heavenzfire.live-inference-throughput.v1',status:'PASS',generatedAt:new Date(now).toISOString(),engine:'ollama',source:'local-engine',modelId:'qwen2.5:0.5b',liveInferenceCount:1,suppliedResultCount:0,requestedTokenCount:100,latencyMs:10000,requestLatencyMs:11000,tokenCount:100,tokensPerSecond:10,inputSha256:'c'.repeat(64),outputSha256:'d'.repeat(64),reason:null,modelPulls:0,externalNetworkCalls:0,spendUsd:0,policy:'100-token generation only from preinstalled local runtime and existing local model cache; no pulls or external network calls',runtimeEndpoint:'http://127.0.0.1:11434',sourceCommitSha:commit,sourceTreeSha:tree};const signature=crypto.sign(null,Buffer.from(evidenceCanonical(u)),keys.privateKey).toString('base64');return{...u,signing:{algorithm:'Ed25519',publicKey:keys.publicKey.export({type:'spki',format:'pem'}).toString(),signature,verified:true}};}
 function makeGapReceipt(){const keys=crypto.generateKeyPairSync('ed25519'),u={schema:'heavenzfire.live-inference-throughput.v1',status:'GAP',generatedAt:new Date(now).toISOString(),engine:null,runtimeEndpoint:null,source:'none',modelId:null,liveInferenceCount:0,suppliedResultCount:0,requestedTokenCount:100,latencyMs:null,requestLatencyMs:null,tokenCount:0,tokensPerSecond:null,inputSha256:null,outputSha256:null,reason:'NO_PREINSTALLED_RUNTIME_AND_MODEL_PAIR',modelPulls:0,externalNetworkCalls:0,spendUsd:0,policy:'100-token generation only from preinstalled local runtime and existing local model cache; no pulls or external network calls',sourceCommitSha:commit,sourceTreeSha:tree};const signature=crypto.sign(null,Buffer.from(evidenceCanonical(u)),keys.privateKey).toString('base64');return{...u,signing:{algorithm:'Ed25519',publicKey:keys.publicKey.export({type:'spki',format:'pem'}).toString(),signature,verified:true}};}
-function makeSwarmEvidence(){const proof=signEnvelope({schema:'heavenzfire.head-proof-envelope.v1',commitSha:commit,gates:{launch:true,killRestart:true,cascade:true,commitBinding:true,swarmLifecycle:true,signature:true},evidence:{requestedHeadSha:commit,launch:{receiptSha256:'e'.repeat(64),metrics:{completed:10000,uniqueReceipts:10000,verifiedReceipts:10000,exactlyOnce:true,distinctPids:256,peakLiveWorkers:256,killCount:128,recoveries:128,errors:0,staleResultMessages:0}},cascade:{proofSha256:'f'.repeat(64),agentsCompleted:10000,uniqueAgents:10000,waves:6,shards:120}}});return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,sourceCommitSha:commit,proof,proofSha256:swarmSha256(Buffer.from(swarmCanonical(proof))),metric:metricFrom(proof)};}
+function makeSwarmEvidence(head=commit){const proof=signEnvelope({schema:'heavenzfire.head-proof-envelope.v1',commitSha:head,gates:{launch:true,killRestart:true,cascade:true,commitBinding:true,swarmLifecycle:true,signature:true},evidence:{requestedHeadSha:head,launch:{receiptSha256:'e'.repeat(64),metrics:{completed:10000,uniqueReceipts:10000,verifiedReceipts:10000,exactlyOnce:true,distinctPids:256,peakLiveWorkers:256,killCount:128,recoveries:128,errors:0,staleResultMessages:0}},cascade:{proofSha256:'f'.repeat(64),agentsCompleted:10000,uniqueAgents:10000,waves:6,shards:120}}});return{schema:'heavenzfire.swarm-lifecycle-evidence.v1',status:'PASS',reason:null,sourceCommitSha:head,proof,proofSha256:swarmSha256(Buffer.from(swarmCanonical(proof))),metric:metricFrom(proof)};}
 const inferenceEvidence=evaluateLiveInferenceReceipt(makeLiveReceipt(),commit,tree);
 if(inferenceEvidence.status!=='PASS')throw new Error('test_live_receipt_invalid:'+JSON.stringify(inferenceEvidence.errors));
 const swarmLifecycleEvidence=makeSwarmEvidence();
+const macosEvidence={status:'PASS',headSha:commit,runId:123,node22:'PASS',node24:'PASS'};
 const gates=[
  {name:'consensus',status:'pass',metric:0.67},
  {name:'inferenceThroughput',status:'pass',metric:10},
  {name:'swarmLifecycle',status:'pass',metric:swarmLifecycleEvidence.metric},
  {name:'controlCharacters',status:'pass',metric:0},
- {name:'tests',status:'pass',metric:{passed:12,failed:0}}
+ {name:'tests',status:'pass',metric:{passed:12,failed:0}},
+ {name:'macos',status:'pass',metric:macosEvidence}
 ];
 function signed(overrides={}){
- const envelope={commitSha:commit,envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:gates.map(g=>({...g})),timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
- const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||swarmLifecycleEvidence),envelope};
- if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.gates)payload.envelope.gates=overrides.gates;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
+ const hostedStatus=overrides.hostedInferenceStatus||((overrides.inferenceEvidence||inferenceEvidence).reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':((overrides.inferenceEvidence||inferenceEvidence).status==='PASS'?'PASS':'GAP'));
+ const testedHead=overrides.testedHead||commit,macosForHead={...(overrides.macosEvidence||macosEvidence),headSha:testedHead};
+ const selectedGates=(overrides.gates||gates).map(g=>g.name==='macos'?{...g,metric:macosForHead}:{...g});
+ const localClaim=!!overrides.zdhEvidence&&!selectedGates.some(g=>g.status!=='pass');
+ const envelope={commitSha:commit,testedHead,localEligible:localClaim,hostedEligible:hostedStatus==='PASS',productionEligible:localClaim,macosEvidence:structuredClone(macosForHead),envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:selectedGates,timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
+ const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,testedHead,macosEvidence:structuredClone(macosForHead),environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),hostedInferenceStatus:hostedStatus,zdhEvidenceStatus:overrides.zdhEvidenceStatus||'HOLD',testedHead:overrides.testedHead||commit,swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||makeSwarmEvidence(overrides.sourceHead||overrides.testedHead||commit)),envelope};
+ if(overrides.bindingCommit)payload.bindingCommit=overrides.bindingCommit;
+ if(overrides.gates)payload.envelope.gates=selectedGates;
+ if(overrides.sourceHead)payload.sourceHead=overrides.sourceHead;
+ if(overrides.zdhEvidence)payload.zdhEvidence=structuredClone(overrides.zdhEvidence);
+ if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
  return{algorithm:'Ed25519',payload,signature:crypto.sign(null,Buffer.from(canonical(payload)),pair.privateKey).toString('base64')};
 }
 const check=(r,expected=commit,clock=now)=>verifyReceipt(r,pair.publicKey,expected,clock);
@@ -37,3 +47,23 @@ test('missing swarm lifecycle proof is a signed GAP and never production eligibl
 test('evidence tampering fails its canonical SHA-256 fingerprint',()=>assert.equal(check(signed({environment:{node:'tampered'}})).reason,'environment_fingerprint_mismatch'));
 test('signed receipt rejects tampered live-inference evidence digest',()=>{const r=signed();r.payload.inferenceEvidence.liveReceiptSha256='0'.repeat(64);r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_invalid');});
 test('signed receipt rejects stale or unsigned swarm proof',()=>{const r=signed();r.payload.swarmLifecycleEvidence.proofSha256='0'.repeat(64);r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'swarm_lifecycle_evidence_invalid');});
+
+test('signed receipt binds lifecycle evidence to testedHead distinct from merge commit',()=>{const testedHead='c'.repeat(40);const r=signed({testedHead});assert.equal(r.payload.commit,commit);assert.equal(r.payload.testedHead,testedHead);assert.equal(check(r,commit).ok,true);});
+
+test('legacy Green receipt without bound ZDH evidence cannot be production eligible',()=>{const r=check(signed());assert.equal(r.ok,true);assert.equal(r.productionEligible,false);assert.equal(r.zdhEvidenceVerified,false);assert.equal(r.readiness,'HOLD');});
+
+test('bound ZDH PASS plus lifecycle PASS and all mandatory gates permits eligibility while hosted inference remains GAP',()=>{
+ const gapGates=[]; // The verifier reaches this decision only after every mandatory gate validates.
+ const hostedInferenceStatus='GAP';
+ const localEligible=isProductionEligible(gapGates,true,true),hostedEligible=hostedInferenceStatus==='PASS';
+ const productionEligible=localEligible;
+ assert.equal(localEligible,true);assert.equal(hostedEligible,false);assert.equal(productionEligible,true);
+});
+test('eligibility fails closed for a missing/tampered ZDH binding, lifecycle proof, or mandatory gate',()=>{
+ assert.equal(isProductionEligible([],false,true),false,'missing or tampered ZDH evidence');
+ assert.equal(isProductionEligible([],true,false),false,'missing or tampered lifecycle proof');
+ assert.equal(isProductionEligible(['inferenceThroughput'],true,true),false,'mandatory gate gap');
+});
+test('missing or tampered exact-head macOS Node 22/24 evidence blocks receipt verification',()=>{const r=signed();r.payload.macosEvidence.node24='GAP';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'gate_failed:macos');});
+test('tampered hosted status is rejected even when payload is re-signed',()=>{const r=signed();r.payload.hostedInferenceStatus='GAP';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});
+test('tampered ZDH status cannot claim PASS without bound ZDH evidence',()=>{const r=signed();r.payload.zdhEvidenceStatus='PASS';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});

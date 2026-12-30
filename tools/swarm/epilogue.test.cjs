@@ -47,11 +47,16 @@ test('rejects invalid signatures, tampered payloads, and identity mismatch', () 
 });
 
 test('rejects malformed hashes, counts, decision, and timestamp', () => {
-  assert.equal(evaluate(make({ handoffHash: 'bad' }), pair.publicKey).exitCode, 2);
-  assert.equal(evaluate(make({ checkpointHash: 'bad' }), pair.publicKey).exitCode, 2);
-  assert.equal(evaluate(make({ activeDots: -1 }), pair.publicKey).exitCode, 2);
-  assert.equal(evaluate(make({ drainedDots: 9 }), pair.publicKey).exitCode, 2);
-  assert.equal(evaluate(make({ pendingTasks: -1 }), pair.publicKey).exitCode, 2);
+  const badHandoff = make(); badHandoff.handoffHash = 'bad';
+  const badCheckpoint = make(); badCheckpoint.checkpointHash = 'bad';
+  const negativeActive = make(); negativeActive.activeDots = -1;
+  const overDrained = make(); overDrained.drainedDots = 9;
+  const negativePending = make(); negativePending.pendingTasks = -1;
+  assert.equal(evaluate(badHandoff, pair.publicKey).exitCode, 2);
+  assert.equal(evaluate(badCheckpoint, pair.publicKey).exitCode, 2);
+  assert.equal(evaluate(negativeActive, pair.publicKey).exitCode, 2);
+  assert.equal(evaluate(overDrained, pair.publicKey).exitCode, 2);
+  assert.equal(evaluate(negativePending, pair.publicKey).exitCode, 2);
   assert.throws(() => make({ decision: 'maybe' }), /epilogue_record_invalid/);
   assert.throws(() => make({ timestamp: 'not-a-date' }), /epilogue_record_invalid/);
 });

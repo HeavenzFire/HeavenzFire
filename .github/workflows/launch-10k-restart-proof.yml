@@ -9,6 +9,8 @@ name: Exact launch-10k orchestrator kill and restart proof
       - 'tools/swarm/launch-10k-restart.test.cjs'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/launch-10k-restart-proof.yml'
+      - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
@@ -17,6 +19,8 @@ name: Exact launch-10k orchestrator kill and restart proof
       - 'tools/swarm/launch-10k-restart.test.cjs'
       - 'UnifiedField/LocalOrchestrator/**'
       - '.github/workflows/launch-10k-restart-proof.yml'
+      - 'tools/green-receipt/**'
+      - '.github/workflows/green-receipt-verifier.yml'
 
 permissions:
   contents: read
@@ -34,6 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -48,6 +53,7 @@ jobs:
       - name: Execute exact 128-worker / 10000-dot SIGKILL and restart
         env:
           GITHUB_SHA: ${{ github.sha }}
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node --test tools/swarm/launch-10k-restart.test.cjs
       - name: Upload signed exact-entrypoint restart proof
         uses: actions/upload-artifact@v4
@@ -63,5 +69,8 @@ jobs:
             artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-public-key.pem
             artifacts/launch-10k-restart-proof/resumed-entrypoint/receipt-verification.json
             artifacts/launch-10k-restart-proof/resumed-entrypoint/metrics.json
+            artifacts/launch-10k-restart-proof/resumed-entrypoint/worker-receipts.jsonl
           if-no-files-found: error
           retention-days: 30
+
+# exact-head lifecycle proof refresh marker for PR838

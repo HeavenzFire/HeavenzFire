@@ -39,7 +39,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -91,17 +92,82 @@ jobs:
           path: artifacts/head-proof
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      - name: Locate successful exact-code-head lifecycle artifact
+        if: github.event_name == 'pull_request'
+        id: lifecycle
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const head = context.payload.pull_request.head.sha;
+            let selected = null;
+            for (let attempt = 0; attempt < 30 && !selected; attempt++) {
+              const runs = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner, repo: context.repo.repo,
+                workflow_id: 'launch-10k-restart-proof.yml', head_sha: head,
+                event: 'pull_request', per_page: 50
+              });
+              selected = (runs.data.workflow_runs || []).find(r => r.status === 'completed' && r.conclusion === 'success' && r.head_sha === head);
+              if (!selected) await new Promise(resolve => setTimeout(resolve, 20000));
+            }
+            if (!selected) throw new Error('exact_head_lifecycle_run_not_terminal_success:' + head);
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({owner:context.repo.owner,repo:context.repo.repo,run_id:selected.id,per_page:100});
+            const artifact = (artifacts.data.artifacts || []).find(a => !a.expired && a.name.startsWith('exact-launch-10k-restart-' + selected.id + '-'));
+            if (!artifact) throw new Error('exact_head_lifecycle_artifact_missing:' + selected.id);
+            core.setOutput('run_id',String(selected.id)); core.setOutput('artifact_name',artifact.name);
+            core.info(JSON.stringify({runId:selected.id,headSha:selected.head_sha,artifact:artifact.name,conclusion:selected.conclusion}));
+      - name: Download exact-head lifecycle proof
+        if: github.event_name == 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.lifecycle.outputs.run_id }}
+          name: ${{ steps.lifecycle.outputs.artifact_name }}
+          path: artifacts/head-proof/launch-10k-restart-proof
       - name: Run preinstalled 100-token local benchmark or explicit GAP
         if: github.event_name != 'workflow_run'
         env:
           HF_LIVE_INFERENCE_RECEIPT_PATH: artifacts/head-proof/live-inference-receipt.json
         run: node tools/inference-mesh/live-throughput-probe.cjs
+      - name: Verify ZDH source ancestry
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          SOURCE_HEAD=$(node -e "const m=require('./production-freeze/manifest.json'); process.stdout.write(m.evidence.zdhLiveInferenceReceipt.sourceHead)")
+          TESTED_HEAD="${{ github.event.pull_request.head.sha }}"
+          git merge-base --is-ancestor "$SOURCE_HEAD" "$TESTED_HEAD" || { echo 'zdh_source_head_not_ancestor_of_tested_head' >&2; exit 1; }
+      - name: Require exact-head macOS Node 22 and Node 24 evidence
+        id: macos
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs'), path = require('path');
+            const testedHead = context.payload.pull_request?.head?.sha || context.payload.workflow_run?.head_sha || context.sha;
+            let selected = null;
+            for (let attempt = 0; attempt < 36 && !selected; attempt++) {
+              const runs = await github.rest.actions.listWorkflowRuns({owner:context.repo.owner,repo:context.repo.repo,workflow_id:445126706,head_sha:testedHead,event:'pull_request',per_page:50});
+              selected = (runs.data.workflow_runs || []).find(r => r.status === 'completed' && r.conclusion === 'success' && r.head_sha === testedHead);
+              if (!selected) await new Promise(resolve => setTimeout(resolve,20000));
+            }
+            if (!selected) throw new Error('exact_head_macos_workflow_not_terminal_success:' + testedHead);
+            const jobs = await github.rest.actions.listJobsForWorkflowRun({owner:context.repo.owner,repo:context.repo.repo,run_id:selected.id,per_page:100});
+            const node22 = (jobs.data.jobs || []).find(j => /macos-latest.*Node 22|Node 22.*macos-latest/i.test(j.name));
+            const node24 = (jobs.data.jobs || []).find(j => /macos-latest.*Node 24|Node 24.*macos-latest/i.test(j.name));
+            if (!node22 || !node24 || node22.conclusion !== 'success' || node24.conclusion !== 'success') throw new Error('macos_node22_node24_required:' + JSON.stringify({node22:node22?.conclusion,node24:node24?.conclusion}));
+            const file = path.join(process.env.RUNNER_TEMP,'macos-evidence.json');
+            fs.writeFileSync(file,JSON.stringify({status:'PASS',headSha:testedHead,runId:selected.id,node22:'PASS',node24:'PASS',node22JobId:node22.id,node24JobId:node24.id})+'\n');
+            core.setOutput('file',file);
+            core.info(JSON.stringify({testedHead,runId:selected.id,node22JobId:node22.id,node24JobId:node24.id}));
       - name: Generate signed full-suite receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: artifacts/head-proof/live-inference-receipt.json
-          HF_SWARM_LIFECYCLE_PROOF_FILE: artifacts/head-proof/head-proof-envelope.json
+          HF_SWARM_LIFECYCLE_PROOF_FILE: artifacts/head-proof/launch-10k-restart-proof/restart-proof.json
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          HF_MACOS_EVIDENCE_FILE: ${{ steps.macos.outputs.file }}
         run: node tools/green-receipt/create-receipt.cjs
       - name: Independently verify signature, exact HEAD, inference and swarm gates
+        env:
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
         run: |
           node - <<'NODE'
           const fs = require('node:fs');
@@ -113,14 +179,24 @@ jobs:
           const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
           const check = verifyReceipt(receipt, publicKey, head);
           if (!check.ok || check.commitSha !== head) throw new Error('signed_receipt_verification_failed:' + (check.reason || 'unknown'));
+          const manifest = require('./production-freeze/manifest.json');
+          const bindingCommit = execFileSync('git', ['log', '-1', '--format=%H', '--', 'production-freeze/manifest.json'], { encoding: 'utf8' }).trim();
+          const testedHead = process.env.GITHUB_HEAD_SHA || head;
+          if (receipt.payload.sourceHead !== manifest.evidence.zdhLiveInferenceReceipt.sourceHead || receipt.payload.bindingCommit !== bindingCommit || receipt.payload.testedHead !== testedHead) throw new Error('zdh_three_head_identity_mismatch');
           console.log(JSON.stringify({
             signatureAndExactHead: true,
+            sourceHead: receipt.payload.sourceHead,
+            bindingCommit,
+            testedHead,
             readiness: check.readiness,
             inferenceThroughput: receipt.payload.inferenceEvidence.status,
             swarmLifecycle: receipt.payload.swarmLifecycleEvidence.status,
             gapGates: check.gapGates,
             offlineEligible: check.offlineEligible,
-            productionEligible: check.offlineEligible === true
+            zdhEvidenceVerified: check.zdhEvidenceVerified,
+            lifecycleEvidenceVerified: check.lifecycleEvidenceVerified,
+            hostedInferenceStatus: check.hostedInferenceStatus,
+            productionEligible: check.productionEligible
           }));
           NODE
       - name: Upload signed green receipt and public key
