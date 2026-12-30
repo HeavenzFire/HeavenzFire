@@ -140,3 +140,5 @@ jobs:
 # hardbake exact-head proof dispatch marker
 # Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
 # exact-head-gate-refresh: 2026-12-30T22:43Z
+
+# exact-head seven-gate evidence refresh; comment-only, no behavior change.
