@@ -10,7 +10,9 @@ function addBubble(role, text, meta = "") {
   const body = document.createElement("div"); body.textContent = text;
   el.append(small, body); convo.append(el); convo.scrollTop = convo.scrollHeight;
 }
-async function saveMemory(role, content) {\n  if (/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(String(content))) return false;
+async function saveMemory(role, content) {
+  if (/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(String(content))) return false;
+  if (/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(String(content))) return false;
   const now = Date.now(), cutoff = now - 30 * 86400000;
   const data = await chrome.storage.local.get(["hf_memory"]);
   const memory = (Array.isArray(data.hf_memory) ? data.hf_memory : []).filter(x => Date.parse(x.createdAt) >= cutoff);
@@ -51,24 +53,29 @@ $("listFiles").addEventListener("click", async () => {
 });
 $("send").addEventListener("click", async () => {
   const prompt = $("prompt").value.trim(); if (!prompt) return;
-  $("prompt").value = ""; addBubble("user", prompt); await saveMemory("user", prompt);
+  const memoryAllowed = !/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(prompt);
+  $("prompt").value = ""; addBubble("user", prompt); if (memoryAllowed) await saveMemory("user", prompt); else addBubble("system", "Memory skipped for this turn because the prompt matched a sensitive-data safeguard.");
   $("send").disabled = true;
   try {
     const r = await message("brain", { prompt, allowHosted: $("hostedConsent").checked });
-    const output = r?.result?.content?.map(x => x.text || "").join("\n") || JSON.stringify(r?.result || r);
+    const rawResult = r?.result || r?.secondResult || r;
+    const output = rawResult?.content?.map(x => x.text || "").join("\n") || rawResult?.text || JSON.stringify(rawResult);
+    if (r?.route) { addBubble("system", "ROUTER " + r.route.status + " · " + (r.route.profile || r.route.taskClass) + " · RAM required " + (r.route.requiredMemoryMb ?? "unknown") + " MiB / measured " + (r.route.availableRamMb ?? "GAP") + " MiB"); await sealReceipt("routing-decision", { route:r.route, lane:r.lane, requestedModel:r.requestedModel || null, activeModel:r.activeModel || null, modelIdentity:r.modelIdentity || "GAP", hosted:r.hosted || "GAP" }); }
+    if (r?.consensus) { addBubble("system", "CONSENSUS " + r.consensus.status + (r.consensus.reason ? " · " + r.consensus.reason : "")); await sealReceipt("consensus-decision", { consensus:r.consensus, route:r.route || null, humanHandoff:r.humanHandoff === true }); }
+    if (r?.takeWheel) await sealReceipt("take-the-wheel-decision", r.takeWheel);
     if (r?.ok) {
       lastAnswer = output; addBubble("assistant", output, r.lane + " · " + (r.model || r.provider || "named brain"));
       if (r.lane === "LOCAL") {
         const consensus = decideConsensus([{ agent: "dots-router", text: output }], 2);
         addBubble("system", "Deterministic consensus: " + consensus.status + " (1 local vote; quorum 2). Single-agent output is a draft, not consensus.");
       }
-      if (memoryAllowed) await saveMemory("assistant", output);
+      if (memoryAllowed) if (memoryAllowed) await saveMemory("assistant", output);
     } else {
       addBubble("system", "INFERENCE " + (r.lane || "GAP") + ": " + (r.error || JSON.stringify(r)));
       $("hosted").textContent = "Hosted GAP";
     }
     await sealReceipt("inference", { lane: r?.lane || "GAP", hosted: r?.hosted || "GAP", tool: r?.tool || null, model: r?.model || null, provider: r?.provider || null, promptLength: prompt.length, responseLength: output.length });
-  } catch (e) { addBubble("system", "Inference GAP: " + String(e)); await sealReceipt("routing-decision", { status:"ERROR", error:String(e), hosted:"GAP" }); }
+  } catch (e) { addBubble("system", "Inference GAP: " + String(e)); await sealReceipt("routing-decision", { status:"ERROR", error:String(e), hosted:"GAP" }); await sealReceipt("routing-decision", { status:"ERROR", error:String(e), hosted:"GAP" }); }
   finally { $("send").disabled = false; $("hostedConsent").checked = false; }
 });
 $("voiceIn").addEventListener("click", () => {
