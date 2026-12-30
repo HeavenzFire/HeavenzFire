@@ -49,7 +49,8 @@
       ],
       "properties": {
         "actualInference": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0
         },
         "suppliedResult": {
           "type": "integer",
@@ -188,24 +189,27 @@
           ],
           "properties": {
             "events": {
-              "const": 0
+              "type": "integer",
+              "minimum": 0
             },
             "eventsPerSecond": {
               "type": [
                 "number",
                 "null"
               ],
-              "const": null
+              "minimum": 0
             },
             "status": {
-              "const": "GAP"
+              "enum": [
+                "GAP",
+                "PASS"
+              ]
             },
             "evidence": {
               "type": [
                 "object",
                 "null"
-              ],
-              "const": null
+              ]
             }
           }
         },
@@ -279,5 +283,79 @@
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "counts": {
+            "properties": {
+              "actualInference": {
+                "const": 0
+              }
+            },
+            "required": [
+              "actualInference"
+            ]
+          }
+        },
+        "required": [
+          "counts"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "HOLD"
+          },
+          "inferenceThroughput": {
+            "properties": {
+              "live": {
+                "properties": {
+                  "events": {
+                    "const": 0
+                  },
+                  "eventsPerSecond": {
+                    "const": null
+                  },
+                  "status": {
+                    "const": "GAP"
+                  },
+                  "evidence": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "inferenceThroughput": {
+            "properties": {
+              "live": {
+                "properties": {
+                  "events": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "eventsPerSecond": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "status": {
+                    "const": "PASS"
+                  },
+                  "evidence": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
