@@ -3,12 +3,12 @@
   "owner": "HeavenzFire",
   "connectorRepositoryCreationSupported": false,
   "executionPerformed": false,
-  "policy": "The eight canonical hf-inference-* private repositories are existing and visibility-verified. Adapter implementations and fail-closed LICENSE notices are merged into per-repository hardbake integration branches; default main branches remain untouched. Legal source/model/provider attestations remain pending until authoritative evidence and human review. No model weights, repository pulls, provider calls, secrets, or spend.",
+  "policy": "The eight canonical hf-inference-* repositories are private and verified. Adapter code and corrected root LICENSE/legal evidence are merged into each repository's own main branch. Parent HeavenzFire/HeavenzFire main remains untouched. Legal approval and exact model/provider rights remain pending; no model weights, repository pulls, provider calls, secrets, or spend.",
   "repositories": [
     {
       "name": "hf-inference-ollama",
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "ollama",
       "licenseRequirements": {
@@ -32,18 +32,26 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-ollama",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-ollama/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "feadfefe423e9e92908d03ef930d01ebd6502378"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-ollama/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "83b79612cae2ca4af7cde5e571e105b1c3552860",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-ollama/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "feadfefe423e9e92908d03ef930d01ebd6502378",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-ollama/pull/8",
+      "rootLicenseMergeCommitSha": "b15fdccab912a173cf1377eafe083e07fd5d647f",
+      "rootLicenseSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
+      "rootLicenseBlobSha": "8e3dc978a7ca8c53f56bbedc5b558116140fc02e",
+      "rootLicenseBytes": 1058
     },
     {
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
       "name": "hf-inference-llama-cpp",
@@ -68,14 +76,22 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-llama-cpp",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-llama-cpp/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "09900a72a04f40e467c7429e021599096348f616"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-llama-cpp/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "373a9f2a9886a8c2550e6246fc3b463d5d738887",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-llama-cpp/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "09900a72a04f40e467c7429e021599096348f616",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-llama-cpp/pull/8",
+      "rootLicenseMergeCommitSha": "d2746694198b9d137c488a94198cc3bde2efbade",
+      "rootLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "rootLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
+      "rootLicenseBytes": 1078
     },
     {
       "name": "hf-inference-vllm",
@@ -119,7 +135,7 @@
     },
     {
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
       "name": "hf-inference-openai-compat",
@@ -144,14 +160,22 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-openai-compat",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-openai-compat/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "5857fa0c9507db895ef07c203ec43a8542aad36e"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-openai-compat/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "5c5bb8995b89a6219cdd28794c092a742ceee3a5",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-openai-compat/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "5857fa0c9507db895ef07c203ec43a8542aad36e",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-openai-compat/pull/8",
+      "rootLicenseMergeCommitSha": "d339425c0967a57fda5935cfc13ac367f2b4dd33",
+      "rootLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "rootLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "rootLicenseBytes": 616
     },
     {
       "name": "hf-inference-transformers",
@@ -176,7 +200,7 @@
     {
       "name": "hf-inference-whisper",
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "whisper",
       "licenseRequirements": {
@@ -200,19 +224,27 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-whisper",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-whisper/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "4d3478d6453f239c8c460fd023273d21348c35e4"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-whisper/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "6af9f1d8f7d549fc76e894294a8dd7d741748c4a",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-whisper/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "4d3478d6453f239c8c460fd023273d21348c35e4",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-whisper/pull/8",
+      "rootLicenseMergeCommitSha": "a60543c3b9fe4c215e7a461cadeefa7af9429fc8",
+      "rootLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "rootLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
+      "rootLicenseBytes": 1078
     },
     {
       "name": "hf-inference-embeddings",
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "embeddings",
       "licenseRequirements": {
@@ -236,19 +268,27 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": false,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-embeddings",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-embeddings/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "74686c541b128dd1d872e001d55d02814241f21f"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-embeddings/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "3bddb4f28c5807bc3ffbb8686a0dac2390fd6c35",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-embeddings/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "74686c541b128dd1d872e001d55d02814241f21f",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-embeddings/pull/8",
+      "rootLicenseMergeCommitSha": "bd4e81a8bd1f291069e258c956fb4e6de9fecd7a",
+      "rootLicenseSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
+      "rootLicenseBlobSha": "8e5d3560eeeb3e6bb8f233d0ff7cee7372cca397",
+      "rootLicenseBytes": 11338
     },
     {
       "name": "hf-inference-supplied-gpt",
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gpt",
       "licenseRequirements": {
@@ -269,19 +309,27 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": true,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-supplied-gpt",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "70de6ed6a789a79edb4c5be0ac22c1181fa7e033"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "8d1993e3abcbaeb3c2e13e1692ba607b602a5d62",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "70de6ed6a789a79edb4c5be0ac22c1181fa7e033",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gpt/pull/8",
+      "rootLicenseMergeCommitSha": "80ca31e05ccc7bbc42568f3c5529cad1c532959e",
+      "rootLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "rootLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "rootLicenseBytes": 616
     },
     {
       "name": "hf-inference-supplied-gemini",
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gemini",
       "licenseRequirements": {
@@ -302,19 +350,27 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": true,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-supplied-gemini",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "e266313f654634abcda70b1d70c36d285c266506"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "bf6909f5f2b72b8d08a43d41688d505e3aabd863",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "e266313f654634abcda70b1d70c36d285c266506",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-gemini/pull/8",
+      "rootLicenseMergeCommitSha": "82686c2e113047a38c5c59a82351024f43311e5c",
+      "rootLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "rootLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "rootLicenseBytes": 616
     },
     {
       "name": "hf-inference-supplied-muse",
       "visibility": "private",
-      "status": "existing-private-repository-verified-adapter-license-pending",
+      "status": "existing-private-repository-verified-adapter-main-merged-license-evidence-captured-legal-review-pending",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "muse",
       "licenseRequirements": {
@@ -335,14 +391,22 @@
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
         "suppliedResultsOnly": true,
-        "adapterLicenseFileStatus": "PRESENT_FAIL_CLOSED_PENDING_REVIEW"
+        "adapterLicenseFileStatus": "PRESENT_PROPRIETARY_NOTICE_NO_GRANT"
       },
       "existingRepo": "HeavenzFire/hf-inference-supplied-muse",
       "repositoryVisibilityVerified": true,
-      "adapterStatus": "implemented-merged-to-hardbake-branch",
-      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-muse/pull/1",
-      "adapterBranch": "hardbake/adapter-license-integration-20261229",
-      "adapterMergeCommitSha": "e1d598a5ab197a8923149a35c5f016bbfce98c01"
+      "adapterStatus": "implemented-merged-to-main",
+      "adapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-muse/pull/9",
+      "adapterBranch": "main",
+      "adapterMergeCommitSha": "acad1880664be17524103ea8367e7fbac11ae2cd",
+      "integrationAdapterPullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-muse/pull/1",
+      "integrationAdapterBranch": "hardbake/adapter-license-integration-20261229",
+      "integrationAdapterMergeCommitSha": "e1d598a5ab197a8923149a35c5f016bbfce98c01",
+      "rootLicensePullRequest": "https://github.com/HeavenzFire/hf-inference-supplied-muse/pull/8",
+      "rootLicenseMergeCommitSha": "1571b86110e85f05f5fc304c3f9bb8f3272e5934",
+      "rootLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
+      "rootLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
+      "rootLicenseBytes": 616
     }
   ],
   "existingPrivateRepositories": [
