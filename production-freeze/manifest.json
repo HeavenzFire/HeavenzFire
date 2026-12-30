@@ -312,6 +312,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/cross-slice-parity-compactor.yml",
     ".github/workflows/dots-500-cloud.yml",
     ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/head-proof.yml",
@@ -326,6 +327,7 @@
     "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
     "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
+    "UnifiedField/LocalOrchestrator/forked-dot-pool.test.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
     "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
     "UnifiedField/LocalOrchestrator/quota-scheduler.cjs",
@@ -377,6 +379,7 @@
     "tools/readiness/cascade-proof.cjs",
     "tools/readiness/head-proof.cjs",
     "tools/swarm/epilogue.test.cjs",
+    "tools/swarm/merge-quorum.test.cjs",
     "tools/swarm/probe.test.cjs",
     "tools/swarm/sentinel.test.cjs",
     "tools/swarm/tombstone.test.cjs",
@@ -435,5 +438,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "7b35a46362ba51780deeb14d86367cc8695d3f5e2569992107c7203c804a9856"
+  "manifestSha256": "37b543bc33de5327f9d2ca58c801cddb15233b2ffe96f0a9e663c131e723139f"
 }

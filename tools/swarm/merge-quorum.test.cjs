@@ -60,7 +60,7 @@ test('rejects a stale base SHA', () => {
 });
 
 test('rejects approval weight below 0.67', () => {
-  const quorum = make([['dot-a', 'approve', 0.66], ['dot-b', 'reject', 0.34]], 'reject');
+  const quorum = make([['dot-a', 'approve', 0.66], ['dot-b', 'reject', 0.34]], 'conflict');
   const outcome = run(quorum);
   assert.equal(outcome.reason, 'conflicting_votes');
   assert.equal(outcome.exitCode, 2);
