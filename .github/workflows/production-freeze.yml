@@ -3,7 +3,7 @@ name: Production freeze manifest and guard
 concurrency:
   # Latest hardbake freeze run supersedes stale queued/running checks.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 on:
   pull_request:
     branches: [hardbake/local-orchestrator-dots]

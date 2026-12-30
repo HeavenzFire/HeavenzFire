@@ -28,7 +28,7 @@ permissions:
 concurrency:
   # Latest hardbake revision wins; canceled attempts are not evidence.
   group: live-inference-benchmark-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   benchmark:
     runs-on: ubuntu-latest
