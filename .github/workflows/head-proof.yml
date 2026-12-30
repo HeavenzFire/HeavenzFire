@@ -87,6 +87,7 @@ jobs:
             ${{ runner.temp }}/head-proof-launch/metrics.json
             ${{ runner.temp }}/head-proof-launch/receipt-verification.json
             ${{ runner.temp }}/head-proof/inference-receipt.json
+            ${{ runner.temp }}/head-proof/live-inference-receipt.json
             artifacts/supplied-inference/supplied-results.json
             cascade-proof/cascade-proof.json
             ${{ runner.temp }}/head-proof/head-proof-envelope.json
