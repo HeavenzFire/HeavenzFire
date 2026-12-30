@@ -1,4 +1,4 @@
-﻿# HeavenzFire full-system architecture and operations playbook
+# HeavenzFire full-system architecture and operations playbook
 
 **Implementation branch:** `hardbake/local-orchestrator-dots`
 **Baseline HEAD inspected:** `cb7e09b660bce1f5e3899ca615410d247d77eced`
@@ -133,5 +133,3 @@ The task installer is intentionally separate from startup. Inspect task name/sta
 8. Repeat RAM/port/PID/branch/HEAD checks, run the full test set, independently review the diff, and preserve all unrelated dirty work.
 
 **Status:** local integration launcher and evidence playbook implemented; full end-to-end system remains PARTIAL / NOT PROVEN until the gates above are satisfied.
-
-\n

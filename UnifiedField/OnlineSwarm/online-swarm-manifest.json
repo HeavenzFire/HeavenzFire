@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "owner": "HeavenzFire",
+  "model": { "provider": "gemini", "id": "gemini-3.5-flash-lite", "verifyExactId": true, "requireGenerateContent": true },
+  "execution": { "batchSize": 20, "batchSizeMin": 20, "batchSizeMax": 25, "timeoutMs": 9000, "timeoutMinMs": 8000, "timeoutMaxMs": 10000 },
+  "concurrency": { "target": 32, "maximum": 64, "quotaGated": true, "sharedAtomicLeaseRequired": true },
+  "local": { "ramGuardMiB": 1536, "concurrency": 1 },
+  "matrix": { "jobs": 32, "maxJobs": 256, "jobScopedGitHubToken": true, "oidcIdentity": true },
+  "billing": { "freeTierOnly": true, "paidFallback": false, "budgetUsd": 0 },
+  "accounting": { "separateCounters": ["logical", "concurrent", "inference", "failClosed", "dlq", "parseFailures", "timeouts"] },
+  "persistence": { "receipts": "receipts.jsonl", "deadLetterQueue": "dead-letter.jsonl", "checkpoint": "checkpoint.json", "wal": "sha256-append-only", "checkpointAtomicReplace": true },
+  "brain": { "rule": "REAL_INFERENCE_OR_FAIL_CLOSED", "failClosedOnMissingEngine": true }
+}

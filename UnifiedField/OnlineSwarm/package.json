@@ -1,0 +1,5 @@
+{
+  "name": "heavenzfire-online-swarm",
+  "private": true,
+  "scripts": { "test": "node --test online-swarm.test.cjs" }
+}

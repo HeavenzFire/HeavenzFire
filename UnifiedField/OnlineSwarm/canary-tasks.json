@@ -1,0 +1,82 @@
+[
+    {
+        "id":  "canary-01",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-02",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-03",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-04",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-05",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-06",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-07",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-08",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-09",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-10",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-11",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-12",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-13",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-14",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-15",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-16",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-17",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-18",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-19",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    },
+    {
+        "id":  "canary-20",
+        "prompt":  "Synthetic admission canary task. Return a short JSON result."
+    }
+]

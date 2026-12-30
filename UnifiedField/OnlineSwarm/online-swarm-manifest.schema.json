@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HeavenzFire Online Swarm Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion","owner","model","execution","concurrency","local","matrix","billing","accounting","persistence","brain"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "owner": { "const": "HeavenzFire" },
+    "model": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider","id","verifyExactId","requireGenerateContent"],
+      "properties": {
+        "provider": { "const": "gemini" },
+        "id": { "const": "gemini-3.5-flash-lite" },
+        "verifyExactId": { "const": true },
+        "requireGenerateContent": { "const": true }
+      }
+    },
+    "execution": {
+      "type": "object", "additionalProperties": false,
+      "required": ["batchSize","batchSizeMin","batchSizeMax","timeoutMs","timeoutMinMs","timeoutMaxMs"],
+      "properties": {
+        "batchSize": { "const": 20 }, "batchSizeMin": { "const": 20 }, "batchSizeMax": { "const": 25 },
+        "timeoutMs": { "const": 9000 }, "timeoutMinMs": { "const": 8000 }, "timeoutMaxMs": { "const": 10000 }
+      }
+    },
+    "concurrency": {
+      "type": "object", "additionalProperties": false,
+      "required": ["target","maximum","quotaGated","sharedAtomicLeaseRequired"],
+      "properties": {
+        "target": { "const": 32 }, "maximum": { "const": 64 },
+        "quotaGated": { "const": true }, "sharedAtomicLeaseRequired": { "const": true }
+      }
+    },
+    "local": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ramGuardMiB","concurrency"],
+      "properties": { "ramGuardMiB": { "const": 1536 }, "concurrency": { "const": 1 } }
+    },
+    "matrix": {
+      "type": "object", "additionalProperties": false,
+      "required": ["jobs","maxJobs","jobScopedGitHubToken","oidcIdentity"],
+      "properties": {
+        "jobs": { "const": 32 }, "maxJobs": { "const": 256 },
+        "jobScopedGitHubToken": { "const": true }, "oidcIdentity": { "const": true }
+      }
+    },
+    "billing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["freeTierOnly","paidFallback","budgetUsd"],
+      "properties": { "freeTierOnly": { "const": true }, "paidFallback": { "const": false }, "budgetUsd": { "const": 0 } }
+    },
+    "accounting": { "type": "object", "required": ["separateCounters"], "properties": {
+      "separateCounters": { "const": ["logical","concurrent","inference","failClosed","dlq","parseFailures","timeouts"] }
+    } },
+    "persistence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["receipts","deadLetterQueue","checkpoint","wal","checkpointAtomicReplace"],
+      "properties": {
+        "receipts": { "const": "receipts.jsonl" }, "deadLetterQueue": { "const": "dead-letter.jsonl" },
+        "checkpoint": { "const": "checkpoint.json" }, "wal": { "const": "sha256-append-only" },
+        "checkpointAtomicReplace": { "const": true }
+      }
+    },
+    "brain": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rule","failClosedOnMissingEngine"],
+      "properties": { "rule": { "const": "REAL_INFERENCE_OR_FAIL_CLOSED" }, "failClosedOnMissingEngine": { "const": true } }
+    }
+  }
+}

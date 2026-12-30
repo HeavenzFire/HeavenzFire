@@ -1,4 +1,4 @@
-﻿# LocalStack launcher engineering record — 2026-12-30
+# LocalStack launcher engineering record — 2026-12-30
 
 ## Branch and preservation
 - Repository: `HeavenzFire/HeavenzFire`.
@@ -30,7 +30,8 @@ Behavior:
 - Health identities: `heavenzfire-mcp`, `heavenzfire-local-16-agent-orchestrator`, `heavenzfire-peerlink-hub`.
 - `-VerifyOnly` completed with exit code 0; all three services passed health and loopback-listener checks; `STARTED=0`; RAM before/after 758/766 MB for that run.
 - Task action update completed for `HeavenzFire-MCP-Permanent` and `HeavenzFirePeerLinkSupervisor`. Both actions now point to `UnifiedField/Start-HeavenzFire-LocalStack.ps1` without shell or tunnel arguments.
-- A manual `Start-ScheduledTask` was issued for `HeavenzFire-MCP-Permanent`; the later terminal task result was `0` (success). All three original service PIDs/ports remained unchanged. This is an idempotent launcher-task exercise, not a reboot test.\n- `HeavenzFirePeerLinkSupervisor` action now points to the unified launcher, but its pre-existing invocation was still `Running` with stale prior LastTaskResult `2147946720` at final capture. It was not stopped or restarted; its next logon invocation will use the new action.
+- A manual `Start-ScheduledTask` was issued for `HeavenzFire-MCP-Permanent`; the later terminal task result was `0` (success). All three original service PIDs/ports remained unchanged. This is an idempotent launcher-task exercise, not a reboot test.
+- `HeavenzFirePeerLinkSupervisor` action now points to the unified launcher, but its pre-existing invocation was still `Running` with stale prior LastTaskResult `2147946720` at final capture. It was not stopped or restarted; its next logon invocation will use the new action.
 - Process-name check found zero `blender` or `Talk` matches. No processes were killed or restarted.
 
 ## Tests and failures
@@ -50,9 +51,8 @@ Behavior:
 - Do not claim reboot survival until that post-reboot evidence exists.
 
 ## Actions not performed
-- Branch-only local commit created: `feat: add loopback local stack launcher`. Final SHA is available from `git rev-parse HEAD`; worktree clean.\n- No push, merge, PR, or workflow dispatch.
-- The already-running MCP process still reports `shellEnabled=true`; it was not restarted. The repaired permanent-task action has no `-EnableShell` or `-ExposeTunnel` flags, so a future launcher-created MCP process uses the MCP launcher's default shell-disabled, no-tunnel mode.- No service restarts or process kills.
+- Branch-only local commit created: `feat: add loopback local stack launcher`. Final SHA is available from `git rev-parse HEAD`; worktree clean.
+- No push, merge, PR, or workflow dispatch.
+- The already-running MCP process still reports `shellEnabled=true`; it was not restarted. The repaired permanent-task action has no `-EnableShell` or `-ExposeTunnel` flags, so a future launcher-created MCP process uses the MCP launcher's default shell-disabled, no-tunnel mode.
+- No service restarts or process kills.
 - No model downloads, external inference, tunnel exposure, spend, or external sends.
-
-
-

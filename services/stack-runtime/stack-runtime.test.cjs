@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -12,5 +12,3 @@ test('launcher composes owned MCP and CANOPY launchers without shell or tunnel',
 test('launcher verifies local identities and ports including Avatar Body',()=>{for(const [port,service] of [['18888','heavenzfire-mcp'],['18990','heavenzfire-peerlink-hub'],['18797','heavenzfire-local-16-agent-orchestrator'],['8799','heavenzfire-avatar-body']]){assert.ok(launcher.includes(port));assert.ok(launcher.includes(service));}});
 test('launcher never kills arbitrary processes and labels reboot evidence honestly',()=>{assert.doesNotMatch(launcher,/Stop-Process|taskkill|Stop-Service/i);assert.match(launcher,/rebootSurvival='NOT_PROVEN_BY_LAUNCH/);});
 test('scheduled task is limited, periodic and refuses silent replacement',()=>{assert.match(installer,/HeavenzFire-StackRuntime/);assert.match(installer,/stack_runtime_task_exists_inspect_before_replacing/);assert.match(installer,/RunLevel Limited/);assert.match(installer,/AtLogOn/);assert.match(installer,/RepetitionInterval \(New-TimeSpan -Minutes 5\)/);assert.match(installer,/RestartCount 3/);});
-
-\n
