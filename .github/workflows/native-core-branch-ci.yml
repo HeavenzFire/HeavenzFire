@@ -10,6 +10,7 @@ on:
       - 'UnifiedField/Consensus/**'
       - 'UnifiedField/SpiritRuntime/**'
       - 'tools/green-receipt/**'
+      - 'tools/inference-mesh/**'
       - 'scripts/ephemeral-runner.sh'
       - 'docs/CI-WAY-OUT.md'
       - '.actrc'
@@ -85,6 +86,11 @@ jobs:
           path: artifacts/head-proof
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      - name: Run preinstalled 100-token benchmark or explicit GAP
+        if: github.event_name != 'workflow_run'
+        env:
+          HF_LIVE_INFERENCE_RECEIPT_PATH: artifacts/head-proof/inference-receipt.json
+        run: node tools/inference-mesh/live-throughput-probe.cjs
       - name: Generate signed full-suite receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: artifacts/head-proof/inference-receipt.json
@@ -101,9 +107,7 @@ jobs:
           const publicKey = crypto.createPublicKey(fs.readFileSync('artifacts/green-receipt/receipt-public.pem', 'utf8'));
           const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
           const check = verifyReceipt(receipt, publicKey, head);
-          if (!check.ok || check.commitSha !== head) {
-            throw new Error('signed_receipt_verification_failed:' + (check.reason || 'unknown'));
-          }
+          if (!check.ok || check.commitSha !== head) throw new Error('signed_receipt_verification_failed:' + (check.reason || 'unknown'));
           console.log(JSON.stringify({
             signatureAndExactHead: true,
             readiness: check.readiness,
