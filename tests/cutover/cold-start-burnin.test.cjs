@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createSnapshot, createWalEntry, restoreFromSnapshotAndWal, evaluateBurnIn, runBurnIn, createGoNoGo } = require('../src/cutover/cold-start-burnin.cjs');
+const { createSnapshot, createWalEntry, restoreFromSnapshotAndWal, evaluateBurnIn, runBurnIn, createGoNoGo } = require('../../src/cutover/cold-start-burnin.cjs');
 
 test('snapshot plus WAL restores deterministic state and boot hash', () => {
   const snapshot = createSnapshot({ counter: 2, items: ['a'] }, 4);
