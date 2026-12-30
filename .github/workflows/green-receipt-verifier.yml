@@ -4,23 +4,32 @@ on:
     paths:
       - 'tools/green-receipt/**'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
+      - 'tools/readiness/**'
+      - 'tools/swarm/**'
+      - 'tests/head-proof.test.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/Consensus/consensus-engine.cjs'
       - 'UnifiedField/NativeCore/native-core.test.cjs'
       - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
+      - '.github/workflows/head-proof.yml'
+      - '.github/workflows/live-inference-benchmark.yml'
   push:
     branches:
       - hardbake/local-orchestrator-dots
     paths:
       - 'tools/green-receipt/**'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
+      - 'tools/readiness/**'
+      - 'tools/swarm/**'
+      - 'tests/head-proof.test.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/Consensus/consensus-engine.cjs'
       - 'UnifiedField/NativeCore/native-core.test.cjs'
       - 'UnifiedField/SpiritRuntime/**'
       - '.github/workflows/green-receipt-verifier.yml'
-
+      - '.github/workflows/head-proof.yml'
+      - '.github/workflows/live-inference-benchmark.yml'
 permissions:
   contents: read
 concurrency:
@@ -36,20 +45,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run receipt and inference evidence tests
-        run: node --test tools/green-receipt/*.test.cjs
-      - name: Probe one already-running loopback Ollama runtime without pulling models
+      - name: Run receipt, live inference and swarm lifecycle evidence tests
+        run: node --test tools/green-receipt/*.test.cjs tests/head-proof.test.cjs
+      - name: Probe preinstalled local inference runtime or record signed GAP
         env:
-          HF_INFER_ENGINE: ollama
           HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/live-inference-receipt.json
         run: node tools/inference-mesh/live-throughput-probe.cjs
-      - name: Generate signed receipt with honest live-throughput status
+      - name: Generate signed receipt with honest live and swarm statuses
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
         run: node tools/green-receipt/create-receipt.cjs
-      - name: Assert live inference receipt and throughput gate agree
+      - name: Assert exact-HEAD signature and honest GAP eligibility
         run: |
-          node -e "const fs=require('node:fs'),crypto=require('node:crypto'),r=require('./artifacts/green-receipt/receipt.json'),v=require('./tools/green-receipt/verify-receipt.cjs').verifyReceipt; const head=require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(); const check=v(r,crypto.createPublicKey(fs.readFileSync('artifacts/green-receipt/receipt-public.pem','utf8')),head); const e=r.payload.inferenceEvidence,g=r.payload.envelope.gates.find(x=>x.name==='inferenceThroughput'); const ok=check.ok||(check.reason==='gate_gap:inferenceThroughput'&&e.status==='BLOCKED'&&g.status==='gap'&&g.metric===null); if(!ok) process.exit(1); console.log(JSON.stringify({receipt:'SIGNED',signatureAndProbe:'VERIFIED',inferenceThroughput:e.status,reason:e.reason||check.reason,offlineEligible:check.ok}));"
+          node - <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          const head=require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          const receipt=JSON.parse(fs.readFileSync('artifacts/green-receipt/receipt.json','utf8'));
+          const publicKey=crypto.createPublicKey(fs.readFileSync('artifacts/green-receipt/receipt-public.pem','utf8'));
+          const check=require('./tools/green-receipt/verify-receipt.cjs').verifyReceipt(receipt,publicKey,head);
+          if(!check.ok||check.commitSha!==head)throw new Error('signed_receipt_verification_failed:'+(check.reason||'unknown'));
+          console.log(JSON.stringify({receipt:'SIGNED',signatureAndExactHead:'VERIFIED',inferenceThroughput:receipt.payload.inferenceEvidence.status,swarmLifecycle:receipt.payload.swarmLifecycleEvidence.status,gapGates:check.gapGates,offlineEligible:check.offlineEligible,productionEligible:check.offlineEligible===true}));
+          NODE
       - name: Upload signed honest receipt
         if: success()
         uses: actions/upload-artifact@v4
