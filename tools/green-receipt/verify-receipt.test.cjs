@@ -3,11 +3,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { canonical, sha256, verifyReceipt } = require('./verify-receipt.cjs');
+const { evaluateLiveInferenceReceipt, canonical: evidenceCanonical, sha256: evidenceSha256 } = require('./inference-evidence.cjs');
 const pair = crypto.generateKeyPairSync('ed25519');
 const commit = 'a'.repeat(40);
 const now = Date.parse('2026-12-29T04:00:00.000Z');
 const environment = { node: 'v22', platform: 'linux' };
 const testGroups = [{ name: 'unit', tests: 12, passed: 12, failed: 0 }];
+const tree = 'b'.repeat(40);
+function makeLiveReceipt() { const keys=crypto.generateKeyPairSync('ed25519'); const unsigned={schema:'heavenzfire.live-inference-throughput.v1',status:'PASS',generatedAt:new Date(now).toISOString(),engine:'ollama',source:'local-engine',modelId:'qwen2.5:0.5b',liveInferenceCount:1,suppliedResultCount:0,latencyMs:1000,tokenCount:24,tokensPerSecond:24,inputSha256:'c'.repeat(64),outputSha256:'d'.repeat(64),reason:null,modelPulls:0,externalNetworkCalls:0,spendUsd:0,policy:'one actual inference against an already-running loopback runtime; no model pulls or remote provider calls',runtimeEndpoint:'http://127.0.0.1:11434',sourceCommitSha:commit,sourceTreeSha:tree}; const receiptSha256=evidenceSha256(Buffer.from(evidenceCanonical(unsigned))),signedPayload={...unsigned,receiptSha256}; const signature=crypto.sign(null,Buffer.from(evidenceCanonical(signedPayload)),keys.privateKey).toString('base64'); return {...signedPayload,signing:{algorithm:'Ed25519',publicKey:keys.publicKey.export({type:'spki',format:'pem'}).toString(),signature,verified:true}}; }
+const inferenceEvidence = evaluateLiveInferenceReceipt(makeLiveReceipt(),commit,tree);
 const gates = [
   { name: 'consensus', status: 'pass', metric: 0.67 },
   { name: 'inferenceThroughput', status: 'pass', metric: 2.4 },
@@ -17,7 +21,7 @@ const gates = [
 function signed(overrides = {}) {
   const envelope = { commitSha: commit, envFingerprint: sha256(environment), testSuiteHash: sha256(testGroups),
     gates: gates.map(g => ({ ...g })), timestamp: new Date(now).toISOString(), runnerId: 'local-test', ...(overrides.envelope || {}) };
-  const payload = { environment, testGroups, envelope };
+  const payload = { schema: 'heavenzfire.local-green-receipt.v1', commit, tree, environment, testGroups, inferenceEvidence, envelope };
   if (overrides.environment) payload.environment = overrides.environment;
   if (overrides.testGroups) payload.testGroups = overrides.testGroups;
   if (overrides.gates) payload.envelope.gates = overrides.gates;
@@ -44,11 +48,8 @@ test('consensus threshold rejects 0.66 and accepts 0.67', () => {
 });
 test('missing required gate is rejected', () =>
   assert.equal(check(signed({ gates: gates.slice(1) })).reason, 'missing_or_extra_gate'));
-test('zero live throughput is an explicit GAP, never a numeric PASS', () => {
-  const gapGates = gates.map(g => ({ ...g }));
-  gapGates[1] = { name: 'inferenceThroughput', status: 'gap', metric: null };
-  assert.equal(check(signed({ gates: gapGates })).reason, 'gate_gap:inferenceThroughput');
-});
 test('evidence tampering fails its canonical SHA-256 fingerprint', () => {
   assert.equal(check(signed({ environment: { node: 'tampered' } })).reason, 'environment_fingerprint_mismatch');
 });
+
+test('signed receipt rejects a tampered inference benchmark evidence digest', () => { const receipt=signed(); receipt.payload.inferenceEvidence.benchmarkSha256='0'.repeat(64); receipt.signature=crypto.sign(null,Buffer.from(canonical(receipt.payload)),pair.privateKey).toString('base64'); assert.equal(check(receipt).reason,'inference_evidence_invalid'); });

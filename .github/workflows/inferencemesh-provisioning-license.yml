@@ -14,6 +14,8 @@ on:
     paths:
       - 'scripts/provision-inferencemesh-repos.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
+      - 'scripts/validate-inferencemesh-provisioning.cjs'
+      - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
       - 'artifacts/inference-mesh/license-attestations.json'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
 permissions:
@@ -38,8 +40,20 @@ jobs:
           node --check scripts/validate-inferencemesh-provisioning.cjs
           node -e "const m=require('./artifacts/inference-mesh/license-attestations.json'); if(m.attestations.length!==8) process.exit(1)"
       - name: Report private repository provisioning status (GAP is explicit)
-        run: node scripts/validate-inferencemesh-provisioning.cjs
+        run: |
+          node scripts/validate-inferencemesh-provisioning.cjs > provisioning-validation.json
+          node -e "const r=require('./provisioning-validation.json'); if(r.status!=='GAP'||r.targetCount!==8||r.creationAvailable!==false) process.exit(1); console.log(JSON.stringify({provisioning:'GAP',targets:r.targetCount,created:0,repositoryPulls:0,modelPulls:0,spendUsd:0}));"
       - name: Verify license gate remains BLOCKED until genuine per-repository evidence exists
         run: |
           node scripts/attest-inferencemesh-licenses.cjs --report-only > license-validation.json
-          node -e "const r=require('./license-validation.json'); if(r.status!=='BLOCKED' || r.checked!==8 || !r.errors.length) process.exit(1)"
+          node -e "const r=require('./license-validation.json'); if(r.status!=='BLOCKED' || r.checked!==8 || !r.errors.length) process.exit(1); console.log(JSON.stringify({licenseGate:'BLOCKED',checked:r.checked,approved:0,modelPulls:0,networkCalls:0,spendUsd:0}));"
+      - name: Upload provisioning and license evidence reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inferencemesh-provisioning-license-report
+          path: |
+            provisioning-validation.json
+            license-validation.json
+          if-no-files-found: warn
+          retention-days: 30

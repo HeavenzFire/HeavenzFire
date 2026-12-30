@@ -233,7 +233,7 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "72a01c973ab286f8de1d7a1cf3c92b0405a2d064e7e69080c4de6c612ba97f32",
+      "sha256": "8babf403e94a7cc579c9d8ae472e63b8bda059ddad869652b53e9c9548a09582",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
@@ -310,20 +310,16 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
-    ".github/workflows/head-proof.yml",
-    ".github/workflows/inference-mesh-hosted.yml",
+    ".github/workflows/green-receipt-verifier.yml",
     ".github/workflows/inferencemesh-provisioning-license.yml",
     ".github/workflows/production-freeze.yml",
     ".github/workflows/unified-field-local-orchestrator.yml",
-    "UnifiedField/InferenceMesh/private-repo-provisioning.json",
     "UnifiedField/LocalOrchestrator/SWARM-ADVANCE.md",
-    "UnifiedField/LocalOrchestrator/inference-mesh.cjs",
-    "UnifiedField/LocalOrchestrator/inference-mesh.test.cjs",
+    "UnifiedField/LocalOrchestrator/audit-ledger.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.cjs",
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
-    "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
     "production-freeze/README.md",
     "production-freeze/amendments/cutover-burnin.v1.json",
@@ -334,18 +330,15 @@
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
     "scripts/attest-inferencemesh-licenses.cjs",
-    "scripts/validate-inferencemesh-provisioning.cjs",
     "src/cutover/cold-start-burnin.cjs",
     "tests/cutover/cold-start-burnin.test.cjs",
-    "tests/head-proof.test.cjs",
+    "tools/green-receipt/create-receipt.cjs",
+    "tools/green-receipt/inference-evidence.cjs",
+    "tools/green-receipt/inference-evidence.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
-    "tools/green-receipt/receipt-envelope.test.cjs",
     "tools/green-receipt/verify-receipt.cjs",
     "tools/green-receipt/verify-receipt.test.cjs",
-    "tools/inference-mesh/consume-supplied-results.cjs",
-    "tools/inference-mesh/head-proof-probe.cjs",
-    "tools/inference-mesh/live-throughput-probe.cjs",
-    "tools/readiness/head-proof.cjs"
+    "tools/inference-mesh/live-throughput-probe.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -368,7 +361,7 @@
     {
       "id": "cutover-signoff-pack",
       "priorManifestSha256": "bf3dfe2445c96bcad5728a84ff466372495e0fd5eeb02540777fbee107587071",
-      "amendmentSha256": "2eb7208b60f80b53249bd424eea5c23ae825449248d7d86314f12c3834066814",
+      "amendmentSha256": "c3b8d3292acd15446501f8a92ea7450776a834bdb49cf3cbe756584ad6030ed2",
       "baseCommit": "36d16e9386e5fc56950b66de3c22db6dba7f57e8",
       "paths": [
         "production-freeze/amendments/signoff-pack.v1.json",
@@ -400,5 +393,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "2a705301168ba15f3163221c09fbbdfdc447bd66801542467976fc1c0e95b8ee"
+  "manifestSha256": "a6bfdd9b73a9c6cfe4107e3616ca185d4f9c1a43047c3b50c179dc0082c1305e"
 }
