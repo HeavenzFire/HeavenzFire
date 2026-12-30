@@ -99,8 +99,11 @@ function evaluate({headSha,gitHead,gitTree,launch,inference,liveInference,cascad
     (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
   const evidenceSignatures = launchSignature.summarySignatureVerified === true &&
     launchSignature.workerReceiptsVerified === true && suppliedPass && !!liveInference && verifySignedDocument(liveInference) && verifySignedDocument(cascade);
-  const swarmLifecycle = launchPass && killRestart && cascadePass && commitBinding &&
-    launchSignature.summarySignatureVerified === true && launchSignature.workerReceiptsVerified === true && verifySignedDocument(cascade);
+  // A logical shard-file audit is not proof that the 10,000 records were independently executed workers.
+  const swarmLifecycle = launchPass && killRestart && cascadePass &&
+    cascade.independentWorkerExecutionVerified === true && cascade.executionKind === 'independent_worker_execution' &&
+    commitBinding && launchSignature.summarySignatureVerified === true &&
+    launchSignature.workerReceiptsVerified === true && verifySignedDocument(cascade);
   const gates = {launch:launchPass,killRestart,suppliedResults:suppliedPass,
     inferenceThroughput:throughputPass,swarmLifecycle,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
   const verificationStatus = launchPass && killRestart && suppliedPass && throughputPass && cascadePass &&
@@ -138,7 +141,7 @@ function main() {
       launch:{receiptSha256:sha256(fs.readFileSync(launchPath)),metrics:launch.metrics,verification:launch.verification},
       inference:{receiptSha256:sha256(fs.readFileSync(inferencePath)),actualInference:inference.counts.actualInference,suppliedResult:inference.counts.suppliedResult,failClosed:inference.failClosed},
       liveInference:{receiptSha256:sha256(fs.readFileSync(liveInferencePath)),status:liveInference.status,sourceCommitSha:liveInference.sourceCommitSha,sourceTreeSha:liveInference.sourceTreeSha,liveInferenceCount:liveInference.liveInferenceCount,suppliedResultCount:liveInference.suppliedResultCount,requestedTokenCount:liveInference.requestedTokenCount,modelId:liveInference.modelId,latencyMs:liveInference.latencyMs,requestLatencyMs:liveInference.requestLatencyMs,tokenCount:liveInference.tokenCount,tokensPerSecond:liveInference.tokensPerSecond},
-      cascade:{proofSha256:sha256(fs.readFileSync(cascadePath)),agentsCompleted:cascade.agentsCompleted,uniqueAgents:cascade.uniqueAgents,waves:cascade.waves,shards:cascade.shards},
+      cascade:{proofSha256:sha256(fs.readFileSync(cascadePath)),schema:cascade.schema,status:cascade.status,logicalRecordsValidated:cascade.logicalRecordsValidated,uniqueLogicalRecords:cascade.uniqueLogicalRecords,waves:cascade.waves,shards:cascade.shards,executionKind:cascade.executionKind,independentWorkerExecutionVerified:cascade.independentWorkerExecutionVerified},
       requestedHeadSha:headSha
     }
   };
