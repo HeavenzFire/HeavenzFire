@@ -73,3 +73,5 @@ jobs:
           path: artifacts/green-receipt/
           if-no-files-found: error
           retention-days: 30
+
+# exact-head seven-gate evidence refresh; comment-only, no behavior change.
