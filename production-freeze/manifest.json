@@ -395,6 +395,8 @@
     "tests/cutover/cold-start-burnin.test.cjs",
     "tests/head-proof.test.cjs",
     "tools/ci/ci-correlator.test.cjs",
+    "tools/green-receipt/bound-evidence.cjs",
+    "tools/green-receipt/bound-evidence.test.cjs",
     "tools/green-receipt/create-receipt.cjs",
     "tools/green-receipt/inference-evidence.cjs",
     "tools/green-receipt/inference-evidence.test.cjs",
@@ -477,5 +479,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "2f805d0d621f841f40dc9702f0aec75e34d4b399e7e12ced4d8e8b336d1dd899"
+  "manifestSha256": "ec9db43cc6af8b3ee979ee52d8e6c356512629186488a0443ef763683265c598"
 }
