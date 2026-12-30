@@ -41,9 +41,46 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Locate successful exact-code-head lifecycle artifact
+        id: lifecycle
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const manifest = JSON.parse(fs.readFileSync('production-freeze/manifest.json', 'utf8'));
+            const codeHead = manifest.evidence?.zdhLiveInferenceReceipt?.sourceHead;
+            if (!/^[a-f0-9]{40}$/.test(codeHead || '')) throw new Error('zdh_code_head_missing');
+            let selected = null;
+            for (let attempt = 0; attempt < 36 && !selected; attempt++) {
+              const runs = await github.rest.actions.listWorkflowRunsForWorkflow({
+                owner: context.repo.owner, repo: context.repo.repo,
+                workflow_id: 'launch-10k-restart-proof.yml', head_sha: codeHead,
+                event: 'pull_request', per_page: 50
+              });
+              selected = (runs.data.workflow_runs || []).find(r => r.status === 'completed' && r.conclusion === 'success');
+              if (!selected) await new Promise(resolve => setTimeout(resolve, 20000));
+            }
+            if (!selected) throw new Error('exact_head_lifecycle_run_not_terminal_success:' + codeHead);
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner, repo: context.repo.repo, run_id: selected.id, per_page: 100
+            });
+            const artifact = (artifacts.data.artifacts || []).find(a => !a.expired && a.name.startsWith('exact-launch-10k-restart-' + selected.id + '-'));
+            if (!artifact) throw new Error('exact_head_lifecycle_artifact_missing:' + selected.id);
+            core.setOutput('run_id', String(selected.id));
+            core.setOutput('artifact_name', artifact.name);
+            core.info(JSON.stringify({runId:selected.id,headSha:selected.head_sha,artifact:artifact.name,conclusion:selected.conclusion}));
+      - name: Download signed exact-head lifecycle proof
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.lifecycle.outputs.run_id }}
+          name: ${{ steps.lifecycle.outputs.artifact_name }}
+          path: artifacts/launch-10k-restart-proof
       - name: Run receipt, live inference and swarm lifecycle evidence tests
         run: node --test tools/green-receipt/*.test.cjs tests/head-proof.test.cjs
       - name: Probe preinstalled local inference runtime or record signed GAP
@@ -53,6 +90,8 @@ jobs:
       - name: Generate signed receipt with honest live and swarm statuses
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: ${{ runner.temp }}/live-inference-receipt.json
+          HF_SWARM_LIFECYCLE_PROOF_FILE: artifacts/launch-10k-restart-proof/restart-proof.json
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node tools/green-receipt/create-receipt.cjs
       - name: Assert exact-HEAD signature and honest GAP eligibility
         run: |
@@ -62,8 +101,8 @@ jobs:
           const receipt=JSON.parse(fs.readFileSync('artifacts/green-receipt/receipt.json','utf8'));
           const publicKey=crypto.createPublicKey(fs.readFileSync('artifacts/green-receipt/receipt-public.pem','utf8'));
           const check=require('./tools/green-receipt/verify-receipt.cjs').verifyReceipt(receipt,publicKey,head);
-          if(!check.ok||check.commitSha!==head)throw new Error('signed_receipt_verification_failed:'+(check.reason||'unknown'));
-          console.log(JSON.stringify({receipt:'SIGNED',signatureAndExactHead:'VERIFIED',inferenceThroughput:receipt.payload.inferenceEvidence.status,swarmLifecycle:receipt.payload.swarmLifecycleEvidence.status,gapGates:check.gapGates,offlineEligible:check.offlineEligible,productionEligible:check.offlineEligible===true}));
+          if(!check.ok||check.commitSha!==head||check.productionEligible!==true||check.zdhEvidenceVerified!==true||check.lifecycleEvidenceVerified!==true)throw new Error('production_eligibility_not_proven:'+(check.reason||'unknown'));
+          console.log(JSON.stringify({receipt:'SIGNED',signatureAndExactHead:'VERIFIED',hostedInferenceStatus:check.hostedInferenceStatus,zdhEvidenceVerified:check.zdhEvidenceVerified,swarmLifecycle:receipt.payload.swarmLifecycleEvidence.status,gapGates:check.gapGates,offlineEligible:check.offlineEligible,productionEligible:check.productionEligible}));
           NODE
       - name: Upload signed honest receipt
         if: success()
