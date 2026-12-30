@@ -71,8 +71,7 @@ function main() {
   const accountingPass = counts.actualInference === 0 && counts.suppliedResult === 2 &&
     counts.inferenceEvents === 2 && counts.dotAssignments === 200 &&
     counts.assignments === 200 && counts.events === 2 && counts.uniqueSampledDots === 100;
-  const liveInferenceGap = counts.actualInference === 0;
-  const status = ledgerValid && accountingPass && !liveInferenceGap ? 'PASS' : 'HOLD';
+  const status = ledgerValid && accountingPass && counts.actualInference > 0 ? 'PASS' : 'HOLD';
   const sourceCommitSha = process.env.GITHUB_SHA || 'unknown';
   const unsigned = {
     schema: 'heavenzfire.inference-receipt.v1',
