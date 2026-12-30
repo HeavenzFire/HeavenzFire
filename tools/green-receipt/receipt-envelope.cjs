@@ -15,8 +15,8 @@ function stable(value) {
 function digest(value) {
   return crypto.createHash('sha256').update(stable(value), 'utf8').digest('hex');
 }
-function gate(name, metric, passed) {
-  return { name, status: passed ? 'pass' : 'fail', metric };
+function gate(name, metric, passed, reason) {
+  return { name, status: passed ? 'pass' : 'fail', metric, ...(passed || !reason ? {} : { reason }) };
 }
 function createReceiptEnvelope(input) {
   if (!input || typeof input !== 'object') throw new TypeError('receipt envelope input is required');
@@ -34,7 +34,7 @@ function createReceiptEnvelope(input) {
   const failed = input.testsFailed;
   const gates = [
     gate('consensus', consensusRatio, Number.isFinite(consensusRatio) && consensusRatio >= 0.67),
-    gate('inferenceThroughput', inferenceThroughput, Number.isFinite(inferenceThroughput) && inferenceThroughput > 0),
+    gate('inferenceThroughput', inferenceThroughput, Number.isFinite(inferenceThroughput) && inferenceThroughput > 0, input.inferenceThroughputReason || 'LIVE_BENCHMARK_NOT_PROVIDED'),
     gate('controlCharacters', controlCharacters, Number.isSafeInteger(controlCharacters) && controlCharacters === 0),
     gate('tests', { passed, failed }, Number.isSafeInteger(passed) && passed > 0 && Number.isSafeInteger(failed) && failed === 0)
   ];
