@@ -3,11 +3,11 @@
 **Status:** architecture + acceptance contract; implementation work remains explicitly gated  
 **Repository:** `HeavenzFire/HeavenzFire`  
 **Branch:** `feat/independence-layer-sovereign-decoupling-20261214`  
-**Authority:** Zach owns identity, keys, endpoint policy, data release, and final approval. GPT may draft and integrate on this branch. Muse independently verifies. No merge to `main`, deployment, credential transfer, or external action is authorized by this artifact.
+**Authority:** Zach owns identity, keys, endpoint policy, data release, and final approval. GPT may draft and integrate on this branch. Independent tests and non-avatar evidence checks verify; the digital mirror is optional advisory only. No merge to `main`, deployment, credential transfer, or external action is authorized by this artifact.
 
 ## 1. Mission and non-negotiable invariants
 
-The Independence Layer (IL) makes HeavenzFire useful when ChatGPT, Muse, a cloud provider, a vendor account, or an internet connection is unavailable. It is an independent runtime and data-control plane, not a mechanism for bypassing another service's authentication, subscription, rate limits, or access controls.
+The Independence Layer (IL) makes HeavenzFire useful when ChatGPT, any external model, a cloud provider, a vendor account, or an internet connection is unavailable. It is an independent runtime and data-control plane, not a mechanism for bypassing another service's authentication, subscription, rate limits, or access controls.
 
 1. **Local-first:** local runtime is the default execution target. A remote target is never selected implicitly.
 2. **Owner-controlled authority:** Zach owns the root identity, signing keys, endpoint allowlist, export approvals, and recovery decisions.
@@ -18,7 +18,7 @@ The Independence Layer (IL) makes HeavenzFire useful when ChatGPT, Muse, a cloud
 7. **Replaceable providers:** provider adapters are optional edges. Core records, identities, policies, and task formats remain provider-neutral.
 8. **Fail closed:** missing policy, unknown identity, invalid signature, stale authorization, or ambiguous endpoint means DENY or ABSTAIN—not best-effort approval.
 9. **Evidence over claims:** configured does not mean healthy; reachable does not mean trusted; a passing unit test does not mean production deployment.
-10. **Human release gate:** GPT proposes; independent tests and Muse verify; Zach approves. No automated actor may self-approve its own release.
+10. **Human release gate:** GPT proposes; deterministic tests and independent evidence checks verify; Zach approves. The digital mirror may advise but never gates, executes, or signs off. No automated actor may self-approve its own release.
 
 ## 2. Logical architecture
 
@@ -134,7 +134,7 @@ Use a versioned, provider-neutral bundle with:
 | Ollama | Try another eligible local backend; otherwise queue/abstain | Treat configured endpoint as healthy |
 | llama.cpp | Try another eligible local backend; otherwise queue/abstain | Auto-select remote model |
 | ChatGPT | Core runtime and canonical records remain usable | Require chatgpt.com for identity or state |
-| Muse | Verification status becomes PENDING; work remains staged | Self-certify verification |
+| Digital mirror | Optional advisory input is unavailable; deterministic work and independent checks continue | Block dispatch, claim verification, or sign off |
 | Owner signing key | Read-only mode; no new owner-signed release/export | Mint replacement key automatically |
 | Endpoint registry | Local safe baseline only; remote routes disabled | Reconstruct trust from cached endpoint history |
 | Browser extensions/SW | Host firewall remains authoritative; report degraded browser layer | Claim telemetry blocked solely by a Service Worker |
@@ -183,7 +183,7 @@ These are useful primitives, not a complete independence layer. The present rout
 - **G3 — Portability:** deterministic export, digest/signature verification, round-trip import, migration gap report.
 - **G4 — Egress:** host Gatekeeper policy, uBlock rules, owned SW scope, packet-level negative tests.
 - **G5 — Fractal integration:** policy inheritance, non-escalation, quorum/dissent evidence, bounded replay.
-- **G6 — Independent verification:** Muse reports PASS/FAIL/PENDING with test commit and evidence digests.
+- **G6 — Independent verification:** non-avatar checks report PASS/FAIL/PENDING with exact test commit and evidence digests; the digital mirror is optional advisory input only.
 - **G7 — Owner release:** Zach explicitly approves. Until then, status remains HOLD.
 
 No release gate is implied to have passed by the presence of this document.
