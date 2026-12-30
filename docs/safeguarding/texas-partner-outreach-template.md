@@ -27,6 +27,6 @@ Thank you for considering the conversation.
 
 Best regards,
 
-[Your Name]  
-[Role / Organization]  
+[Your Name]
+[Role / Organization]
 [Contact Info]
