@@ -9,6 +9,9 @@ on:
       - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
       - 'artifacts/inference-mesh/license-attestations.json'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
+      - '.github/workflows/dots-500-cloud.yml'
+      - '.github/workflows/live-inference-benchmark.yml'
+      - '.github/workflows/production-freeze.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
     paths:
@@ -18,6 +21,9 @@ on:
       - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
       - 'artifacts/inference-mesh/license-attestations.json'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
+      - '.github/workflows/dots-500-cloud.yml'
+      - '.github/workflows/live-inference-benchmark.yml'
+      - '.github/workflows/production-freeze.yml'
 permissions:
   contents: read
 concurrency:
