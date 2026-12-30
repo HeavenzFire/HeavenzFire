@@ -1,19 +1,19 @@
 {
   "schema": "heavenzfire.inferencemesh.license-attestations.v1",
-  "policy": "Zach's project authorization is recorded separately for all eight targets. For the four captured upstream runtime source licenses, Zach's approval is limited to source-code use under the cited MIT/Apache-2.0 license only. Exact runtime model, revision, dataset, tokenizer and redistribution rights remain pending. Provider terms and proprietary adapter rights remain fail-closed until exact terms/evidence are captured and reviewed. No license is inferred from repository or engine names.",
+  "policy": "Zach's existing project authorization is recorded for all eight targets at 2026-12-29 20:50 America/Chicago. For the four captured upstream runtime source licenses, owner approval is limited to source-code use under the captured MIT/Apache-2.0 license only. Exact runtime model, immutable revision, dataset, tokenizer and redistribution rights remain pending. Provider terms and proprietary adapter rights remain fail-closed until exact terms/evidence are captured and reviewed. No license is inferred from repository or engine names.",
   "attestations": [
     {
       "repository": "hf-inference-whisper",
-      "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
+      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/c331e9ca30b539cb5104150cabd654b6d6cd011c/LICENSE",
       "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "reviewedAt": "2026-12-30T02:50:00Z",
       "useAllowed": true,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ggml-org/whisper.cpp",
-      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
+      "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -32,7 +32,7 @@
       "suppliedResultsOnly": false,
       "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "ggml-org/whisper.cpp",
         "upstreamRevision": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
         "path": "LICENSE",
@@ -40,7 +40,7 @@
         "bytes": 1078,
         "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
       },
-      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "repositoryLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "repositoryLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
       "repositoryLicenseBytes": 1078,
@@ -51,20 +51,29 @@
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
       "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
-      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
+      }
     },
     {
       "repository": "hf-inference-embeddings",
-      "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
+      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
       "licenseExpression": "Apache-2.0",
       "evidenceUrl": "https://raw.githubusercontent.com/huggingface/sentence-transformers/a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea/LICENSE",
       "evidenceSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
       "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "reviewedAt": "2026-12-30T02:50:00Z",
       "useAllowed": true,
       "catalogSourceLicenseClaim": "Apache-2.0",
       "sourceUpstream": "https://github.com/UKPLab/sentence-transformers",
-      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
+      "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -83,7 +92,7 @@
       "suppliedResultsOnly": false,
       "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "huggingface/sentence-transformers",
         "upstreamRevision": "a664e91a001764b7ec2e9cc5fe90d0f3d7a4c0ea",
         "path": "LICENSE",
@@ -91,7 +100,7 @@
         "bytes": 11338,
         "sha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735"
       },
-      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "repositoryLicenseSha256": "624b030fd62b8b989dd502d5bb6322cbc0dbb524ab9c9708f32efe33d7275735",
       "repositoryLicenseBlobSha": "8e5d3560eeeb3e6bb8f233d0ff7cee7372cca397",
       "repositoryLicenseBytes": 11338,
@@ -102,20 +111,29 @@
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
       "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
-      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
+      }
     },
     {
       "repository": "hf-inference-ollama",
-      "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
+      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ollama/ollama/213dce9551b99ccf679f8b31fb5c095c3a46ae50/LICENSE",
       "evidenceSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
       "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "reviewedAt": "2026-12-30T02:50:00Z",
       "useAllowed": true,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ollama/ollama",
-      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
+      "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -134,7 +152,7 @@
       "suppliedResultsOnly": false,
       "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "ollama/ollama",
         "upstreamRevision": "213dce9551b99ccf679f8b31fb5c095c3a46ae50",
         "path": "LICENSE",
@@ -142,7 +160,7 @@
         "bytes": 1058,
         "sha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226"
       },
-      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "repositoryLicenseSha256": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
       "repositoryLicenseBlobSha": "8e3dc978a7ca8c53f56bbedc5b558116140fc02e",
       "repositoryLicenseBytes": 1058,
@@ -153,20 +171,29 @@
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
       "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
-      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
+      }
     },
     {
       "repository": "hf-inference-llama-cpp",
-      "scope": "runtime-source-license-only; exact model/dataset/tokenizer licenses remain separate and pending",
+      "scope": "runtime source-code license only; owner approved source-code use under captured upstream license; exact runtime model/dataset/tokenizer and redistribution rights remain pending and are not authorized by this attestation",
       "licenseExpression": "MIT",
       "evidenceUrl": "https://raw.githubusercontent.com/ggml-org/llama.cpp/2bbde6cd123cb9e344cb7fe4f58746c7f28a204d/LICENSE",
       "evidenceSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "reviewedBy": "Zachary Dakota Hulse",
-      "reviewedAt": "2026-12-30T03:04:15.983Z",
+      "reviewedAt": "2026-12-30T02:50:00Z",
       "useAllowed": true,
       "catalogSourceLicenseClaim": "MIT",
       "sourceUpstream": "https://github.com/ggml-org/llama.cpp",
-      "sourceLicenseEvidenceStatus": "REVIEWED_BY_PROJECT_APPROVER",
+      "sourceLicenseEvidenceStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "modelLicenseClass": "per-model",
       "modelLicenseEvidenceStatus": "PENDING_EXACT_MODEL_REVISION",
       "requiredEvidence": [
@@ -185,7 +212,7 @@
       "suppliedResultsOnly": false,
       "adapterLicenseFileStatus": "PRESENT_UPSTREAM_SOURCE_LICENSE_TEXT_ONLY_NO_MODEL_GRANT",
       "sourceCapture": {
-        "status": "CAPTURED_NOT_REVIEWED",
+        "status": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
         "upstreamRepository": "ggml-org/llama.cpp",
         "upstreamRevision": "2bbde6cd123cb9e344cb7fe4f58746c7f28a204d",
         "path": "LICENSE",
@@ -193,7 +220,7 @@
         "bytes": 1078,
         "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
       },
-      "approvalStatus": "SOURCE_LICENSE_SCOPE_APPROVED_MODEL_DATASET_TOKENIZER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_APPROVED_SOURCE_LICENSE_SCOPE_ONLY",
       "repositoryLicenseSha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
       "repositoryLicenseBlobSha": "e7dca554bcb802f98408383a864404e3aa4eacca",
       "repositoryLicenseBytes": 1078,
@@ -204,7 +231,16 @@
         "scope": "project integration and evidence collection only; no implied third-party grant"
       },
       "reviewScope": "Source runtime code license only; exact model, revision, dataset, tokenizer, usage and redistribution rights remain pending and are not authorized by this entry.",
-      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel."
+      "reviewerCapacity": "Authorized project approver; not represented as independent legal counsel.",
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
+      }
     },
     {
       "repository": "hf-inference-openai-compat",
@@ -244,7 +280,7 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
       "repositoryLicenseBytes": 616,
@@ -253,6 +289,15 @@
         "approvedAt": "2026-12-30T03:04:15.983Z",
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
       }
     },
     {
@@ -290,7 +335,7 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -300,6 +345,15 @@
         "approvedAt": "2026-12-30T03:04:15.983Z",
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
       }
     },
     {
@@ -337,7 +391,7 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
       "providerTermsStatus": "REFERENCE_LOCATED_NOT_BYTE_CAPTURED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -347,6 +401,15 @@
         "approvedAt": "2026-12-30T03:04:15.983Z",
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
       }
     },
     {
@@ -384,7 +447,7 @@
         "bytes": 616,
         "sha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef"
       },
-      "approvalStatus": "PROJECT_INTEGRATION_APPROVED_PROVIDER_OR_ADAPTER_RIGHTS_PENDING",
+      "approvalStatus": "OWNER_AUTHORIZED_TO_PROCEED; RIGHTS_EVIDENCE_PENDING",
       "providerTermsStatus": "BLOCKED_PROVIDER_IDENTITY_REQUIRED",
       "repositoryLicenseSha256": "80b483e87ac062abf67d7bf27347a46010050122aa2ec48b7349336723d630ef",
       "repositoryLicenseBlobSha": "5e2e33af84f43338ebbd9ae1674843245c6a34c3",
@@ -394,6 +457,15 @@
         "approvedAt": "2026-12-30T03:04:15.983Z",
         "role": "authorized HeavenzFire project approver (as asserted by approver)",
         "scope": "project integration and evidence collection only; no implied third-party grant"
+      },
+      "ownerAuthorization": {
+        "approver": "Zachary Dakota Hulse",
+        "statement": "all is approved",
+        "approvedAt": "2026-12-29T20:50:00-06:00",
+        "approvedAtUtc": "2026-12-30T02:50:00Z",
+        "timezone": "America/Chicago",
+        "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
+        "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
       }
     }
   ]
