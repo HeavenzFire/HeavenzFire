@@ -4,7 +4,7 @@ const js=["service-worker.js","sidepanel.js","options.js","consensus.js","receip
 const syntax=js.map(file=>({file:path.relative(root,file),...spawnSync(process.execPath,["--check",file],{encoding:"utf8"})}));
 const tests=fs.readdirSync(testDir).filter(x=>x.endsWith(".test.js")).sort().map(x=>path.join(testDir,x));
 const run=spawnSync(process.execPath,["--test","--test-reporter=tap",...tests],{cwd:root,encoding:"utf8"});
-const output=(run.stdout||"")+(run.stderr||"");const pick=n=>Number((output.match(new RegExp("^# "+n+" (\\\\d+)$","m"))||[])[1]||0);
+const output=(run.stdout||"")+(run.stderr||"");const pick=n=>Number((output.match(new RegExp("^# "+n+" (\\d+)$","m"))||[])[1]||0);
 const counts={total:pick("tests"),passed:pick("pass"),failed:pick("fail")},bad=syntax.filter(x=>x.status!==0);
 const status=run.status===0&&bad.length===0&&counts.total>0&&counts.passed===counts.total&&counts.failed===0?"PASS":"FAIL";
 const state=process.env.LOCALAPPDATA?path.join(process.env.LOCALAPPDATA,"HeavenzFire","SpiritIntelligence","receipts"):path.join(os.homedir(),".local","state","heavenzfire","spirit-intelligence","receipts");fs.mkdirSync(state,{recursive:true});

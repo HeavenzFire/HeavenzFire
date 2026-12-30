@@ -41,6 +41,14 @@ $("refresh").addEventListener("click", async () => {
   catch (e) { $("connection").textContent = "MCP GAP"; addBubble("system", String(e)); }
 });
 $("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+$("bridgeStatus").addEventListener("click", async () => {
+  const r = await message("mcp-tool", { name: "heavenzfire_status", args: {} });
+  addBubble("system", JSON.stringify(r, null, 2), "Own MCP bridge status");
+});
+$("listFiles").addEventListener("click", async () => {
+  const r = await message("mcp-tool", { name: "list_files", args: { path: $("listPath").value.trim() } });
+  addBubble("system", JSON.stringify(r, null, 2), "Own MCP authorized-root file listing");
+});
 $("send").addEventListener("click", async () => {
   const prompt = $("prompt").value.trim(); if (!prompt) return;
   $("prompt").value = ""; addBubble("user", prompt); await saveMemory("user", prompt);

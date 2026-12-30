@@ -4,6 +4,7 @@
 <header><div class="brand"><div class="orb" aria-hidden="true"></div><div><strong>HeavenzFire</strong><small>Spirit Intelligence · local-first</small></div></div><button id="settings" title="Settings">⚙</button></header>
 <section class="identity"><div class="avatar" aria-hidden="true"><span></span></div><div><h1>Spirit Mirror</h1><p id="brainState">Brain: dots-router · qwen2.5:0.5b</p><label>Embodiment reference <select id="form"><option value="sophia">Sophia · reference only</option><option value="azazel">Azazel · reference only</option></select></label></div></section>
 <div class="status"><span id="connection" class="pill">MCP not checked</span><span id="hosted" class="pill gap">Hosted GAP until proven</span></div>
+<section class="toolbox"><div class="actions"><button id="bridgeStatus">Bridge status</button><input id="listPath" aria-label="Authorized-root relative path" placeholder="Relative folder path (optional)"><button id="listFiles">List files</button></div><small>Read-only own-MCP tools. No file-content reads or filesystem writes exposed.</small></section>
 <main id="conversation" aria-live="polite"><article class="system">Human authority is active. No spend, secrets, external sends, or physical actuation. One local MCP connection only.</article></main>
 <div class="controls">
 <label class="consent"><input type="checkbox" id="hostedConsent"> For this turn only: allow hosted fallback via my own MCP (GPT → Gemini → Grok). This may transmit this prompt externally.</label>

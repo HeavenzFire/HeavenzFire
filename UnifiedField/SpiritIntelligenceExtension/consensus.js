@@ -19,7 +19,7 @@ export function decideConsensus(votes, quorum = 2) {
     grouped.get(key).push(vote.agent);
   }
   const ranked = [...grouped.entries()].map(([text, agents]) => ({ text, agents: [...new Set(agents)].sort() }))
-    .sort((a, b) => b.agents.length - a.agents.length || a.text.localeCompare(b.text, "en"));
+    .sort((a, b) => b.agents.length - a.agents.length || (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
   const winner = ranked[0];
   if (!winner || winner.agents.length < quorum) {
     return { status: "NO_QUORUM", quorum, voteCount: votes.length, candidates: ranked, decision: null };
