@@ -168,8 +168,8 @@ test('manifest rejects more than sixteen parallel slots', t => {
 
 test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
   assert.throws(() => createOrchestrator({ host: '0.0.0.0' }), /configuration_invalid/);
-  assert.throws(() => createOrchestrator({ ollamaUrl: 'http://192.168.1.10:11434' }), /ollama_must_be_loopback_without_credentials/);
-  assert.throws(() => createOrchestrator({ ollamaUrl: 'https://example.com' }), /ollama_must_be_loopback_without_credentials/);
+  assert.throws(() => createOrchestrator({ ollamaUrl: 'http://192.168.1.10:11434' }), /ollama_must_use_http_loopback_without_credentials/);
+  assert.throws(() => createOrchestrator({ ollamaUrl: 'https://example.com' }), /ollama_must_use_http_loopback_without_credentials/);
 });
 
 test('proposal cannot run until explicit approval and then fans out to all 16 roles', async () => {
