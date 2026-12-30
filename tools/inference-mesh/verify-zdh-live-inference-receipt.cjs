@@ -2,7 +2,7 @@
 const fs=require('node:fs'),crypto=require('node:crypto'),{execFileSync}=require('node:child_process');
 const TRUSTED_SIGNER='ZDH evidence key';
 const TRUSTED_PUBLIC_KEY_PEM='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA1o66qILe3j9qtT5eXM+7/JC+Hysspu2YSL45WbQhKvA=\n-----END PUBLIC KEY-----\n';
-const EVIDENCE_ONLY_PATHS=['production-freeze/evidence/zdh-live-inference-receipt.v1.json','production-freeze/manifest.json','tools/inference-mesh/verify-zdh-live-inference-receipt.cjs','tools/inference-mesh/verify-zdh-live-inference-receipt.test.cjs'].sort();
+const EVIDENCE_ONLY_PATHS=['production-freeze/evidence/zdh-live-inference-receipt.v1.json','production-freeze/manifest.json'].sort();
 function fail(reason,extra={}){return{valid:false,status:'FAIL',reason,...extra};}
 function verify(r,expectedHead){
  if(!r||typeof r!=='object'||!r.payload)return fail('receipt_shape_invalid');const p=r.payload;
