@@ -1,3 +1,4 @@
+# Exact-head trigger refresh after PR790 freeze allowlist merge; no behavior change.
 name: Dots Cascade 10000
 # Exact-HEAD rerun: supplied events stay separate; local 100-token benchmark only; zero live is GAP.
 # Signoff HEAD refreshed after duplicate proof workflow removal; no external pulls.
