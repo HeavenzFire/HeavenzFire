@@ -29,6 +29,6 @@ const pair=crypto.generateKeyPairSync('ed25519'),canonical=canonicalize(body),si
 if(!verified)throw new Error('cascade_signature_invalid');
 const output=path.resolve(process.env.HF_CASCADE_PROOF_OUT||'cascade-proof.json');
 fs.mkdirSync(path.dirname(output),{recursive:true});
-fs.writeFileSync(output,JSON.stringify({...body,signing:{algorithm:'Ed25519',publicKey,signature,verified}},null,2)+'\\n');
+fs.writeFileSync(output,JSON.stringify({...body,signing:{algorithm:'Ed25519',publicKey,signature,verified}},null,2)+'\n');
 console.log(JSON.stringify({status:body.status,commitSha:head,agentsCompleted:agents.length,uniqueAgents,waves:6,shards:shards.length,expectedShards:120,missingShards:missingShards.length,invalidShards:invalidShards.length,signatureVerified:verified}));
 if(!complete)process.exitCode=1;
