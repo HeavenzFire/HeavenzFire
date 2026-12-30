@@ -24,7 +24,8 @@ function unsignedPayload(audit) {
   return { version: VERSION, ...unsigned };
 }
 function canonicalPayload(audit) {
-  return Buffer.from(canonical(unsignedPayload(audit)), 'utf8');
+  const { version, ...payload } = unsignedPayload(audit);
+  return Buffer.from('{"version":' + JSON.stringify(version) + ',' + canonical(payload).slice(1), 'utf8');
 }
 function entryHash(seq, event, previousHash) {
   return sha256({ seq, event, previousHash });
@@ -39,8 +40,7 @@ function build(input, privateKey) {
   const entries = Array.isArray(input.entries) ? input.entries.map((entry, index) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !Object.hasOwn(entry, 'event')) throw new TypeError('audit_event_invalid');
     const seq = index + 1;
-    const previousHash = index === 0 ? null : undefined;
-    return { seq, event: entry.event, hash: entryHash(seq, entry.event, previousHash) };
+    return { seq, event: entry.event, hash: '' };
   }) : [];
   // The chain uses the prior computed digest, making every later record commit to its history.
   let previousHash = null;
@@ -60,7 +60,7 @@ function build(input, privateKey) {
 }
 function validTimestamp(value) {
   return typeof value === 'string' &&
-    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value) &&
     Number.isFinite(Date.parse(value));
 }
 function validSchema(audit) {

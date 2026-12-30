@@ -52,7 +52,8 @@ function unsignedPayload(report) {
 }
 
 function canonicalPayload(report) {
-  return Buffer.from(canonical({ version: VERSION, ...unsignedPayload(report) }), 'utf8');
+  const unsigned = unsignedPayload(report);
+  return Buffer.from('{"version":' + JSON.stringify(VERSION) + ',' + canonical(unsigned).slice(1), 'utf8');
 }
 
 function validMetadata(input) {

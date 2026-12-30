@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { runForkedDotBatch } = require('./forked-dot-pool.cjs');
+const { runForkedDotBatch, parsePssBytes, selectObservedMemoryBytes } = require('./forked-dot-pool.cjs');
 
 test('forked pool recovers killed OS workers and signs one terminal receipt per Dot', async () => {
   const dots = Array.from({ length: 1000 }, (_, i) => ({ id: 'test-dot-' + i, value: i }));
@@ -20,7 +20,7 @@ test('forked pool recovers killed OS workers and signs one terminal receipt per 
   assert.equal(result.spawnWaveIntervalMs, 50);
   assert.equal(result.startupTimeoutMs, 120000);
   assert.equal(result.rssGuardBytes, Math.floor(3.5 * 1024 * 1024 * 1024));
-  assert.deepEqual(result.workerExecArgv, ['--max-old-space-size=16', '--max-semi-space-size=2', '--no-opt', '--v8-pool-size=1']);
+  assert.deepEqual(result.workerExecArgv, ['--max-old-space-size=8', '--max-semi-space-size=1', '--no-opt', '--jitless', '--v8-pool-size=1']);
   assert.ok(result.peakWorkerPssBytes > 0);
   assert.ok(result.startupDurationMs > 0);
   assert.ok(result.startupReadyWorkers >= 32);
@@ -36,4 +36,21 @@ test('forked pool rejects traversal identifiers, structured IPC payloads, and ov
   await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'safe-dot', value: { nested: true } }], workers: 1 }), /dot_value_invalid/);
   await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'safe-dot', value: 'x'.repeat(12001) }], workers: 1 }), /dot_value_invalid/);
   await assert.rejects(() => runForkedDotBatch({ dots: [{ id: 'safe-dot', value: 1, delayMs: 2001 }], workers: 1 }), /dot_delay_invalid/);
+});
+
+test('PSS parser reads Linux smaps_rollup values with ordinary whitespace', () => {
+  assert.equal(parsePssBytes(['Rss: 4096 kB', 'Pss: 123 kB'].join(String.fromCharCode(10))), 123 * 1024);
+  assert.equal(parsePssBytes('Rss: 4096 kB'), 0);
+});
+
+test('RSS guard prefers cgroup physical-memory delta over all process RSS estimates', () => {
+  assert.equal(selectObservedMemoryBytes({ cgroupMemoryChecked: true, peakCgroupMemoryBytes: 2_000, pssMeasurementAvailable: true, peakPssPlusParentRssBytes: 3_000, peakTotalRssBytes: 4_000 }), 2_000);
+});
+
+test('RSS guard uses PSS plus parent RSS rather than double-counted worker RSS when available', () => {
+  assert.equal(selectObservedMemoryBytes({ cgroupMemoryChecked: false, pssMeasurementAvailable: true, peakPssPlusParentRssBytes: 2_300, peakTotalRssBytes: 4_000 }), 2_300);
+});
+
+test('RSS guard conservatively falls back to summed RSS if PSS cannot be measured', () => {
+  assert.equal(selectObservedMemoryBytes({ cgroupMemoryChecked: false, pssMeasurementAvailable: false, peakPssPlusParentRssBytes: 0, peakTotalRssBytes: 4_000 }), 4_000);
 });

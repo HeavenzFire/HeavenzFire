@@ -101,6 +101,7 @@ function createQuotaScheduler(options = {}) {
     return new Promise((resolve, reject) => {
       const item = { ...request, invoke, resolve, reject, deadlineAt, sequence: ++sequence };
       item.deadlineTimer = setTimeout(() => pump(), Math.max(1, deadlineAt - Date.now()));
+      if (item.deadlineTimer && typeof item.deadlineTimer.ref === 'function') item.deadlineTimer.ref();
       queue.push(item);
       queue.sort((a, b) => a.deadlineAt - b.deadlineAt || a.sequence - b.sequence);
       pump();

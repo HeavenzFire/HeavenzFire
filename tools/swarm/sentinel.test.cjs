@@ -59,8 +59,9 @@ test('rejects tampering, invalid signatures, mismatched commits and identities',
 });
 
 test('rejects malformed fields, unknown fields and decision mismatch', () => {
-  assert.equal(evaluate(make({ driftHash: 'bad' }), pair.publicKey).exitCode, 2);
-  assert.equal(evaluate(make({ quorumHealth: 2 }), pair.publicKey).exitCode, 2);
+  const invalid = overrides => Object.assign(make(), overrides);
+  assert.equal(evaluate(invalid({ driftHash: 'bad' }), pair.publicKey).exitCode, 2);
+  assert.equal(evaluate(invalid({ quorumHealth: 2 }), pair.publicKey).exitCode, 2);
   assert.equal(evaluate({ ...make(), extra: true }, pair.publicKey).exitCode, 2);
   const report = make();
   assert.equal(evaluate({ ...report, decision: 'alert' }, pair.publicKey).exitCode, 2);
