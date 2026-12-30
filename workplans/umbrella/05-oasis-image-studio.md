@@ -18,7 +18,7 @@ M2 baseline commit, adapter contract, fake-provider transcript, asset hashes, jo
 - Branch-only. Never write to main, merge, or push to main.
 - No spend, external contact, credential collection, or production deployment.
 - Record claimed and measured separately; a source file or synthetic test is not production evidence.
-- Muse independently verifies exact commit, test execution, artifacts, and limitations.
+- A named independent technical reviewer verifies exact commit, test execution, artifacts, and limitations; advisory personas are not mandatory technical signers.
 ## Generation wiring — 2026-12-16
 
 - Baseline OASIS implementation exists at `src/oasis/` (local image index/cache); this branch now adds `src/oasis/generation.py` and `tests/test_oasis_generation.py`.
@@ -26,4 +26,4 @@ M2 baseline commit, adapter contract, fake-provider transcript, asset hashes, jo
 - Provider is injected; no generation model, remote adapter, credential, network client, or telemetry is bundled. Fake-provider fixtures are not visual-generation quality evidence.
 - GitHub Actions exact implementation head `1d95c44aa418d8a838416b330e64d5cbf5a5f6ae`, run `49905343462`: **21 passed, 0 failed** (12 existing bridge tests + 9 generation tests).
 - Later commits `52b37abf2d643d9c094b8d5738bef4a20f6d8047` and `753ffb6ee80f4a43ea6a58f10256deba7bb12b7c` are README/evidence documentation only; implementation and tests are unchanged from the tested head.
-- Muse independent rerun remains pending. No production provider, model, UI generation path, remote call, or production readiness is claimed.
+- Independent reviewer rerun remains pending. No production provider, model, UI generation path, remote call, or production readiness is claimed.
