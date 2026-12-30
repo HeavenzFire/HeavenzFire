@@ -64,10 +64,10 @@ async function main() {
   const output = path.resolve(process.env.HF_LIVE_INFERENCE_RECEIPT_PATH ||
     path.join(process.cwd(), 'artifacts', 'head-proof', 'live-inference-receipt.json'));
   fs.mkdirSync(path.dirname(output), { recursive: true });
-  fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\\n', { mode: 0o600 });
+  fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + String.fromCharCode(10), { mode: 0o600 });
   process.stdout.write(JSON.stringify({ status: receipt.status, liveInferenceCount, engine,
     modelId: receipt.modelId, latencyMs: receipt.latencyMs, tokenCount: receipt.tokenCount,
-    tokensPerSecond, reason, modelPulls: 0, spendUsd: 0, artifact: output }) + '\\n');
+    tokensPerSecond, reason, modelPulls: 0, spendUsd: 0, artifact: output }) + String.fromCharCode(10));
   if (!receipt.signing.verified) process.exitCode = 2;
 }
-main().catch(error => { process.stderr.write(String(error && error.message || error) + '\\n'); process.exitCode = 1; });
+main().catch(error => { process.stderr.write(String(error && error.message || error) + String.fromCharCode(10)); process.exitCode = 1; });
