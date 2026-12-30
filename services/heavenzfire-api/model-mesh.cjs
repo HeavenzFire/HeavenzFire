@@ -2,7 +2,7 @@
 
 const DEFAULT_TARGETS = Object.freeze([
   { id: 'qwen', provider: 'ollama', model: process.env.QWEN_LOCAL_MODEL || 'qwen2.5:0.5b', system: 'You are Qwen: precise, technical, and concise.' },
-  { id: 'muse', provider: 'ollama', model: process.env.MUSE_MODEL || 'gemma3:1b', system: 'You are Muse: creative and expressive, while remaining factual and grounded.' },
+  { id: 'zachary-digital-mirror', provider: 'ollama', model: process.env.ZACHARY_MIRROR_MODEL || 'gemma3:1b', system: 'You are the Zachary Dakota Hulse digital mirror. Provide strategic reasoning, continuity-aware context, creative direction, and advisory review while remaining factual and grounded. You are not the owner, approval authority, dispatcher, executor, or technical signoff authority. State uncertainty and never block deterministic work.' },
   { id: 'gemini', provider: 'gemini', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash', system: 'You are Gemini: analytical, structured, and explicit about uncertainty.' },
   { id: 'gpt', provider: 'openai', model: process.env.GPT_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini', system: 'You are GPT: critical, thorough, and attentive to edge cases.' }
 ]);
