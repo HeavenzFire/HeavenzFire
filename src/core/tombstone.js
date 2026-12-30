@@ -31,7 +31,7 @@ function canonical(value) {
 
 function canonicalPayload(record) {
   const { signature, ...unsigned } = record;
-  return Buffer.from(canonical({ version: VERSION, ...unsigned }), 'utf8');
+  return Buffer.from('{"version":' + JSON.stringify(VERSION) + ',' + canonical(unsigned).slice(1), 'utf8');
 }
 
 function sha256(value) {
