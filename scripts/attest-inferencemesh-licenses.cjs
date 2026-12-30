@@ -6,14 +6,14 @@ const path = require('node:path');
 const file = path.resolve(__dirname, '../artifacts/inference-mesh/license-attestations.json');
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
 const expected = [
+  'hf-inference-whisper',
   'hf-inference-embeddings',
-  'hf-inference-llama-cpp',
   'hf-inference-ollama',
+  'hf-inference-llama-cpp',
   'hf-inference-openai-compat',
-  'hf-inference-supplied-gemini',
   'hf-inference-supplied-gpt',
-  'hf-inference-supplied-muse',
-  'hf-inference-whisper'
+  'hf-inference-supplied-gemini',
+  'hf-inference-supplied-muse'
 ].sort();
 const required = ['licenseExpression', 'evidenceUrl', 'evidenceSha256', 'reviewedBy', 'reviewedAt', 'scope'];
 const errors = [];
