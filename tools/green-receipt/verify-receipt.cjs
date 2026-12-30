@@ -7,6 +7,7 @@ const REQUIRED = ['consensus', 'inferenceThroughput', 'swarmLifecycle', 'control
 const DAY = 24 * 60 * 60 * 1000;
 const { verifyInferenceEvidence } = require('./inference-evidence.cjs');
 const { verifySwarmLifecycleEvidence } = require('./swarm-lifecycle-evidence.cjs');
+const { verifyEvidenceDocument } = require('./verify-zdh-external-evidence.cjs');
 function canonical(value) {
   if (value === null || typeof value !== 'object') {
     const encoded = JSON.stringify(value);
@@ -41,6 +42,12 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   } catch { return fail('signature_invalid'); }
   if (p.schema === 'heavenzfire.local-green-receipt.v1') {
     if (p.commit !== e.commitSha || !COMMIT.test(p.tree || '')) return fail('commit_tree_binding_mismatch');
+    if (!p.zdhExternalEvidence || typeof p.zdhExternalEvidence !== 'object') return fail('zdh_external_evidence_missing');
+    let zdhDocument;
+    try { zdhDocument = JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '../../production-freeze/evidence/zdh-llama-server-evidence.v1.json'), 'utf8')); }
+    catch { return fail('zdh_external_evidence_source_missing'); }
+    const zdhExpected = verifyEvidenceDocument(zdhDocument, { expectedCommit: p.commit, resolveCommit: prefix => p.zdhExternalEvidence.resolvedSourceCommit });
+    if (canonical(p.zdhExternalEvidence) !== canonical(zdhExpected)) return fail('zdh_external_evidence_invalid');
     const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
     if (!evidence.valid) return fail('inference_evidence_invalid');
     const gate = e.gates.find(item => item && item.name === 'inferenceThroughput');
