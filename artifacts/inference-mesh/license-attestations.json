@@ -60,7 +60,10 @@
         "timezone": "America/Chicago",
         "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
         "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+      },
+      "modelUseAllowed": false,
+      "providerUseAllowed": false,
+      "adapterSourceUseAllowed": true
     },
     {
       "repository": "hf-inference-embeddings",
@@ -120,7 +123,10 @@
         "timezone": "America/Chicago",
         "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
         "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+      },
+      "modelUseAllowed": false,
+      "providerUseAllowed": false,
+      "adapterSourceUseAllowed": true
     },
     {
       "repository": "hf-inference-ollama",
@@ -180,7 +186,10 @@
         "timezone": "America/Chicago",
         "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
         "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+      },
+      "modelUseAllowed": false,
+      "providerUseAllowed": false,
+      "adapterSourceUseAllowed": true
     },
     {
       "repository": "hf-inference-llama-cpp",
@@ -240,7 +249,10 @@
         "timezone": "America/Chicago",
         "source": "owner authorization recorded in artifacts/inference-mesh/owner-authorization-2026-12-29.json",
         "authorizationScope": "Proceed with integration and evidence review; does not replace provider terms or model/dataset/tokenizer grants."
-      }
+      },
+      "modelUseAllowed": false,
+      "providerUseAllowed": false,
+      "adapterSourceUseAllowed": true
     },
     {
       "repository": "hf-inference-openai-compat",
