@@ -8,7 +8,7 @@
     {
       "name": "hf-inference-ollama",
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "ollama",
       "licenseRequirements": {
@@ -51,7 +51,7 @@
     },
     {
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
       "name": "hf-inference-llama-cpp",
@@ -135,7 +135,7 @@
     },
     {
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
       "name": "hf-inference-openai-compat",
@@ -200,7 +200,7 @@
     {
       "name": "hf-inference-whisper",
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "whisper",
       "licenseRequirements": {
@@ -244,7 +244,7 @@
     {
       "name": "hf-inference-embeddings",
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "embeddings",
       "licenseRequirements": {
@@ -288,7 +288,7 @@
     {
       "name": "hf-inference-supplied-gpt",
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gpt",
       "licenseRequirements": {
@@ -329,7 +329,7 @@
     {
       "name": "hf-inference-supplied-gemini",
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gemini",
       "licenseRequirements": {
@@ -370,7 +370,7 @@
     {
       "name": "hf-inference-supplied-muse",
       "visibility": "private",
-      "status": "existing-private-adapter-merged-to-hardbake-integration",
+      "status": "existing-private-adapter-branch-committed",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "muse",
       "licenseRequirements": {
