@@ -242,14 +242,14 @@
     },
     "zdhLiveInferenceReceipt": {
       "status": "PENDING_WORKFLOW_VERIFICATION",
-      "sourceHead": "926bb0ba1b5c3d7c5ab89722cb724f38bec078f7",
-      "canonicalSha256": "bf3976c98e25e9c650b77010362df318bb89cf5e660d62481a79e14d00445bbb",
-      "canonicalSha256IndependentlyRecomputed": true,
-      "signatureIndependentlyVerified": true,
+      "sourceHead": "18619c14671e638829920150df067b0352d7357a",
+      "canonicalSha256": "aad9ccd0eb1e68c0000a871c2f9440250d88ae798dd2a0dec787b43c0d222ce6",
+      "canonicalSha256IndependentlyRecomputed": false,
+      "signatureIndependentlyVerified": false,
       "signer": "ZDH evidence key",
-      "receiptFileSha256": "7ddcc71b173d89a3386792daee991bdef093b04f1a5bad1ed6d93b76a20a103a",
-      "receiptFileSha256Claimed": "7ddcc71b173d89a3386792daee991bdef093b04f1a5bad1ed6d93b76a20a103a",
-      "receiptFileSha256ClaimIndependentlyVerified": true,
+      "receiptFileSha256": "7d491e6ebef0cf6305af7a00ac26fa5766960249c4bf4aa0fbdf95803f23f83f",
+      "receiptFileSha256Claimed": "7d491e6ebef0cf6305af7a00ac26fa5766960249c4bf4aa0fbdf95803f23f83f",
+      "receiptFileSha256ClaimIndependentlyVerified": false,
       "receiptFileSha256ClaimDiscrepancy": null,
       "model": "qwen2.5:0.5b",
       "modelBlobSha256": "c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515",
@@ -257,12 +257,12 @@
       "endpoint": "127.0.0.1:18080/completion",
       "tokensPredicted": 100,
       "tokensEvaluated": 16,
-      "predictedPerSecond": 20.987537854416445,
-      "predictedMs": 4717.085,
-      "wallMs": 5413,
+      "predictedPerSecond": 18.720632008536608,
+      "predictedMs": 5288.283,
+      "wallMs": 6455,
       "network": "loopback-only",
       "spendUsd": 0,
-      "boundAt": "2026-12-30T19:29:27.697Z",
+      "boundAt": "2026-12-30T19:44:23.200Z",
       "bindingPolicy": "source_head is the immediate code ancestor; independently derived Git diff from source_head through binding commit must contain exactly the receipt and manifest paths; manifest.receiptFileSha256 is the SHA-256 of the exact written receipt bytes and receiptFileSha256Claimed is set to that same independently computed digest",
       "evidenceOnlyBinding": true,
       "freshReceiptRequired": false
@@ -482,5 +482,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "9885dc28c1d640de2b41b101b88731646dec417b9d49f03d1c5e6877cb610cad"
+  "manifestSha256": "03b0e11dfb5b96e332092b224e88068b41b4508436e5f8c07d410e70d437e510"
 }
