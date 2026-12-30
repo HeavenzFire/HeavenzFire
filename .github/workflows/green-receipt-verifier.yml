@@ -31,6 +31,7 @@ on:
       - '.github/workflows/green-receipt-verifier.yml'
       - '.github/workflows/head-proof.yml'
       - '.github/workflows/live-inference-benchmark.yml'
+      - '.github/workflows/dots-500-cloud.yml'
 permissions:
   contents: read
 concurrency:
