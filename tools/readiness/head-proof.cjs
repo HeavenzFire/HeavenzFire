@@ -1,5 +1,5 @@
 'use strict';
-// Cascade proof v1 contains 120 shard receipts across six waves.
+// Verify v2 cascade shard-integrity evidence without overstating logical records as independent worker execution.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -83,10 +83,14 @@ function evaluate({headSha,gitHead,gitTree,launch,inference,liveInference,cascad
     /^[a-f0-9]{64}$/.test(liveInference.outputSha256 || '') &&
     liveInference.modelPulls === 0 && liveInference.externalNetworkCalls === 0 &&
     liveInference.spendUsd === 0 && verifySignedDocument(liveInference);
-  const cascadePass = !!cascade && cascade.schema === 'heavenzfire.cascade-proof.v1' && cascade.commitSha === gitHead && cascade.agentsCompleted === 10000 && cascade.uniqueAgents === 10000 && cascade.waves === 6 && cascade.shards === 120 && cascade.allCompleted === true && cascade.signing && cascade.signing.algorithm === 'Ed25519' && cascade.signing.verified === true && (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
+  const cascadeSignatureValid = !!cascade && cascade.signing && cascade.signing.algorithm === 'Ed25519' && cascade.signing.verified === true && (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
+  // v2 proves 10,000 unique logical shard records; it explicitly does NOT prove 10,000 independent workers.
+  const cascadePass = !!cascade && cascade.schema === 'heavenzfire.cascade-proof.v2' && cascade.status === 'PASS' && cascade.commitSha === gitHead && cascade.logicalRecordsValidated === 10000 && cascade.uniqueLogicalRecords === 10000 && cascade.waves === 6 && cascade.shards === 120 && cascade.expectedShards === 120 && cascade.allRecordsValid === true && cascade.executionKind === 'logical_shard_file_audit_not_agent_execution' && cascade.liveModelInference === false && cascade.independentWorkerExecutionVerified === false && cascadeSignatureValid;
   const evidenceSignatures = launchSignature.summarySignatureVerified === true &&
     launchSignature.workerReceiptsVerified === true && suppliedPass && !!liveInference && verifySignedDocument(liveInference) && verifySignedDocument(cascade);
-  const swarmLifecycle = launchPass && killRestart && cascadePass && commitBinding &&
+  // Do not promote a logical shard-file audit into independent swarm execution evidence.
+  const swarmLifecycle = launchPass && killRestart && cascadePass && cascade.independentWorkerExecutionVerified === true &&
+    cascade.executionKind === 'independent_worker_execution' && commitBinding &&
     launchSignature.summarySignatureVerified === true && launchSignature.workerReceiptsVerified === true && verifySignedDocument(cascade);
   const gates = {launch:launchPass,killRestart,suppliedResults:suppliedPass,
     inferenceThroughput:throughputPass,swarmLifecycle,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
@@ -125,7 +129,7 @@ function main() {
       launch:{receiptSha256:sha256(fs.readFileSync(launchPath)),metrics:launch.metrics,verification:launch.verification},
       inference:{receiptSha256:sha256(fs.readFileSync(inferencePath)),actualInference:inference.counts.actualInference,suppliedResult:inference.counts.suppliedResult,failClosed:inference.failClosed},
       liveInference:{receiptSha256:sha256(fs.readFileSync(liveInferencePath)),status:liveInference.status,sourceCommitSha:liveInference.sourceCommitSha,sourceTreeSha:liveInference.sourceTreeSha,liveInferenceCount:liveInference.liveInferenceCount,suppliedResultCount:liveInference.suppliedResultCount,requestedTokenCount:liveInference.requestedTokenCount,modelId:liveInference.modelId,latencyMs:liveInference.latencyMs,requestLatencyMs:liveInference.requestLatencyMs,tokenCount:liveInference.tokenCount,tokensPerSecond:liveInference.tokensPerSecond},
-      cascade:{proofSha256:sha256(fs.readFileSync(cascadePath)),agentsCompleted:cascade.agentsCompleted,uniqueAgents:cascade.uniqueAgents,waves:cascade.waves,shards:cascade.shards},
+      cascade:{proofSha256:sha256(fs.readFileSync(cascadePath)),schema:cascade.schema,status:cascade.status,logicalRecordsValidated:cascade.logicalRecordsValidated,uniqueLogicalRecords:cascade.uniqueLogicalRecords,waves:cascade.waves,shards:cascade.shards,executionKind:cascade.executionKind,independentWorkerExecutionVerified:cascade.independentWorkerExecutionVerified},
       requestedHeadSha:headSha
     }
   };
