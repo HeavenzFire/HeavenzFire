@@ -1,5 +1,7 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const {execFileSync}=require('node:child_process');
+const {inspectBoundZdhEvidence}=require('./bound-evidence.cjs');
 const {canonical,sha256,verifyReceipt}=require('./verify-receipt.cjs');
 const {evaluateLiveInferenceReceipt,canonical:evidenceCanonical}=require('./inference-evidence.cjs');
 const {signEnvelope}=require('../readiness/head-proof.cjs');
@@ -21,7 +23,7 @@ const gates=[
 ];
 function signed(overrides={}){
  const envelope={commitSha:commit,envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:gates.map(g=>({...g})),timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
- const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),hostedInferenceStatus:(overrides.inferenceEvidence||inferenceEvidence).reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':((overrides.inferenceEvidence||inferenceEvidence).status==='PASS'?'PASS':'GAP'),zdhEvidenceStatus:'HOLD',testedHead:overrides.testedHead||commit,swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||makeSwarmEvidence(overrides.sourceHead||overrides.testedHead||commit)),envelope};
+ const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),hostedInferenceStatus:overrides.hostedInferenceStatus||((overrides.inferenceEvidence||inferenceEvidence).reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':((overrides.inferenceEvidence||inferenceEvidence).status==='PASS'?'PASS':'GAP')),zdhEvidenceStatus:overrides.zdhEvidenceStatus||'HOLD',bindingCommit:overrides.bindingCommit,sourceHead:overrides.sourceHead,testedHead:overrides.testedHead||commit,zdhEvidence:overrides.zdhEvidence?structuredClone(overrides.zdhEvidence):undefined,swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||makeSwarmEvidence(overrides.sourceHead||overrides.testedHead||commit)),envelope};
  if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.gates)payload.envelope.gates=overrides.gates;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
  return{algorithm:'Ed25519',payload,signature:crypto.sign(null,Buffer.from(canonical(payload)),pair.privateKey).toString('base64')};
 }
@@ -42,6 +44,21 @@ test('signed receipt binds lifecycle evidence to testedHead distinct from merge 
 
 test('legacy Green receipt without bound ZDH evidence cannot be production eligible',()=>{const r=check(signed());assert.equal(r.ok,true);assert.equal(r.productionEligible,false);assert.equal(r.zdhEvidenceVerified,false);assert.equal(r.readiness,'HOLD');});
 
-test('LIVE_INFERENCE_PROBE_GAP is reported as hosted GAP and blocks production eligibility',()=>{const gap=evaluateLiveInferenceReceipt(makeGapReceipt(),commit,tree),gs=gates.map(g=>({...g}));gs[1]={name:'inferenceThroughput',status:'gap',metric:null};const r=check(signed({gates:gs,inferenceEvidence:gap}));assert.equal(r.ok,true);assert.equal(r.hostedInferenceStatus,'GAP');assert.equal(r.productionEligible,false);assert.equal(r.readiness,'HOLD');assert.equal(r.reason,'gate_gap:inferenceThroughput');});
+test('LIVE_INFERENCE_PROBE_GAP remains distinguished while bound ZDH PASS plus lifecycle PASS permits production eligibility',()=>{
+ const root=path.resolve(__dirname,'../..'),manifest=JSON.parse(fs.readFileSync(path.join(root,'production-freeze/manifest.json'),'utf8'));
+ const bindingCommit=execFileSync('git',['log','-1','--format=%H','--','production-freeze/manifest.json'],{cwd:root,encoding:'utf8'}).trim();
+ const sourceHead=manifest.evidence.zdhLiveInferenceReceipt.sourceHead;
+ const zdh=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit,bindingCommit);
+ const gap=evaluateLiveInferenceReceipt(makeGapReceipt(),commit,tree),gs=gates.map(g=>({...g}));
+ gs[1]={name:'inferenceThroughput',status:'pass',metric:zdh.derivedTokensPerSecond};
+ const lifecycle=makeSwarmEvidence(sourceHead);
+ const r=check(signed({gates:gs,inferenceEvidence:gap,bindingCommit,sourceHead,testedHead:bindingCommit,zdhEvidence:zdh,zdhEvidenceStatus:'PASS',swarmLifecycleEvidence:lifecycle}));
+ assert.equal(r.ok,true);assert.equal(r.hostedInferenceStatus,'GAP');assert.equal(r.zdhEvidenceVerified,true);assert.equal(r.lifecycleEvidenceVerified,true);
+ assert.deepEqual(r.gapGates,[]);assert.equal(r.productionEligible,true);assert.equal(r.readiness,'PASS');assert.equal(r.reason,null);
+});
+test('hosted GAP cannot override a missing ZDH binding or lifecycle proof',()=>{
+ const gap=evaluateLiveInferenceReceipt(makeGapReceipt(),commit,tree),gs=gates.map(g=>({...g}));gs[1]={name:'inferenceThroughput',status:'pass',metric:10};
+ const r=check(signed({gates:gs,inferenceEvidence:gap}));assert.equal(r.ok,true);assert.equal(r.hostedInferenceStatus,'GAP');assert.equal(r.productionEligible,false);assert.equal(r.readiness,'HOLD');assert.equal(r.reason,'production_evidence_incomplete');
+});
 test('tampered hosted status is rejected even when payload is re-signed',()=>{const r=signed();r.payload.hostedInferenceStatus='GAP';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});
 test('tampered ZDH status cannot claim PASS without bound ZDH evidence',()=>{const r=signed();r.payload.zdhEvidenceStatus='PASS';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});

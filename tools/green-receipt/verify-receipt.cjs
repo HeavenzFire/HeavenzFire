@@ -85,12 +85,13 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   const zdhVerified = p.schema === 'heavenzfire.local-green-receipt.v1' && !!zdhVerification && zdhVerification.valid === true;
   const lifecycleVerified = p.schema === 'heavenzfire.local-green-receipt.v1' &&
     verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.sourceHead || p.testedHead || p.commit, p.testedHead || p.commit).status === 'PASS';
-  const hostedInferenceVerified = p.hostedInferenceStatus === 'PASS';
-  const productionEligible = gapGates.length === 0 && zdhVerified && lifecycleVerified && hostedInferenceVerified;
+  // Hosted inference availability is reported independently. A signed, exact-bound ZDH
+  // measurement satisfies the inferenceThroughput gate even when the hosted probe is GAP.
+  const productionEligible = gapGates.length === 0 && zdhVerified && lifecycleVerified;
   return { ok: true, readiness: productionEligible ? 'PASS' : 'HOLD', offlineEligible: gapGates.length === 0,
     productionEligible, hostedInferenceStatus: p.hostedInferenceStatus || (p.inferenceEvidence && p.inferenceEvidence.status === 'BLOCKED' ? 'GAP' : 'PASS'),
     zdhEvidenceVerified: zdhVerified, lifecycleEvidenceVerified: lifecycleVerified,
-    gapGates, reason: productionEligible ? null : (gapGates.length ? 'gate_gap:' + gapGates.join(',') : (!hostedInferenceVerified ? 'hosted_inference_gap' : 'production_evidence_incomplete')), commitSha: e.commitSha, ageMs: age };
+    gapGates, reason: productionEligible ? null : (gapGates.length ? 'gate_gap:' + gapGates.join(',') : 'production_evidence_incomplete'), commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
   if (argv.length !== 4 || argv[2] !== '--commit' || !COMMIT.test(argv[3])) {
