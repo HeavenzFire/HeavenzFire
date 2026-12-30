@@ -67,3 +67,4 @@ jobs:
 
 # hardbake exact-head proof dispatch marker
 # Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
+# Fresh exact-head evidence after explicit freeze allowlist correction; comment-only.
