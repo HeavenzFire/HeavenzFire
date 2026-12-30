@@ -56,7 +56,7 @@ const noticeBytes = readCapture(noticePath, 'adapter-directory-license');
 const noticeSha = noticeBytes ? sha(noticeBytes) : null;
 for (const c of adapterCaptures) {
   const short = String(c.repository || '').split('/').pop();
-  const e = entries.find(x => x?.repository === c.repository);
+  const e = entries.find(x => x?.repository === short);
   if (!expected.includes(short) || c.path !== 'adapters/LICENSE' || c.branch !== 'main' ||
       c.status !== 'UNLICENSED_FAIL_CLOSED_NO_PERMISSION' || c.useAllowed !== false ||
       c.storedAt !== noticePath || c.bytes !== noticeBytes?.length || c.sha256 !== noticeSha ||
@@ -119,5 +119,5 @@ const report = {
   approvalScopeVerified:projectAuth.authorizationStatus === 'APPROVED_FOR_PROJECT_INTEGRATION_AND_EVIDENCE_COLLECTION',
   networkCalls:0, modelPulls:0, spendUsd:0
 };
-process.stdout.write(JSON.stringify(report,null,2)+'\\n');
+process.stdout.write(JSON.stringify(report,null,2)+'\n');
 if (errors.length && !process.argv.includes('--report-only')) process.exitCode=1;
