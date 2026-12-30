@@ -366,3 +366,5 @@ jobs:
 # exact-head-gate-refresh: 2026-12-30T22:43Z
 
 # exact-head evidence refresh after PR798/800 and freeze verification; comment-only marker.
+
+# exact-head seven-gate evidence refresh; comment-only, no behavior change.
