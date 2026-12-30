@@ -233,7 +233,7 @@
     },
     "signoffPack": {
       "path": "production-freeze/signoff/cutover-signoff.v1.json",
-      "sha256": "8babf403e94a7cc579c9d8ae472e63b8bda059ddad869652b53e9c9548a09582",
+      "sha256": "72a01c973ab286f8de1d7a1cf3c92b0405a2d064e7e69080c4de6c612ba97f32",
       "status": "NOT_APPROVED",
       "gateState": "PENDING_CI",
       "productionCutover": false
@@ -327,7 +327,11 @@
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
     "src/cutover/cold-start-burnin.cjs",
-    "tests/cutover/cold-start-burnin.test.cjs"
+    "tests/cutover/cold-start-burnin.test.cjs",
+    "tools/green-receipt/receipt-envelope.cjs",
+    "tools/green-receipt/receipt-envelope.test.cjs",
+    "tools/green-receipt/verify-receipt.cjs",
+    "tools/green-receipt/verify-receipt.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -382,5 +386,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2"
+  "manifestSha256": "11f8253504353961ea2618f8462651ebfcd3a92b3ca847714cc99e7b078d9b65"
 }
