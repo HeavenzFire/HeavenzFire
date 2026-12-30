@@ -19,7 +19,9 @@ test('signed ZDH measurement verifies as provenance but cannot become production
   assert.deepEqual(result.reasons, [
     'original_receipt_bytes_not_verified',
     'model_blob_bytes_not_verified',
-    'signed_source_commit_is_prefix_only'
+    'signed_source_commit_is_prefix_only',
+    'signed_source_tree_missing',
+    'signed_source_commit_not_current_freeze_head'
   ]);
 });
 
