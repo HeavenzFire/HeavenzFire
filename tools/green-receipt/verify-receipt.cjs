@@ -40,6 +40,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     const signature = Buffer.from(receipt.signature, 'base64');
     if (signature.length !== 64 || !crypto.verify(null, Buffer.from(canonical(p)), publicKey, signature)) return fail('signature_invalid');
   } catch { return fail('signature_invalid'); }
+  let zdhVerification = null;
   if (p.schema === 'heavenzfire.local-green-receipt.v1') {
     if (p.commit !== e.commitSha || !COMMIT.test(p.tree || '')) return fail('commit_tree_binding_mismatch');
     const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
