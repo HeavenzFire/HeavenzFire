@@ -1,80 +1,16 @@
 'use strict';
-
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
-const { execFileSync } = require('node:child_process');
-const { createInferenceMesh } = require('../../UnifiedField/LocalOrchestrator/inference-mesh.cjs');
-
-function canonical(value) {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
-  return JSON.stringify(value);
-}
-function sha256(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
-function sign(unsigned) {
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
-  const payload = Buffer.from(canonical(unsigned));
-  const signature = crypto.sign(null, payload, privateKey).toString('base64');
-  const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
-  return { ...unsigned, signing: { algorithm: 'Ed25519', publicKey: publicKeyPem, signature,
-    verified: crypto.verify(null, payload, publicKey, Buffer.from(signature, 'base64')) } };
-}
-async function main() {
-  const engine = process.env.HF_INFER_ENGINE || 'ollama';
-  const mesh = createInferenceMesh({ timeoutMs: 1500 });
-  const runtime = mesh.registry.find(item => item.id === engine);
-  const sourceCommitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const sourceTreeSha = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
-  let result = null, reason = null;
-  try {
-    result = await mesh.infer({ engine, prompt: 'Return exactly: HEAVENZFIRE_LIVE_INFERENCE_OK' });
-    if (!result || result.inference !== true || result.source !== 'local-engine' ||
-        typeof result.modelId !== 'string' || !result.modelId ||
-        !Number.isFinite(result.latencyMs) || result.latencyMs <= 0 ||
-        !Number.isSafeInteger(result.tokenCount) || result.tokenCount <= 0 ||
-        !result.provenance || !/^[a-f0-9]{64}$/.test(result.provenance.inputSha256 || '') ||
-        !/^[a-f0-9]{64}$/.test(result.provenance.outputSha256 || '') ||
-        typeof result.output !== 'string' || !result.output.trim()) {
-      throw new Error('live_inference_receipt_metrics_or_provenance_incomplete');
-    }
-  } catch (error) {
-    reason = String(error && error.message || error).slice(0, 200);
-    result = null;
-  }
-  const liveInferenceCount = result ? 1 : 0;
-  const tokensPerSecond = result ? result.tokenCount / (result.latencyMs / 1000) : null;
-  const unsigned = {
-    schema: 'heavenzfire.live-inference-throughput.v1',
-    status: liveInferenceCount > 0 ? 'PASS' : 'GAP',
-    generatedAt: new Date().toISOString(),
-    engine,
-    runtimeEndpoint: runtime ? runtime.endpoint : null,
-    sourceCommitSha,
-    sourceTreeSha,
-    source: result ? result.source : 'none',
-    modelId: result ? result.modelId : null,
-    liveInferenceCount,
-    suppliedResultCount: 0,
-    latencyMs: result ? result.latencyMs : null,
-    tokenCount: result ? result.tokenCount : 0,
-    tokensPerSecond,
-    inputSha256: result ? result.provenance.inputSha256 : null,
-    outputSha256: result ? result.provenance.outputSha256 : null,
-    reason,
-    modelPulls: 0,
-    externalNetworkCalls: 0,
-    spendUsd: 0,
-    policy: 'one actual inference against an already-running loopback runtime; no model pulls or remote provider calls'
-  };
-  const receipt = sign(unsigned);
-  const output = path.resolve(process.env.HF_LIVE_INFERENCE_RECEIPT_PATH ||
-    path.join(process.cwd(), 'artifacts', 'head-proof', 'live-inference-receipt.json'));
-  fs.mkdirSync(path.dirname(output), { recursive: true });
-  fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + String.fromCharCode(10), { mode: 0o600 });
-  process.stdout.write(JSON.stringify({ status: receipt.status, liveInferenceCount, engine,
-    modelId: receipt.modelId, latencyMs: receipt.latencyMs, tokenCount: receipt.tokenCount,
-    tokensPerSecond, reason, modelPulls: 0, spendUsd: 0, artifact: output }) + String.fromCharCode(10));
-  if (!receipt.signing.verified) process.exitCode = 2;
-}
-main().catch(error => { process.stderr.write(String(error && error.message || error) + String.fromCharCode(10)); process.exitCode = 1; });
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+const {spawn,spawnSync}=require('node:child_process');
+const PROMPT='Write a short neutral continuation of: The local benchmark confirms';
+function canonical(v){if(Array.isArray(v))return'['+v.map(canonical).join(',')+']';if(v&&typeof v==='object')return'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';return JSON.stringify(v);}
+function sha256(v){return crypto.createHash('sha256').update(v).digest('hex');}
+function sign(u){const k=crypto.generateKeyPairSync('ed25519'),b=Buffer.from(canonical(u)),s=crypto.sign(null,b,k.privateKey).toString('base64');return{...u,signing:{algorithm:'Ed25519',publicKey:k.publicKey.export({type:'spki',format:'pem'}).toString(),signature:s,verified:crypto.verify(null,b,k.publicKey,Buffer.from(s,'base64'))}};}
+function executable(n){const r=spawnSync(process.platform==='win32'?'where':'which',[n],{encoding:'utf8',timeout:3000});return r.status===0?(r.stdout.split(/\r?\n/).find(Boolean)||'').trim()||null:null;}
+function findFiles(roots,ext,limit=12){const found=[],q=roots.filter(Boolean).filter(p=>{try{return fs.statSync(p).isDirectory();}catch{return false;}}).map(p=>({p,d:0}));let scanned=0;while(q.length&&found.length<limit&&scanned<500){const x=q.shift();scanned++;let es=[];try{es=fs.readdirSync(x.p,{withFileTypes:true});}catch{continue;}for(const e of es){const f=path.join(x.p,e.name);if(e.isFile()&&e.name.toLowerCase().endsWith(ext)){found.push(f);if(found.length>=limit)break;}else if(e.isDirectory()&&x.d<4&&!['node_modules','.git','proc','sys','dev'].includes(e.name))q.push({p:f,d:x.d+1});}}return found;}
+function inventory(){const ollama=executable('ollama'),cli=executable('llama-cli')||executable('llama'),server=executable('llama-server'),python=executable('python3')||executable('python');let onnxruntime=false;if(python){const r=spawnSync(python,['-c',"import importlib.util; print('yes' if importlib.util.find_spec('onnxruntime') else 'no')"],{encoding:'utf8',timeout:5000});onnxruntime=r.status===0&&r.stdout.trim()==='yes';}const h=os.homedir(),roots=[process.env.HF_HOME,process.env.HUGGINGFACE_HUB_CACHE,process.env.LLAMA_CPP_CACHE,path.join(h,'.cache','huggingface','hub'),path.join(h,'.cache','llama.cpp'),path.join(h,'.cache','models'),path.join(h,'models')];return{ollama:{executable:ollama,cachedModels:[]},llamaCpp:{cli,server,ggufModels:findFiles(roots,'.gguf')},python:{executable:python,onnxruntime,onnxModels:findFiles(roots,'.onnx')}};}
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function localJson(url,body=null){const u=new URL(url);if(!['127.0.0.1','localhost','::1'].includes(u.hostname))throw new Error('non_loopback_request_blocked');const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'content-type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(5000)});if(!r.ok)throw new Error('local_runtime_http_'+r.status);return r.json();}
+async function runOllama(inv){let tags;try{tags=await localJson('http://127.0.0.1:11434/api/tags');}catch(err){if(!inv.ollama.executable)throw new Error('ollama_not_preinstalled_or_running');const child=spawn(inv.ollama.executable,['serve'],{stdio:'ignore',detached:true});child.unref();let last=err;for(let i=0;i<20;i++){await delay(500);try{tags=await localJson('http://127.0.0.1:11434/api/tags');break;}catch(e){last=e;}}if(!tags)throw new Error('ollama_local_server_unavailable:'+String(last.message||last));}const models=Array.isArray(tags.models)?tags.models:[];inv.ollama.cachedModels=models.map(x=>x.name||x.model).filter(Boolean);if(!inv.ollama.cachedModels.length)throw new Error('ollama_no_cached_model');const model=inv.ollama.cachedModels[0],started=Date.now(),data=await localJson('http://127.0.0.1:11434/api/generate',{model,prompt:PROMPT,stream:false,keep_alive:'0',options:{num_predict:100,temperature:0}}),requestLatencyMs=Math.max(1,Date.now()-started),tokenCount=Number(data.eval_count),latencyMs=Number(data.eval_duration)/1e6,output=typeof data.response==='string'?data.response:'',tokensPerSecond=latencyMs>0?tokenCount/(latencyMs/1000):null;if(tokenCount!==100||!output.trim()||!Number.isFinite(latencyMs)||latencyMs<=0||!Number.isFinite(tokensPerSecond)||tokensPerSecond<=0)throw new Error('ollama_generation_did_not_produce_100_tokens');return{engine:'ollama',runtimeEndpoint:'http://127.0.0.1:11434',modelId:data.model||model,latencyMs,requestLatencyMs,tokenCount,requestedTokenCount:100,tokensPerSecond,output};}
+function runLlama(inv){const model=inv.llamaCpp.ggufModels[0],cli=inv.llamaCpp.cli;if(!cli||!model)throw new Error('llama_cpp_preinstalled_model_not_found');const start=Date.now(),r=spawnSync(cli,['-m',model,'-p',PROMPT,'-n','100','--temp','0','--no-display-prompt','--simple-io'],{encoding:'utf8',timeout:600000,maxBuffer:33554432}),combined=(r.stdout||'')+'\n'+(r.stderr||'');if(r.error||r.status!==0)throw new Error('llama_cpp_execution_failed');const m=/eval time\s*=\s*([\d.]+)\s*ms\s*\/\s*(\d+)\s*runs\s*\(\s*([\d.]+)\s*tokens per second\s*\)/i.exec(combined),output=(r.stdout||'').trim();if(!m||Number(m[2])!==100||!output)throw new Error('llama_cpp_generation_did_not_produce_100_verified_tokens');return{engine:'llama.cpp',runtimeEndpoint:'local-process://llama-cli',modelId:path.basename(model),latencyMs:Number(m[1]),requestLatencyMs:Math.max(1,Date.now()-start),tokenCount:Number(m[2]),requestedTokenCount:100,tokensPerSecond:Number(m[3]),output};}
+async function main(){const inv=inventory(),sourceCommitSha=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim(),sourceTreeSha=spawnSync('git',['rev-parse','HEAD^{tree}'],{encoding:'utf8'}).stdout.trim();let result=null,reason=null;try{result=await runOllama(inv);}catch(e){reason=String(e.message||e).slice(0,200);}if(!result&&inv.llamaCpp.cli&&inv.llamaCpp.ggufModels.length){try{result=runLlama(inv);reason=null;}catch(e){reason=String(e.message||e).slice(0,200);}}if(!result&&!reason)reason=inv.python.onnxruntime&&inv.python.onnxModels.length?'onnxruntime_text_generation_adapter_not_available':'NO_PREINSTALLED_RUNTIME_AND_MODEL_PAIR';const u={schema:'heavenzfire.live-inference-throughput.v1',status:result?'PASS':'GAP',generatedAt:new Date().toISOString(),engine:result?result.engine:null,runtimeEndpoint:result?result.runtimeEndpoint:null,sourceCommitSha,sourceTreeSha,source:result?'local-engine':'none',modelId:result?result.modelId:null,liveInferenceCount:result?1:0,suppliedResultCount:0,requestedTokenCount:100,latencyMs:result?result.latencyMs:null,requestLatencyMs:result?result.requestLatencyMs:null,tokenCount:result?result.tokenCount:0,tokensPerSecond:result?result.tokensPerSecond:null,inputSha256:result?sha256(PROMPT):null,outputSha256:result?sha256(result.output):null,reason,modelPulls:0,externalNetworkCalls:0,spendUsd:0,runtimeInventory:inv,policy:'100-token generation only from preinstalled local runtime and existing local model cache; loopback or local process only; no downloads, pulls, external network calls, credentials, or spend'};const receipt=sign(u),output=path.resolve(process.env.HF_LIVE_INFERENCE_RECEIPT_PATH||path.join(process.cwd(),'artifacts','head-proof','live-inference-receipt.json'));fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify(receipt,null,2)+'\n',{mode:0o600});process.stdout.write(JSON.stringify({status:receipt.status,engine:receipt.engine,modelId:receipt.modelId,liveInferenceCount:receipt.liveInferenceCount,requestedTokenCount:100,tokenCount:receipt.tokenCount,latencyMs:receipt.latencyMs,requestLatencyMs:receipt.requestLatencyMs,tokensPerSecond:receipt.tokensPerSecond,reason,runtimeInventory:inv,modelPulls:0,externalNetworkCalls:0,spendUsd:0,artifact:output})+'\n');if(!receipt.signing.verified)process.exitCode=2;}
+main().catch(e=>{process.stderr.write(String(e.message||e)+'\n');process.exitCode=1;});
