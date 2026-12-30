@@ -2,6 +2,12 @@
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const {inspectBoundZdhEvidence}=require('./bound-evidence.cjs');
 function git(root,args){return execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();}
+function validateMacosEvidence(macosEvidence,expectedHead){
+ const fail=reason=>{throw new Error('pre_sign_guard:'+reason);};
+ if(!macosEvidence||typeof macosEvidence!=='object'||Array.isArray(macosEvidence))fail('macos_evidence_invalid');
+ if(macosEvidence.status!=='PASS'||macosEvidence.headSha!==expectedHead||!Number.isSafeInteger(macosEvidence.runId)||macosEvidence.runId<=0||macosEvidence.node22!=='PASS'||macosEvidence.node24!=='PASS'||!Number.isSafeInteger(macosEvidence.node22JobId)||macosEvidence.node22JobId<=0||!Number.isSafeInteger(macosEvidence.node24JobId)||macosEvidence.node24JobId<=0)fail('macos_node22_node24_not_exact_head_pass');
+ return macosEvidence;
+}
 function runPreSignGuard({root,expectedHead,checkoutHead,macosEvidenceFile}){
  const fail=reason=>{throw new Error('pre_sign_guard:'+reason);};
  if(!/^[a-f0-9]{40}$/.test(expectedHead||''))fail('expected_head_invalid');
@@ -18,8 +24,8 @@ function runPreSignGuard({root,expectedHead,checkoutHead,macosEvidenceFile}){
  const zdhEvidence=inspectBoundZdhEvidence(receiptFile,manifestFile,bindingCommit,expectedHead);
  if(zdhEvidence.sourceHead!==sourceHead||zdhEvidence.bindingCommit!==expectedHead||zdhEvidence.testedEvidenceHead!==expectedHead||zdhEvidence.evidenceOnlyBinding!==true)fail('zdh_binding_not_exact_evidence_only');
  if(!macosEvidenceFile)fail('macos_evidence_file_missing');
- const macosEvidence=JSON.parse(fs.readFileSync(macosEvidenceFile,'utf8'));
- if(macosEvidence.status!=='PASS'||macosEvidence.headSha!==expectedHead||!Number.isSafeInteger(macosEvidence.runId)||macosEvidence.runId<=0||macosEvidence.node22!=='PASS'||macosEvidence.node24!=='PASS')fail('macos_node22_node24_not_exact_head_pass');
+ let macosEvidence;try{macosEvidence=JSON.parse(fs.readFileSync(macosEvidenceFile,'utf8'));}catch{fail('macos_evidence_unreadable');}
+ validateMacosEvidence(macosEvidence,expectedHead);
  return{sourceHead,bindingCommit,zdhEvidence,macosEvidence};
 }
-module.exports={runPreSignGuard};
+module.exports={runPreSignGuard,validateMacosEvidence};

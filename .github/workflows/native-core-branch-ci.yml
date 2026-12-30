@@ -136,11 +136,34 @@ jobs:
           SOURCE_HEAD=$(node -e "const m=require('./production-freeze/manifest.json'); process.stdout.write(m.evidence.zdhLiveInferenceReceipt.sourceHead)")
           TESTED_HEAD="${{ github.event.pull_request.head.sha }}"
           git merge-base --is-ancestor "$SOURCE_HEAD" "$TESTED_HEAD" || { echo 'zdh_source_head_not_ancestor_of_tested_head' >&2; exit 1; }
+      - name: Require exact-head macOS Node 22 and Node 24 evidence
+        id: macos
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs'), path = require('path');
+            const testedHead = context.payload.pull_request?.head?.sha || context.payload.workflow_run?.head_sha || context.sha;
+            let selected = null;
+            for (let attempt = 0; attempt < 36 && !selected; attempt++) {
+              const runs = await github.rest.actions.listWorkflowRuns({owner:context.repo.owner,repo:context.repo.repo,workflow_id:445126706,head_sha:testedHead,event:'pull_request',per_page:50});
+              selected = (runs.data.workflow_runs || []).find(r => r.status === 'completed' && r.conclusion === 'success' && r.head_sha === testedHead);
+              if (!selected) await new Promise(resolve => setTimeout(resolve,20000));
+            }
+            if (!selected) throw new Error('exact_head_macos_workflow_not_terminal_success:' + testedHead);
+            const jobs = await github.rest.actions.listJobsForWorkflowRun({owner:context.repo.owner,repo:context.repo.repo,run_id:selected.id,per_page:100});
+            const node22 = (jobs.data.jobs || []).find(j => /macos-latest.*Node 22|Node 22.*macos-latest/i.test(j.name));
+            const node24 = (jobs.data.jobs || []).find(j => /macos-latest.*Node 24|Node 24.*macos-latest/i.test(j.name));
+            if (!node22 || !node24 || node22.conclusion !== 'success' || node24.conclusion !== 'success') throw new Error('macos_node22_node24_required:' + JSON.stringify({node22:node22?.conclusion,node24:node24?.conclusion}));
+            const file = path.join(process.env.RUNNER_TEMP,'macos-evidence.json');
+            fs.writeFileSync(file,JSON.stringify({status:'PASS',headSha:testedHead,runId:selected.id,node22:'PASS',node24:'PASS',node22JobId:node22.id,node24JobId:node24.id})+'\\n');
+            core.setOutput('file',file);
+            core.info(JSON.stringify({testedHead,runId:selected.id,node22JobId:node22.id,node24JobId:node24.id}));
       - name: Generate signed full-suite receipt
         env:
           HF_LIVE_INFERENCE_RECEIPT_FILE: artifacts/head-proof/live-inference-receipt.json
           HF_SWARM_LIFECYCLE_PROOF_FILE: artifacts/head-proof/launch-10k-restart-proof/restart-proof.json
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          HF_MACOS_EVIDENCE_FILE: ${{ steps.macos.outputs.file }}
         run: node tools/green-receipt/create-receipt.cjs
       - name: Independently verify signature, exact HEAD, inference and swarm gates
         env:
