@@ -46,7 +46,7 @@ async function infer(prompt,allowHosted){
  let first;
  try{first=await rpc("tools/call",{name:local.name,arguments:argsFor(local,prompt,route.model,"local")});}
  catch(e){if(allowHosted&&s.hostedEnabled===true)return{...(await hostedFallback(all,prompt,s)),localError:String(e.message||e),route};return{ok:false,lane:"LOCAL_GAP",hosted:"GAP",error:String(e.message||e),route,hostedConsentRequired:true};}
- const firstText=resultText(first),firstModel=findNumeric(first,["unusedNumeric"])===null?(first?.structuredContent?.model||first?.model||null):null;
+ const firstText=resultText(first),firstModel=first?.structuredContent?.model||first?.model||null;
  const firstVote={agent:route.model,text:firstText,embedding:resultEmbedding(first)};
  if(!route.consensusRequired)return{ok:true,lane:"LOCAL_MODEL_UNVERIFIED",brain:s.brainName||DEFAULTS.brainName,requestedModel:route.model,activeModel:firstModel,modelIdentity:firstModel===route.model?"MATCH":"GAP",tool:local.name,result:first,route,consensus:{status:"NOT_REQUIRED"}};
  const unload=all.find(t=>UNLOAD_TOOLS.has(t.name));
