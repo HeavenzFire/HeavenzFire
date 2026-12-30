@@ -138,3 +138,4 @@ jobs:
           path: swarm-gate-benchmark.json
 
 # hardbake exact-head proof dispatch marker
+# Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
