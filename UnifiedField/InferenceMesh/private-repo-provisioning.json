@@ -3,7 +3,7 @@
   "owner": "HeavenzFire",
   "connectorRepositoryCreationSupported": false,
   "executionPerformed": false,
-  "policy": "The eight canonical hf-inference-* private repositories are existing and visibility-verified. Adapter and fail-closed LICENSE changes are submitted in per-repository pull requests. No model weights, repository pulls, provider calls, secrets, or spend.",
+  "policy": "The eight canonical hf-inference-* private repositories are existing and visibility-verified. Adapter implementations and fail-closed LICENSE notices are merged into per-repository hardbake integration branches; default main branches remain untouched. Legal source/model/provider attestations remain pending until authoritative evidence and human review. No model weights, repository pulls, provider calls, secrets, or spend.",
   "repositories": [
     {
       "name": "hf-inference-ollama",
@@ -398,7 +398,7 @@
     }
   ],
   "provisioningRouteRequested": "GPT-only",
-  "provisioningBlocker": "The connected GitHub toolset exposes no GPT-only private repository creation route and no create-repository action. All eight targets remain not-created until GitHub confirms creation. No alternate CLI, shell, or external provisioning route was used.",
+  "provisioningBlocker": "NONE: all eight canonical repositories exist and private visibility is verified; repository creation was not needed.",
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
   "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
   "provisioningRouteStatus": "not-required-repositories-already-exist",
