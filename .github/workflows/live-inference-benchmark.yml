@@ -1,0 +1,35 @@
+name: live-inference-benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "hardbake/**"
+    paths:
+      - ".github/workflows/live-inference-benchmark.yml"
+      - "scripts/live-inference-benchmark.py"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Detect local runtimes and benchmark cached models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/live-inference-benchmark.py
+      - name: Upload signed live inference receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-inference-receipt-${{ github.run_id }}
+          path: live-inference-receipt.json
+          if-no-files-found: error
+          retention-days: 90
