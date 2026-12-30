@@ -33,7 +33,9 @@
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
       "adapterCI": "PASS",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "035e37e2d5eb39dad7f0053943ab1feb8b070d5c"
     },
     {
       "repository": "hf-inference-embeddings",
@@ -66,7 +68,9 @@
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
       "adapterCI": "PASS",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "9329e8dbda353c2ec5205874544d79066c359ec1"
     },
     {
       "repository": "hf-inference-ollama",
@@ -99,7 +103,9 @@
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
       "adapterCI": "PASS",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "7aa124fbf6217fd886ef4b33ff21f94a5f955405"
     },
     {
       "repository": "hf-inference-llama-cpp",
@@ -132,7 +138,9 @@
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
       "adapterCI": "PASS",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "50b1c150bb52ee6d73e53d88e2724a2952293bd6"
     },
     {
       "repository": "hf-inference-openai-compat",
@@ -164,8 +172,10 @@
       "suppliedResultsOnly": false,
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
-      "adapterCI": "QUEUED",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "0b5f63943f08116f5d44a7e5ea07270a6d65fc42"
     },
     {
       "repository": "hf-inference-supplied-gpt",
@@ -194,8 +204,10 @@
       "suppliedResultsOnly": true,
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
-      "adapterCI": "QUEUED",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "39f309abe162696561fda90a57f8adca7b8feefd"
     },
     {
       "repository": "hf-inference-supplied-gemini",
@@ -224,8 +236,10 @@
       "suppliedResultsOnly": true,
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
-      "adapterCI": "QUEUED",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "adapterCI": "PASS",
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "9171b4170ec679db9ec3b959615330053092b237"
     },
     {
       "repository": "hf-inference-supplied-muse",
@@ -255,7 +269,9 @@
       "adapterBranch": "hardbake/adapters-license-20261229",
       "repositoryVisibility": "private",
       "adapterCI": "PASS",
-      "mergeTargetBranch": "hardbake/integration-20261229"
+      "mergeTargetBranch": "hardbake/integration-20261229",
+      "mergeStatus": "MERGED",
+      "integrationCommitSha": "326ec4e41ac15f99f5f92ff8c8786e1406262832"
     }
   ]
 }
