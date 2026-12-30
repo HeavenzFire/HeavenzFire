@@ -204,6 +204,7 @@ function createInferenceMesh(options = {}) {
       ? input.model : engine.model && engine.cachedModels.includes(engine.model) ? engine.model : engine.cachedModels[0];
     if (!selectedModel) throw new Error('inference_model_not_present_in_runtime_inventory');
 
+    const maxTokens = Number.isSafeInteger(input.maxTokens) ? Math.max(1, Math.min(input.maxTokens, 2048)) : null;
     const inputMaterial = task === 'chat' ? prompt : task === 'embeddings' ? JSON.stringify(input.text) : input.audioBase64;
     const inputSha256 = sha256(inputMaterial || '');
     const requestRecord = { requestId, promptSha256: inputSha256,
@@ -230,14 +231,19 @@ function createInferenceMesh(options = {}) {
         body = task === 'embeddings'
           ? { model: selectedModel, input: input.text }
           : engine.id === 'ollama'
-            ? { model: selectedModel, stream: false, messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: prompt }] }
-            : { model: selectedModel, stream: false, messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: prompt }] };
+            ? { model: selectedModel, stream: false, ...(maxTokens ? { options: { num_predict: maxTokens } } : {}),
+                messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: prompt }] }
+            : { model: selectedModel, stream: false, ...(maxTokens ? { max_tokens: maxTokens } : {}),
+                messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: prompt }] };
       }
       const inferenceStartedAt = Date.now();
       const response = await boundedFetch(url, { method: 'POST', headers, body: body instanceof FormData ? body : JSON.stringify(body) });
       if (!response.ok) throw new Error('inference_http_' + response.status);
       const payload = await response.json();
-      const latencyMs = Math.max(0, Date.now() - inferenceStartedAt);
+      const requestLatencyMs = Math.max(0, Date.now() - inferenceStartedAt);
+      const generationLatencyMs = engine.id === 'ollama' && Number.isFinite(Number(payload.eval_duration)) && Number(payload.eval_duration) > 0
+        ? Number(payload.eval_duration) / 1e6 : requestLatencyMs;
+      const latencyMs = generationLatencyMs;
       const output = task === 'chat'
         ? engine.id === 'ollama' ? payload && payload.message && payload.message.content
           : payload && payload.choices && payload.choices[0] && payload.choices[0].message && payload.choices[0].message.content
@@ -251,16 +257,21 @@ function createInferenceMesh(options = {}) {
           ? payload.prompt_eval_count + payload.eval_count
           : Number.isSafeInteger(payload.usage && payload.usage.totalTokens) ? payload.usage.totalTokens : null;
       const tokenCount = usageTokens;
+      const completionTokenCount = engine.id === 'ollama'
+        ? Number.isSafeInteger(payload.eval_count) ? payload.eval_count : null
+        : Number.isSafeInteger(payload.usage && payload.usage.completion_tokens) ? payload.usage.completion_tokens : null;
       const outputSha256 = sha256(typeof output === 'string' ? output : canonical(output));
       engine.used++; inferenceCount++; liveInferenceCount++; engine.lastError = null;
       assignment.state = 'completed'; assignment.modelId = modelId;
       requestRecord.state = 'completed'; requestRecord.inference = true;
       requestRecord.completedAt = new Date().toISOString(); requestRecord.modelId = modelId;
-      requestRecord.latencyMs = latencyMs; requestRecord.tokenCount = tokenCount; requestRecord.outputSha256 = outputSha256;
+      requestRecord.latencyMs = latencyMs; requestRecord.requestLatencyMs = requestLatencyMs;
+      requestRecord.tokenCount = tokenCount; requestRecord.completionTokenCount = completionTokenCount;
+      requestRecord.outputSha256 = outputSha256;
       emit('inference-completed', { requestId, engineId: engine.id, model: modelId, modelId, task,
-        inputSha256, outputSha256, latencyMs, tokenCount, inference: true });
+        inputSha256, outputSha256, latencyMs, requestLatencyMs, tokenCount, completionTokenCount, inference: true });
       return { requestId, state: 'completed', inference: true, source: 'local-engine', engine: engine.id,
-        model: modelId, modelId, output, fallback: false, latencyMs, tokenCount,
+        model: modelId, modelId, output, fallback: false, latencyMs, requestLatencyMs, tokenCount, completionTokenCount,
         provenance: { inputSha256, outputSha256 } };
     } catch (error) {
       assignment.state = 'failed'; assignment.error = String(error.message || error).slice(0, 160);
