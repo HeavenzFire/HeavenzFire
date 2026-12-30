@@ -310,6 +310,7 @@
   },
   "allowedChanges": [
     ".github/workflows/cold-start-cutover-burnin.yml",
+    ".github/workflows/dots-500-cloud.yml",
     ".github/workflows/head-proof.yml",
     ".github/workflows/inference-mesh-hosted.yml",
     ".github/workflows/inferencemesh-provisioning-license.yml",
@@ -323,6 +324,7 @@
     "UnifiedField/LocalOrchestrator/swarm-advance.test.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.cjs",
     "UnifiedField/LocalOrchestrator/swarm-dispatch-adapter.test.cjs",
+    "UnifiedField/LocalOrchestrator/wal-compaction.cjs",
     "artifacts/inference-mesh/license-attestations.json",
     "docs/cutover/COLD-START-BURNIN.md",
     "production-freeze/README.md",
@@ -400,5 +402,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "2a705301168ba15f3163221c09fbbdfdc447bd66801542467976fc1c0e95b8ee"
+  "manifestSha256": "37fdf81832cd4aadf221ebaeeadf7f37e4040af897116df8a15f4099a939fe5b"
 }

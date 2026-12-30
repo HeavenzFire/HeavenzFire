@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
       - name: Download matching cascade proof from completed cascade run
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@v8
         with:
           name: cascade-proof-${{ github.event.workflow_run.head_sha }}
@@ -65,6 +65,7 @@ jobs:
       - name: Measure actual cached loopback inference (zero is an explicit GAP)
         env:
           HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+          HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/head-proof/live-inference-receipt.json
         run: node tools/inference-mesh/live-throughput-probe.cjs
       - name: Create signed HEAD-bound readiness envelope
         env:

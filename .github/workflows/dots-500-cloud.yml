@@ -28,6 +28,9 @@ name: Dots Cascade 10000
       - 'tools/inference-mesh/consume-supplied-results.cjs'
       - 'tools/inference-mesh/hosted-probe.cjs'
       - 'tools/inference-mesh/live-throughput-probe.cjs'
+      - 'schemas/inference-receipt.schema.json'
+      - 'tests/head-proof.test.cjs'
+      - 'tools/green-receipt/**'
       - 'tools/readiness/cascade-proof.cjs'
       - 'tools/readiness/head-proof.cjs'
       - 'UnifiedField/LocalOrchestrator/swarm-advance.cjs'
@@ -35,8 +38,8 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  group: dots-cascade
-  cancel-in-progress: false
+  group: dots-cascade-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   wave1:
     runs-on: ubuntu-latest
@@ -299,6 +302,11 @@ jobs:
         env:
           HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
         run: node tools/inference-mesh/consume-supplied-results.cjs artifacts/supplied-inference/supplied-results.json ${{ runner.temp }}/head-proof-launch/receipt.json
+      - name: Measure actual cached loopback inference (zero is an explicit GAP)
+        env:
+          HF_HEAD_PROOF_DIR: ${{ runner.temp }}/head-proof
+          HF_LIVE_INFERENCE_RECEIPT_PATH: ${{ runner.temp }}/head-proof/live-inference-receipt.json
+        run: node tools/inference-mesh/live-throughput-probe.cjs
       - name: Create signed cascade-bound HEAD readiness envelope
         env:
           GITHUB_SHA: ${{ github.sha }}
