@@ -46,10 +46,11 @@ name: Dots Cascade 10000
 permissions:
   contents: read
 concurrency:
-  # Newest hardbake revision supersedes stale queued/running cascade evidence.
-  # Every shard and aggregate remains bound to github.sha.
+  # Keep one active proof and let only the newest pending revision wait; do not kill
+  # an active aggregate. Lower shard fan-out to leave hosted-runner capacity for
+  # the independent live/legal/freeze gates. Every shard remains bound to github.sha.
   group: dots-cascade-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   wave1:
     runs-on: ubuntu-latest
@@ -61,7 +62,7 @@ jobs:
       REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
@@ -84,7 +85,7 @@ jobs:
       REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
@@ -112,7 +113,7 @@ jobs:
       REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
@@ -140,7 +141,7 @@ jobs:
       REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
@@ -168,7 +169,7 @@ jobs:
       REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
@@ -196,7 +197,7 @@ jobs:
       REPO: ${{ github.repository }}
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 2
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
