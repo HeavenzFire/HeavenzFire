@@ -3,9 +3,10 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const COMMIT = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
-const REQUIRED = ['consensus', 'inferenceThroughput', 'controlCharacters', 'tests'];
+const REQUIRED = ['consensus', 'inferenceThroughput', 'swarmLifecycle', 'controlCharacters', 'tests'];
 const DAY = 24 * 60 * 60 * 1000;
 const { verifyInferenceEvidence } = require('./inference-evidence.cjs');
+const { verifySwarmLifecycleEvidence } = require('./swarm-lifecycle-evidence.cjs');
 function canonical(value) {
   if (value === null || typeof value !== 'object') {
     const encoded = JSON.stringify(value);
@@ -46,19 +47,27 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     if (!gate || (p.inferenceEvidence.status === 'PASS' && (gate.status !== 'pass' || gate.metric !== p.inferenceEvidence.metric)) ||
         (p.inferenceEvidence.status === 'BLOCKED' && (gate.status !== 'gap' || gate.metric !== null))) return fail('inference_evidence_gate_mismatch');
   }
-  let throughputGap = false;
+  if (p.schema === 'heavenzfire.local-green-receipt.v1') {
+    const swarm = verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.commit);
+    if (!swarm.valid) return fail('swarm_lifecycle_evidence_invalid');
+    const gate = e.gates.find(item => item && item.name === 'swarmLifecycle');
+    if (!gate || (swarm.status === 'PASS' && (gate.status !== 'pass' || canonical(gate.metric) !== canonical(swarm.metric))) ||
+        (swarm.status === 'GAP' && (gate.status !== 'gap' || gate.metric !== null))) return fail('swarm_lifecycle_evidence_gate_mismatch');
+  }
+  const gapGates = [];
   for (const gate of e.gates) {
     if (!gate || typeof gate !== 'object') return fail('gate_shape');
-    if (gate.name === 'inferenceThroughput' && gate.status === 'gap' && gate.metric === null) { throughputGap = true; continue; }
+    if (['inferenceThroughput', 'swarmLifecycle'].includes(gate.name) && gate.status === 'gap' && gate.metric === null) { gapGates.push(gate.name); continue; }
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
+    else if (gate.name === 'swarmLifecycle') passes = !!gate.metric && gate.metric.completedAgents === 10000 && gate.metric.uniqueAgents === 10000 && gate.metric.waves === 6 && gate.metric.shards === 120 && gate.metric.launchCompleted === 10000 && gate.metric.launchUniqueReceipts === 10000 && gate.metric.launchVerifiedReceipts === 10000;
     else if (gate.name === 'controlCharacters') passes = Number.isSafeInteger(gate.metric) && gate.metric === 0;
     else if (gate.name === 'tests') passes = !!gate.metric && Number.isSafeInteger(gate.metric.passed) && gate.metric.passed > 0 && Number.isSafeInteger(gate.metric.failed) && gate.metric.failed === 0;
     if (gate.status !== 'pass' || !passes) return fail('gate_failed:' + gate.name);
   }
-  return { ok: true, readiness: throughputGap ? 'HOLD' : 'PASS', offlineEligible: !throughputGap,
-    reason: throughputGap ? 'gate_gap:inferenceThroughput' : null, commitSha: e.commitSha, ageMs: age };
+  return { ok: true, readiness: gapGates.length ? 'HOLD' : 'PASS', offlineEligible: gapGates.length === 0,
+    gapGates, reason: gapGates.length ? 'gate_gap:' + gapGates.join(',') : null, commitSha: e.commitSha, ageMs: age };
 }
 function main(argv) {
   if (argv.length !== 4 || argv[2] !== '--commit' || !COMMIT.test(argv[3])) {
