@@ -75,3 +75,5 @@ jobs:
           retention-days: 30
 
 # exact-head seven-gate evidence refresh; comment-only, no behavior change.
+
+# exact-head evidence refresh after canonical freeze-manifest hash repair; comment-only marker 2026-12-30
