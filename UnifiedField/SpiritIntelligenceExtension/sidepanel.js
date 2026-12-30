@@ -1,4 +1,3 @@
-import { decideConsensus } from "./consensus.js";
 import { sealReceipt } from "./receipts.js";
 const $ = id => document.getElementById(id);
 const convo = $("conversation");
@@ -11,7 +10,7 @@ function addBubble(role, text, meta = "") {
   el.append(small, body); convo.append(el); convo.scrollTop = convo.scrollHeight;
 }
 async function saveMemory(role, content) {
-  if (/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(String(content))) return false;
+  if (/\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\b/i.test(String(content))) return false;
   const now = Date.now(), cutoff = now - 30 * 86400000;
   const data = await chrome.storage.local.get(["hf_memory"]);
   const memory = (Array.isArray(data.hf_memory) ? data.hf_memory : []).filter(x => Date.parse(x.createdAt) >= cutoff);
@@ -52,7 +51,7 @@ $("listFiles").addEventListener("click", async () => {
 });
 $("send").addEventListener("click", async () => {
   const prompt = $("prompt").value.trim(); if (!prompt) return;
-  const memoryAllowed = !/\\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\\b/i.test(prompt);
+  const memoryAllowed = !/\b(password|passphrase|secret|api[_ -]?key|access[_ -]?token|private key|child|minor|survivor|patient|medical record|self[- ]harm|suicid)\b/i.test(prompt);
   $("prompt").value = ""; addBubble("user", prompt); if (memoryAllowed) await saveMemory("user", prompt); else addBubble("system", "Memory skipped for this turn because the prompt matched a sensitive-data safeguard.");
   $("send").disabled = true;
   try {
