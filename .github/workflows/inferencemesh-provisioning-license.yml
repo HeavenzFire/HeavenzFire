@@ -1,7 +1,7 @@
 name: InferenceMesh Provisioning and License Gate
 on:
   push:
-    branches: [hardbake/local-orchestrator-dots, 'feature/inferencemesh-provisioning-attestation']
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230-r2, 'feature/inferencemesh-provisioning-attestation']
     paths:
       - 'scripts/provision-inferencemesh-repos.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
@@ -9,8 +9,9 @@ on:
       - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
       - 'artifacts/inference-mesh/license-attestations.json'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
+      - '.github/workflows/dots-500-cloud.yml'
   pull_request:
-    branches: [hardbake/local-orchestrator-dots]
+    branches: [hardbake/local-orchestrator-dots, hardbake/final-signoff-20261230-r2]
     paths:
       - 'scripts/provision-inferencemesh-repos.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
