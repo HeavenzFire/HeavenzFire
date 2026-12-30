@@ -171,3 +171,4 @@ jobs:
           subject-path: production-freeze/signoff/cutover-signoff.v1.json
 
 # hardbake exact-head proof dispatch marker
+# Exact-head evidence refresh after cascade-v2 evaluator merge; comment-only, no behavior change.
