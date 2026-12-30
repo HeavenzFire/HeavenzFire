@@ -4,6 +4,7 @@ const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
 const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
 const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');
+const {inspectBoundZdhEvidence}=require('./bound-evidence.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
@@ -52,9 +53,11 @@ const consensusRatio=consensusReceipt.counts.agree/consensusReceipt.vote_count;
 const commit=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']);
 const liveReceiptPath=process.env.HF_LIVE_INFERENCE_RECEIPT_FILE;
 const inferenceEvidence=inspectLiveInferenceReceipt(liveReceiptPath,commit,tree);
-const inferenceThroughput=inferenceEvidence.metric;
-const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','head-proof','head-proof-envelope.json');
-const testedHead=process.env.GITHUB_HEAD_SHA||commit;
+const bindingCommit=process.env.GITHUB_HEAD_SHA||commit;
+const zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit);
+const inferenceThroughput=zdhEvidence.derivedTokensPerSecond;
+const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','launch-10k-restart-proof','restart-proof.json');
+const testedHead=zdhEvidence.sourceHead;
 const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,testedHead);
 const pair=crypto.generateKeyPairSync('ed25519');
 const environment={node:process.version,platform:process.platform,arch:process.arch,release:os.release(),cpuCount:os.cpus().length,ci:process.env.CI==='true',runner:process.env.RUNNER_NAME||null};
@@ -67,7 +70,7 @@ const envelope=createReceiptEnvelope({
   swarmLifecycleStatus:swarmLifecycleEvidence.status,swarmLifecycleMetric:swarmLifecycleEvidence.metric,controlCharacters,
   testsPassed:totals.passed,testsFailed:totals.failed
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,testedHead,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,testedHead,bindingCommit,hostedInferenceStatus:inferenceEvidence.status==='BLOCKED'&&inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':inferenceEvidence.status,zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);
