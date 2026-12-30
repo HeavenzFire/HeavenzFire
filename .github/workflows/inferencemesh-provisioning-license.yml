@@ -6,6 +6,9 @@ on:
       - 'scripts/provision-inferencemesh-repos.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
       - 'artifacts/inference-mesh/license-attestations.json'
+      - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
+      - 'UnifiedField/InferenceMesh/catalog.json'
+      - 'artifacts/inference-mesh/private-repo-provisioning.json'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
   pull_request:
     branches: [hardbake/local-orchestrator-dots]
@@ -13,6 +16,9 @@ on:
       - 'scripts/provision-inferencemesh-repos.cjs'
       - 'scripts/attest-inferencemesh-licenses.cjs'
       - 'artifacts/inference-mesh/license-attestations.json'
+      - 'UnifiedField/InferenceMesh/private-repo-provisioning.json'
+      - 'UnifiedField/InferenceMesh/catalog.json'
+      - 'artifacts/inference-mesh/private-repo-provisioning.json'
       - '.github/workflows/inferencemesh-provisioning-license.yml'
 permissions:
   contents: read
@@ -33,6 +39,17 @@ jobs:
         run: |
           node --check scripts/provision-inferencemesh-repos.cjs
           node --check scripts/attest-inferencemesh-licenses.cjs
-          node -e "const m=require('./artifacts/inference-mesh/license-attestations.json'); if(m.attestations.length!==8) process.exit(1)"
+          node -e "const m=require('./artifacts/inference-mesh/license-attestations.json'); const p=require('./UnifiedField/InferenceMesh/private-repo-provisioning.json'); if(m.attestations.length!==8 || new Set(m.attestations.map(x=>x.repository)).size!==8 || p.repositories.filter(x=>x.status==='not-created').length!==8) process.exit(1)"
+      - name: Record blocked license report
+        if: always()
+        run: node scripts/attest-inferencemesh-licenses.cjs --report-only > artifacts/inference-mesh/license-validation.json
       - name: Enforce license evidence gate (pending evidence must fail closed)
-        run: node scripts/attest-inferencemesh-licenses.cjs --report-only
+        run: node scripts/attest-inferencemesh-licenses.cjs
+      - name: Upload license validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inferencemesh-license-validation
+          path: artifacts/inference-mesh/license-validation.json
+          if-no-files-found: warn
+          retention-days: 30
