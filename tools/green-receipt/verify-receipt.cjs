@@ -5,6 +5,7 @@ const COMMIT = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const REQUIRED = ['consensus', 'inferenceThroughput', 'controlCharacters', 'tests'];
 const DAY = 24 * 60 * 60 * 1000;
+const { verifyInferenceEvidence } = require('./inference-evidence.cjs');
 function canonical(value) {
   if (value === null || typeof value !== 'object') {
     const encoded = JSON.stringify(value);
@@ -22,6 +23,12 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   if (receipt.algorithm !== 'Ed25519' || typeof receipt.signature !== 'string') return fail('signature_shape');
   if (!e || typeof e !== 'object' || !COMMIT.test(e.commitSha || '') || e.commitSha !== expectedCommit || !COMMIT.test(expectedCommit || '')) return fail('commit_mismatch');
   if (!p.environment || typeof p.environment !== 'object' || !Array.isArray(p.testGroups)) return fail('evidence_missing');
+  const evidence = verifyInferenceEvidence(p.inferenceEvidence);
+  if (!evidence.valid) return fail('inference_evidence_invalid');
+  const inferenceGate = Array.isArray(e && e.gates) ? e.gates.find(g => g && g.name === 'inferenceThroughput') : null;
+  if (!inferenceGate || inferenceGate.metric !== p.inferenceEvidence.metric ||
+      (p.inferenceEvidence.status === 'PASS' && inferenceGate.status !== 'pass') ||
+      (p.inferenceEvidence.status === 'BLOCKED' && inferenceGate.status !== 'fail')) return fail('inference_evidence_gate_mismatch');
   if (!HASH.test(e.envFingerprint || '') || sha256(p.environment) !== e.envFingerprint) return fail('environment_fingerprint_mismatch');
   if (!HASH.test(e.testSuiteHash || '') || sha256(p.testGroups) !== e.testSuiteHash) return fail('test_suite_hash_mismatch');
   if (typeof e.runnerId !== 'string' || !e.runnerId.trim() || e.runnerId.length > 128) return fail('runner_id');
