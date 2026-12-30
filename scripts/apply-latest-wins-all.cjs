@@ -18,6 +18,7 @@ const files = fs.readdirSync(root)
 const changed = [];
 const protectedFiles = [];
 const alreadyCompliant = [];
+const preservedCustomConcurrency = [];
 
 for (const name of files) {
   const file = path.join(root, name);
@@ -36,9 +37,12 @@ for (const name of files) {
     const current = lines.slice(start, end).join('\n');
     if (current === latestWins) {
       alreadyCompliant.push(name);
-      continue;
+    } else {
+      // Preserve workflow-specific concurrency semantics; only add the
+      // standard latest-wins policy when a workflow has no concurrency block.
+      preservedCustomConcurrency.push(name);
     }
-    lines.splice(start, end - start, ...latestWins.split('\n'));
+    continue;
   } else {
     const nameLine = lines.findIndex(line => /^name\s*:/.test(line));
     lines.splice(nameLine >= 0 ? nameLine + 1 : 0, 0, ...latestWins.split('\n'));
@@ -52,11 +56,12 @@ const result = {
   scanned: files.length,
   changed: changed.length,
   alreadyCompliant: alreadyCompliant.length,
+  preservedCustomConcurrency: preservedCustomConcurrency.length,
   protectedLaunchCascade: protectedFiles.length,
   changedFiles: changed,
   protectedFiles
 };
 process.stdout.write(JSON.stringify(result, null, 2) + '\n');
-if (changed.length === 0 && alreadyCompliant.length + protectedFiles.length !== files.length) {
+if (changed.length === 0 && alreadyCompliant.length + preservedCustomConcurrency.length + protectedFiles.length !== files.length) {
   process.exitCode = 1;
 }
