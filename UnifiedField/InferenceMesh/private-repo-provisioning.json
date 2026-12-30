@@ -6,9 +6,9 @@
   "policy": "GPT-only provisioning route requested for the eight canonical not-created private targets. No alternate route, clone, pull, model download, secret read, provider call, or spend.",
   "repositories": [
     {
-      "name": "heavenzfire-inference-ollama",
+      "name": "hf-inference-ollama",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "ollama",
       "licenseRequirements": {
@@ -31,15 +31,20 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": false
-      }
+        "suppliedResultsOnly": false,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-ollama",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "llama-cpp",
-      "name": "heavenzfire-inference-llama-cpp",
+      "name": "hf-inference-llama-cpp",
       "licenseRequirements": {
         "status": "PENDING_EVIDENCE",
         "catalogSourceLicenseClaim": "MIT",
@@ -60,8 +65,13 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": false
-      }
+        "suppliedResultsOnly": false,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-llama-cpp",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
       "name": "hf-inference-vllm",
@@ -105,10 +115,10 @@
     },
     {
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "openai-compat",
-      "name": "heavenzfire-inference-openai-compat",
+      "name": "hf-inference-openai-compat",
       "licenseRequirements": {
         "status": "PENDING_EVIDENCE",
         "catalogSourceLicenseClaim": "adapter-original",
@@ -129,8 +139,13 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": false
-      }
+        "suppliedResultsOnly": false,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-openai-compat",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
       "name": "hf-inference-transformers",
@@ -153,9 +168,9 @@
       "mergeCommitSha": "72b9315a50c5ad8c383416fa5d2df16c3fe323be"
     },
     {
-      "name": "heavenzfire-inference-whisper",
+      "name": "hf-inference-whisper",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "whisper",
       "licenseRequirements": {
@@ -178,13 +193,18 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": false
-      }
+        "suppliedResultsOnly": false,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-whisper",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
-      "name": "heavenzfire-inference-embeddings",
+      "name": "hf-inference-embeddings",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "private integration, adapter, tests, lockfiles and license evidence; upstream source remains linked, not copied",
       "sourceId": "embeddings",
       "licenseRequirements": {
@@ -207,13 +227,18 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": false
-      }
+        "suppliedResultsOnly": false,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-embeddings",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
-      "name": "heavenzfire-brain-samples-gpt",
+      "name": "hf-inference-supplied-gpt",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gpt",
       "licenseRequirements": {
@@ -233,13 +258,18 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": true
-      }
+        "suppliedResultsOnly": true,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-supplied-gpt",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
-      "name": "heavenzfire-brain-samples-gemini",
+      "name": "hf-inference-supplied-gemini",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "gemini",
       "licenseRequirements": {
@@ -259,13 +289,18 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": true
-      }
+        "suppliedResultsOnly": true,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-supplied-gemini",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     },
     {
-      "name": "heavenzfire-brain-samples-muse",
+      "name": "hf-inference-supplied-muse",
       "visibility": "private",
-      "status": "not-created",
+      "status": "existing-private-repository-verified-adapter-license-pending",
       "purpose": "signed supplied-result receipts and evaluation fixtures only; no provider keys or remote invocation",
       "sourceId": "muse",
       "licenseRequirements": {
@@ -285,67 +320,94 @@
         ],
         "modelWeightsPulled": false,
         "modelWeightsVendored": false,
-        "suppliedResultsOnly": true
-      }
+        "suppliedResultsOnly": true,
+        "repositoryVisibilityVerified": true,
+        "adapterLicenseFileStatus": "NOT_FOUND"
+      },
+      "existingRepo": "HeavenzFire/hf-inference-supplied-muse",
+      "repositoryVisibilityVerified": true,
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY"
     }
   ],
   "existingPrivateRepositories": [
     {
-      "repository": "HeavenzFire/hf-inference-vllm",
+      "repository": "HeavenzFire/hf-inference-ollama",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "cbdc5e89f2f0cd1f5de3a907a36a96b83eb8a0bc"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "ollama",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     },
     {
-      "repository": "HeavenzFire/hf-inference-sglang",
+      "repository": "HeavenzFire/hf-inference-llama-cpp",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "392485097ed7f91736331f445ee9fba46be8b378"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "llama-cpp",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     },
     {
-      "repository": "HeavenzFire/hf-inference-tgi",
+      "repository": "HeavenzFire/hf-inference-whisper",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "7b7ecb840c4a63669a357b6a39b9bf2f1734a4f9"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "whisper",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     },
     {
-      "repository": "HeavenzFire/hf-inference-localai",
+      "repository": "HeavenzFire/hf-inference-embeddings",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "ebd4b91866fe4080922b42a15a069e99e14f05a4"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "embeddings",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     },
     {
-      "repository": "HeavenzFire/hf-inference-transformers",
+      "repository": "HeavenzFire/hf-inference-openai-compat",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "c30b95cf77e633be1afbbae1db78829cde77885e"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "openai-compat",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     },
     {
-      "repository": "HeavenzFire/hf-inference-onnx",
+      "repository": "HeavenzFire/hf-inference-supplied-gpt",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "72b9315a50c5ad8c383416fa5d2df16c3fe323be"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "gpt",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     },
     {
-      "repository": "HeavenzFire/OpenSourceAIHub",
+      "repository": "HeavenzFire/hf-inference-supplied-gemini",
       "visibility": "private",
-      "status": "adapter-merged-to-main",
-      "role": "model-discovery-hub",
-      "adapterBranch": "hardbake/inferencemesh-adapter-20261229",
-      "mergeCommitSha": "83066d82a999396ec149206292d2244f1c4a0fe4"
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "gemini",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
+    },
+    {
+      "repository": "HeavenzFire/hf-inference-supplied-muse",
+      "visibility": "private",
+      "visibilityVerified": true,
+      "status": "existing-private-repository-verified-adapter-license-pending",
+      "sourceId": "muse",
+      "adapterStatus": "NOT_VERIFIED_README_PLACEHOLDER_ONLY",
+      "licenseStatus": "PENDING_EVIDENCE"
     }
   ],
   "provisioningRouteRequested": "GPT-only",
-  "provisioningBlocker": "The connected GitHub toolset exposes no GPT-only private repository creation route and no create-repository action. All eight targets remain not-created until GitHub confirms creation. No alternate CLI, shell, or external provisioning route was used.",
+  "provisioningBlocker": "All eight canonical private repositories now exist and visibility is verified. README files are placeholders; LICENSE files and adapter implementations were not found/verified. License evidence remains pending; no fabricated attestations.",
   "provisioningScript": "tools/inference-mesh/provision-private-repos.ps1",
   "provisioningManifest": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
-  "provisioningRouteStatus": "blocked-unavailable",
+  "provisioningRouteStatus": "existing-private-repositories-verified",
   "provisioningAttempted": false,
   "licensePolicy": "Catalog source-license claims are not completed attestations. Each runtime requires authoritative source-license evidence and exact model, revision, dataset, tokenizer, use, and redistribution review. GPT/Gemini/Muse targets store supplied-result receipts only and require provider-terms, provenance, retention, and redistribution review. No model weights are pulled or vendored."
 }
