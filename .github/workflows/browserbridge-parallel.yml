@@ -17,6 +17,9 @@ on:
       - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
+      - "tools/green-receipt/**"
+      - "production-freeze/evidence/zdh-live-inference-receipt.v1.json"
+      - "production-freeze/manifest.json"
   pull_request:
     paths:
       - "UnifiedField/BrowserBridge/**"
@@ -31,6 +34,9 @@ on:
       - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
+      - "tools/green-receipt/**"
+      - "production-freeze/evidence/zdh-live-inference-receipt.v1.json"
+      - "production-freeze/manifest.json"
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"

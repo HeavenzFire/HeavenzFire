@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const COMMIT = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
-const REQUIRED = ['consensus', 'inferenceThroughput', 'swarmLifecycle', 'controlCharacters', 'tests'];
+const REQUIRED = ['consensus', 'inferenceThroughput', 'swarmLifecycle', 'controlCharacters', 'tests', 'macos'];
 const DAY = 24 * 60 * 60 * 1000;
 const { verifyInferenceEvidence } = require('./inference-evidence.cjs');
 const { verifySwarmLifecycleEvidence } = require('./swarm-lifecycle-evidence.cjs');
@@ -28,6 +28,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   if (receipt.algorithm !== 'Ed25519' || typeof receipt.signature !== 'string') return fail('signature_shape');
   if (!e || typeof e !== 'object' || !COMMIT.test(e.commitSha || '') || e.commitSha !== expectedCommit || !COMMIT.test(expectedCommit || '')) return fail('commit_mismatch');
   if (!p.environment || typeof p.environment !== 'object' || !Array.isArray(p.testGroups)) return fail('evidence_missing');
+  if (!COMMIT.test(p.testedHead || '')) return fail('tested_head_invalid');
   if (!HASH.test(e.envFingerprint || '') || sha256(p.environment) !== e.envFingerprint) return fail('environment_fingerprint_mismatch');
   if (!HASH.test(e.testSuiteHash || '') || sha256(p.testGroups) !== e.testSuiteHash) return fail('test_suite_hash_mismatch');
   if (typeof e.runnerId !== 'string' || !e.runnerId.trim() || e.runnerId.length > 128) return fail('runner_id');
@@ -79,6 +80,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     if (['inferenceThroughput', 'swarmLifecycle'].includes(gate.name) && gate.status === 'gap' && gate.metric === null) { gapGates.push(gate.name); continue; }
     let passes = false;
     if (gate.name === 'consensus') passes = Number.isFinite(gate.metric) && gate.metric >= 0.67;
+    else if (gate.name === 'macos') passes = !!p.macosEvidence && p.macosEvidence.status === 'PASS' && p.macosEvidence.headSha === p.testedHead && Number.isSafeInteger(p.macosEvidence.runId) && p.macosEvidence.runId > 0 && p.macosEvidence.node22 === 'PASS' && p.macosEvidence.node24 === 'PASS' && canonical(gate.metric) === canonical(p.macosEvidence);
     else if (gate.name === 'inferenceThroughput') passes = Number.isFinite(gate.metric) && gate.metric > 0;
     else if (gate.name === 'swarmLifecycle') passes = !!gate.metric && gate.metric.launchDots === 10000 && gate.metric.launchCompleted === 10000 && gate.metric.launchUniqueReceipts === 10000 && gate.metric.launchVerifiedReceipts === 10000 && Number.isSafeInteger(gate.metric.launchWorkers) && gate.metric.launchWorkers >= 128 && Number.isSafeInteger(gate.metric.killCount) && gate.metric.killCount > 0 && Number.isSafeInteger(gate.metric.recoveries) && gate.metric.recoveries > 0 && (gate.metric.source === 'exact-entrypoint-kill-restart' ? gate.metric.completedDots === 10000 && gate.metric.uniqueDots === 10000 && /^[a-f0-9]{64}$/.test(gate.metric.launchReceiptSha256 || '') && /^[a-f0-9]{64}$/.test(gate.metric.restartProofSha256 || '') : gate.metric.completedAgents === 10000 && gate.metric.uniqueAgents === 10000 && gate.metric.waves === 6 && gate.metric.shards === 120 && /^[a-f0-9]{64}$/.test(gate.metric.launchReceiptSha256 || '') && /^[a-f0-9]{64}$/.test(gate.metric.cascadeProofSha256 || ''));
     else if (gate.name === 'controlCharacters') passes = Number.isSafeInteger(gate.metric) && gate.metric === 0;
@@ -90,9 +92,12 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
     verifySwarmLifecycleEvidence(p.swarmLifecycleEvidence, p.sourceHead || p.testedHead || p.commit, p.testedHead || p.commit).status === 'PASS';
   // Hosted inference availability is reported independently. A signed, exact-bound ZDH
   // measurement satisfies the inferenceThroughput gate even when the hosted probe is GAP.
-  const productionEligible = isProductionEligible(gapGates, zdhVerified, lifecycleVerified);
+  const localEligible = isProductionEligible(gapGates, zdhVerified, lifecycleVerified) && e.gates.every(g => g && g.status === 'pass');
+  const hostedEligible = p.hostedInferenceStatus === 'PASS';
+  const productionEligible = localEligible;
+  if (e.testedHead !== p.testedHead || canonical(e.macosEvidence) !== canonical(p.macosEvidence) || e.localEligible !== localEligible || e.hostedEligible !== hostedEligible || e.productionEligible !== productionEligible) return fail('eligibility_envelope_claim_mismatch');
   return { ok: true, readiness: productionEligible ? 'PASS' : 'HOLD', offlineEligible: gapGates.length === 0,
-    productionEligible, hostedInferenceStatus: p.hostedInferenceStatus || (p.inferenceEvidence && p.inferenceEvidence.status === 'BLOCKED' ? 'GAP' : 'PASS'),
+    localEligible, hostedEligible, productionEligible, hostedInferenceExcluded: productionEligible && !hostedEligible && p.hostedInferenceStatus === 'GAP', hostedInferenceStatus: p.hostedInferenceStatus || (p.inferenceEvidence && p.inferenceEvidence.status === 'BLOCKED' ? 'GAP' : 'PASS'),
     zdhEvidenceVerified: zdhVerified, lifecycleEvidenceVerified: lifecycleVerified,
     gapGates, reason: productionEligible ? null : (gapGates.length ? 'gate_gap:' + gapGates.join(',') : 'production_evidence_incomplete'), commitSha: e.commitSha, ageMs: age };
 }

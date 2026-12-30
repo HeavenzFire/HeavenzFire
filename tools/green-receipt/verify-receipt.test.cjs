@@ -12,20 +12,27 @@ function makeSwarmEvidence(head=commit){const proof=signEnvelope({schema:'heaven
 const inferenceEvidence=evaluateLiveInferenceReceipt(makeLiveReceipt(),commit,tree);
 if(inferenceEvidence.status!=='PASS')throw new Error('test_live_receipt_invalid:'+JSON.stringify(inferenceEvidence.errors));
 const swarmLifecycleEvidence=makeSwarmEvidence();
+const macosEvidence={status:'PASS',headSha:commit,runId:123,node22:'PASS',node24:'PASS'};
 const gates=[
  {name:'consensus',status:'pass',metric:0.67},
  {name:'inferenceThroughput',status:'pass',metric:10},
  {name:'swarmLifecycle',status:'pass',metric:swarmLifecycleEvidence.metric},
  {name:'controlCharacters',status:'pass',metric:0},
- {name:'tests',status:'pass',metric:{passed:12,failed:0}}
+ {name:'tests',status:'pass',metric:{passed:12,failed:0}},
+ {name:'macos',status:'pass',metric:macosEvidence}
 ];
 function signed(overrides={}){
- const envelope={commitSha:commit,envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:gates.map(g=>({...g})),timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
- const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),hostedInferenceStatus:overrides.hostedInferenceStatus||((overrides.inferenceEvidence||inferenceEvidence).reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':((overrides.inferenceEvidence||inferenceEvidence).status==='PASS'?'PASS':'GAP')),zdhEvidenceStatus:overrides.zdhEvidenceStatus||'HOLD',testedHead:overrides.testedHead||commit,swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||makeSwarmEvidence(overrides.sourceHead||overrides.testedHead||commit)),envelope};
+ const hostedStatus=overrides.hostedInferenceStatus||((overrides.inferenceEvidence||inferenceEvidence).reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':((overrides.inferenceEvidence||inferenceEvidence).status==='PASS'?'PASS':'GAP'));
+ const testedHead=overrides.testedHead||commit,macosForHead={...(overrides.macosEvidence||macosEvidence),headSha:testedHead};
+ const selectedGates=(overrides.gates||gates).map(g=>g.name==='macos'?{...g,metric:macosForHead}:{...g});
+ const localClaim=!!overrides.zdhEvidence&&!selectedGates.some(g=>g.status!=='pass');
+ const envelope={commitSha:commit,testedHead,localEligible:localClaim,hostedEligible:hostedStatus==='PASS',productionEligible:localClaim,macosEvidence:structuredClone(macosForHead),envFingerprint:sha256(environment),testSuiteHash:sha256(testGroups),gates:selectedGates,timestamp:new Date(now).toISOString(),runnerId:'local-test',...(overrides.envelope||{})};
+ const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,testedHead,macosEvidence:structuredClone(macosForHead),environment,testGroups,inferenceEvidence:structuredClone(overrides.inferenceEvidence||inferenceEvidence),hostedInferenceStatus:hostedStatus,zdhEvidenceStatus:overrides.zdhEvidenceStatus||'HOLD',testedHead:overrides.testedHead||commit,swarmLifecycleEvidence:structuredClone(overrides.swarmLifecycleEvidence||makeSwarmEvidence(overrides.sourceHead||overrides.testedHead||commit)),envelope};
  if(overrides.bindingCommit)payload.bindingCommit=overrides.bindingCommit;
+ if(overrides.gates)payload.envelope.gates=selectedGates;
  if(overrides.sourceHead)payload.sourceHead=overrides.sourceHead;
  if(overrides.zdhEvidence)payload.zdhEvidence=structuredClone(overrides.zdhEvidence);
- if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.gates)payload.envelope.gates=overrides.gates;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
+ if(overrides.environment)payload.environment=overrides.environment;if(overrides.testGroups)payload.testGroups=overrides.testGroups;if(overrides.timestamp)payload.envelope.timestamp=overrides.timestamp;
  return{algorithm:'Ed25519',payload,signature:crypto.sign(null,Buffer.from(canonical(payload)),pair.privateKey).toString('base64')};
 }
 const check=(r,expected=commit,clock=now)=>verifyReceipt(r,pair.publicKey,expected,clock);
@@ -48,13 +55,15 @@ test('legacy Green receipt without bound ZDH evidence cannot be production eligi
 test('bound ZDH PASS plus lifecycle PASS and all mandatory gates permits eligibility while hosted inference remains GAP',()=>{
  const gapGates=[]; // The verifier reaches this decision only after every mandatory gate validates.
  const hostedInferenceStatus='GAP';
- assert.equal(isProductionEligible(gapGates,true,true),true);
- assert.equal(hostedInferenceStatus,'GAP');
+ const localEligible=isProductionEligible(gapGates,true,true),hostedEligible=hostedInferenceStatus==='PASS';
+ const productionEligible=localEligible;
+ assert.equal(localEligible,true);assert.equal(hostedEligible,false);assert.equal(productionEligible,true);
 });
 test('eligibility fails closed for a missing/tampered ZDH binding, lifecycle proof, or mandatory gate',()=>{
  assert.equal(isProductionEligible([],false,true),false,'missing or tampered ZDH evidence');
  assert.equal(isProductionEligible([],true,false),false,'missing or tampered lifecycle proof');
  assert.equal(isProductionEligible(['inferenceThroughput'],true,true),false,'mandatory gate gap');
 });
+test('missing or tampered exact-head macOS Node 22/24 evidence blocks receipt verification',()=>{const r=signed();r.payload.macosEvidence.node24='GAP';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'gate_failed:macos');});
 test('tampered hosted status is rejected even when payload is re-signed',()=>{const r=signed();r.payload.hostedInferenceStatus='GAP';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});
 test('tampered ZDH status cannot claim PASS without bound ZDH evidence',()=>{const r=signed();r.payload.zdhEvidenceStatus='PASS';r.signature=crypto.sign(null,Buffer.from(canonical(r.payload)),pair.privateKey).toString('base64');assert.equal(check(r).reason,'inference_evidence_gate_mismatch');});

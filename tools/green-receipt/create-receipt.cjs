@@ -4,7 +4,7 @@ const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
 const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
 const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');
-const {inspectBoundZdhEvidence}=require('./bound-evidence.cjs');
+const {runPreSignGuard}=require('./pre-sign-guard.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
@@ -59,9 +59,8 @@ if(!/^[a-f0-9]{40}$/.test(bindingCommit)||!/^[a-f0-9]{40}$/.test(testedHead))thr
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'production-freeze/manifest.json'),'utf8'));
 const sourceHead=manifest.evidence?.zdhLiveInferenceReceipt?.sourceHead;
 if(!/^[a-f0-9]{40}$/.test(sourceHead||''))throw new Error('zdh_manifest_source_head_invalid');
-let zdhEvidence=null,zdhEvidenceReason=null;
-try{zdhEvidence=inspectBoundZdhEvidence(path.join(root,'production-freeze/evidence/zdh-live-inference-receipt.v1.json'),path.join(root,'production-freeze/manifest.json'),bindingCommit,testedHead);}
-catch(error){zdhEvidenceReason=String(error.message||error);}
+const preSign=runPreSignGuard({root,expectedHead:testedHead,checkoutHead:commit,macosEvidenceFile:process.env.HF_MACOS_EVIDENCE_FILE});
+const zdhEvidence=preSign.zdhEvidence,zdhEvidenceReason=null,macosEvidence=preSign.macosEvidence;
 const inferenceThroughput=zdhEvidence?zdhEvidence.derivedTokensPerSecond:inferenceEvidence.metric;
 const swarmProofPath=process.env.HF_SWARM_LIFECYCLE_PROOF_FILE||path.join(root,'artifacts','launch-10k-restart-proof','restart-proof.json');
 const swarmLifecycleEvidence=inspectSwarmLifecycleReceipt(swarmProofPath,sourceHead,testedHead);
@@ -70,13 +69,13 @@ const environment={node:process.version,platform:process.platform,arch:process.a
 const totals=results.reduce((a,x)=>({tests:a.tests+x.tests,passed:a.passed+x.passed,failed:a.failed+x.failed}),{tests:0,passed:0,failed:0});
 const timestamp=new Date().toISOString();
 const envelope=createReceiptEnvelope({
-  commitSha:commit,environment,testGroups:results,timestamp,
+  commitSha:commit,testedHead,environment,testGroups:results,timestamp,
   runnerId:process.env.RUNNER_NAME||os.platform()+'-'+os.arch(),
   consensusRatio,inferenceThroughput,inferenceThroughputReason:inferenceEvidence.reason,
   swarmLifecycleStatus:swarmLifecycleEvidence.status,swarmLifecycleMetric:swarmLifecycleEvidence.metric,controlCharacters,
-  testsPassed:totals.passed,testsFailed:totals.failed
+  testsPassed:totals.passed,testsFailed:totals.failed,macosEvidence,hostedInferenceStatus:inferenceEvidence.status==='PASS'?'PASS':'GAP',productionEligibleClaim:!!zdhEvidence
 });
-const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,sourceHead,testedHead,bindingCommit,zdhEvidenceStatus:zdhEvidence?'PASS':'HOLD',zdhEvidenceReason,hostedInferenceStatus:inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':(inferenceEvidence.status==='PASS'?'PASS':'GAP'),zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
+const payload={schema:'heavenzfire.local-green-receipt.v1',commit,tree,sourceHead,testedHead,bindingCommit,macosEvidence,zdhEvidenceStatus:zdhEvidence?'PASS':'HOLD',zdhEvidenceReason,hostedInferenceStatus:inferenceEvidence.reason==='LIVE_INFERENCE_PROBE_GAP'?'GAP':(inferenceEvidence.status==='PASS'?'PASS':'GAP'),zdhEvidence,generatedAt:timestamp,environment,testGroups:results,totals,secretScan:{status:'passed',patterns:['private-key PEM','GitHub token','AWS access key']},inferenceEvidence,swarmLifecycleEvidence,envelope};
 const bytes=Buffer.from(stable(payload)),signature=crypto.sign(null,bytes,pair.privateKey);
 const verified=crypto.verify(null,bytes,pair.publicKey,signature),altered=Buffer.from(bytes);altered[altered.length-1]^=1;
 const tamperRejected=!crypto.verify(null,altered,pair.publicKey,signature);
