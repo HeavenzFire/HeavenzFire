@@ -155,7 +155,7 @@ jobs:
             const node24 = (jobs.data.jobs || []).find(j => /macos-latest.*Node 24|Node 24.*macos-latest/i.test(j.name));
             if (!node22 || !node24 || node22.conclusion !== 'success' || node24.conclusion !== 'success') throw new Error('macos_node22_node24_required:' + JSON.stringify({node22:node22?.conclusion,node24:node24?.conclusion}));
             const file = path.join(process.env.RUNNER_TEMP,'macos-evidence.json');
-            fs.writeFileSync(file,JSON.stringify({status:'PASS',headSha:testedHead,runId:selected.id,node22:'PASS',node24:'PASS',node22JobId:node22.id,node24JobId:node24.id})+'\\n');
+            fs.writeFileSync(file,JSON.stringify({status:'PASS',headSha:testedHead,runId:selected.id,node22:'PASS',node24:'PASS',node22JobId:node22.id,node24JobId:node24.id})+'\n');
             core.setOutput('file',file);
             core.info(JSON.stringify({testedHead,runId:selected.id,node22JobId:node22.id,node24JobId:node24.id}));
       - name: Generate signed full-suite receipt
