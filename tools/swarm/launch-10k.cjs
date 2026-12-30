@@ -77,6 +77,9 @@ async function main() {
   const delayMs = readOption('--delay-ms', 'HF_ORCHESTRATOR_SCALE_DELAY_MS', 30);
   const heartbeatMs = readOption('--heartbeat-ms', 'HF_ORCHESTRATOR_SCALE_HEARTBEAT_MS', 25);
   const leaseMs = readOption('--lease-ms', 'HF_ORCHESTRATOR_SCALE_LEASE_MS', 10000);
+  const inferenceSampleLimit = readOption('--inference-samples', 'HF_OLLAMA_SAMPLE_LIMIT', 100);
+  const inferenceConcurrency = readOption('--inference-concurrency', 'HF_OLLAMA_CONCURRENCY', 4);
+  const inferenceTimeoutMs = readOption('--inference-timeout-ms', 'HF_OLLAMA_TIMEOUT_MS', 10000);
   const serviceId = readStringOption('--service-id', 'HF_DOT_SERVICE_ID', 'launch-10k-default');
   const stateRoot = readStringOption('--state-dir', 'HF_DOT_STATE_DIR', path.join(process.cwd(), 'data', 'swarm-state'));
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(serviceId)) throw new Error('invalid_dot_service_id');
@@ -86,6 +89,9 @@ async function main() {
   if (!Number.isFinite(delayMs) || delayMs < 0 || delayMs > 2000) throw new Error('scale_delay_out_of_range');
   if (!Number.isInteger(heartbeatMs) || heartbeatMs < 25 || heartbeatMs > 20000) throw new Error('scale_heartbeat_out_of_range');
   if (!Number.isInteger(leaseMs) || leaseMs < 250 || leaseMs > 60000) throw new Error('scale_lease_out_of_range');
+  if (!Number.isInteger(inferenceSampleLimit) || inferenceSampleLimit < 1 || inferenceSampleLimit > 100) throw new Error('inference_sample_limit_out_of_range');
+  if (!Number.isInteger(inferenceConcurrency) || inferenceConcurrency < 1 || inferenceConcurrency > 16) throw new Error('inference_concurrency_out_of_range');
+  if (!Number.isInteger(inferenceTimeoutMs) || inferenceTimeoutMs < 100 || inferenceTimeoutMs > 120000) throw new Error('inference_timeout_out_of_range');
 
   const out = outputPath();
   fs.mkdirSync(out, { recursive: true });
@@ -140,7 +146,7 @@ async function main() {
           reason: 'live-model-inference-disabled-supplied-result-mode',
           modelPullPerformed: false
         })
-      : await require('../../UnifiedField/PeerLink/ollama-sampled-inference.cjs').runSampledOllamaInference({ dots: completedDots, sampleLimit: 100, concurrency: 4 });
+      : await require('../../UnifiedField/PeerLink/ollama-sampled-inference.cjs').runSampledOllamaInference({ dots: completedDots, sampleLimit: inferenceSampleLimit, concurrency: inferenceConcurrency, timeoutMs: inferenceTimeoutMs });
     const durationMs = Number((performance.now() - started).toFixed(3));
     const { receipts, ...poolMetrics } = result;
     const receipt = {
@@ -154,6 +160,7 @@ async function main() {
         argv: process.argv,
         serviceId, stateDir: durableStateDir, workers, dots: dotCount, injectKills, delayMs, heartbeatMs, leaseMs,
         spawnWaveSize, spawnWaveIntervalMs, startupTimeoutMs, rssGuardBytes,
+        inferenceSampleLimit, inferenceConcurrency, inferenceTimeoutMs,
         environment: {
           HF_ORCHESTRATOR_SCALE_WORKERS: process.env.HF_ORCHESTRATOR_SCALE_WORKERS || null,
           HF_ORCHESTRATOR_SCALE_DOTS: process.env.HF_ORCHESTRATOR_SCALE_DOTS || null,

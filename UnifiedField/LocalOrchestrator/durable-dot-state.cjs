@@ -9,6 +9,13 @@ const crypto = require('node:crypto');
 function stable(value) { return JSON.stringify(value); }
 function digest(value) { return crypto.createHash('sha256').update(stable(value)).digest('hex'); }
 
+// NTFS does not expose directory handles that Node can fsync; each data file is still fsynced.
+function syncDirectoryMetadata(dir) {
+  if (process.platform === 'win32') return;
+  const dirFd = fs.openSync(dir, 'r');
+  try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+}
+
 function createDurableDotState(options = {}) {
   const dir = path.resolve(options.dir || '.heavenzfire-swarm-state');
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -119,8 +126,7 @@ function createDurableDotState(options = {}) {
     try { fs.writeSync(fd, JSON.stringify(value)); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
     fs.renameSync(temp, snapshotPath);
-    const dirFd = fs.openSync(dir, 'r');
-    try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    syncDirectoryMetadata(dir);
     return value;
   }
 
@@ -207,10 +213,7 @@ function createDurableDotState(options = {}) {
     const fd = fs.openSync(walPath, 'a', 0o600);
     try { fs.writeSync(fd, stable(event) + '\n'); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
-    if (!walExisted) {
-      const dirFd = fs.openSync(dir, 'r');
-      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
-    }
+    if (!walExisted) syncDirectoryMetadata(dir);
     apply(event);
     return event;
   }
@@ -230,8 +233,7 @@ function createDurableDotState(options = {}) {
     try { fs.writeSync(fd, JSON.stringify(value)); fs.fsyncSync(fd); }
     finally { fs.closeSync(fd); }
     fs.renameSync(temp, snapshotPath);
-    const dirFd = fs.openSync(dir, 'r');
-    try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    syncDirectoryMetadata(dir);
     const walFd = fs.openSync(walPath, 'w', 0o600);
     try { fs.fsyncSync(walFd); } finally { fs.closeSync(walFd); }
     return { sequence, records: records.size, completed: terminal.size };
