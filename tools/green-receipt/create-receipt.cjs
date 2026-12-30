@@ -3,7 +3,8 @@ const crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),
 const {spawnSync}=require('node:child_process'),root=path.resolve(__dirname,'../..');
 const {createReceiptEnvelope,stable}=require('./receipt-envelope.cjs');
 const {inspectLiveInferenceReceipt}=require('./inference-evidence.cjs');
-const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');\nconst {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
+const {inspectSwarmLifecycleReceipt}=require('./swarm-lifecycle-evidence.cjs');
+const {verifyEvidenceDocument}=require('./verify-zdh-external-evidence.cjs');
 const groups=[
 ['Native Core',['UnifiedField/NativeCore/native-core.test.cjs']],
 ['Consensus',['UnifiedField/Consensus/consensus-engine.test.cjs']],
