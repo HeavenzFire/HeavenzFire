@@ -57,14 +57,15 @@ function evaluate({headSha,gitHead,launch,inference,liveInference,cascade}) {
   const killRestart = launchMetrics.killCount === 128 && launchMetrics.recoveries === 128 &&
     launchMetrics.errors === 0 && launchMetrics.staleResultMessages === 0;
   const suppliedPass = !!inference && inference.schema === 'heavenzfire.inference-receipt.v1' &&
-    inference.status === 'GAP' && inference.verificationStatus === 'PASS' &&
+    inference.status === 'HOLD' && inference.verificationStatus === 'PASS' &&
     inference.counts && inference.counts.actualInference === 0 && inference.counts.liveInference === 0 &&
     inference.counts.suppliedResult === 2 && inference.counts.inferenceEvents === 2 &&
     inference.counts.dotAssignments === 200 && inference.counts.modelPulls === 0 &&
     inference.counts.externalNetworkCalls === 0 && inference.counts.spendUsd === 0 &&
-    inference.inferenceThroughput && inference.inferenceThroughput.live.count === 0 &&
-    inference.inferenceThroughput.live.status === 'GAP' &&
-    inference.inferenceThroughput.supplied.count === 2 &&
+    inference.inferenceThroughput && inference.inferenceThroughput.live.events === 0 &&
+    inference.inferenceThroughput.live.eventsPerSecond === null && inference.inferenceThroughput.live.status === 'GAP' &&
+    inference.inferenceThroughput.supplied.events === 2 && inference.inferenceThroughput.supplied.assignments === 200 &&
+    inference.inferenceThroughput.supplied.status === 'SUPPLIED_ONLY' &&
     Array.isArray(inference.sampledDotIds) && inference.sampledDotIds.length === 100 &&
     Array.isArray(inference.assignments) && inference.assignments.length === 200 &&
     Array.isArray(inference.events) && inference.events.length === 2 &&
