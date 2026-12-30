@@ -64,12 +64,12 @@ test('missing gate, failing metrics, and unverified signature reject', () => {
   const gap = make({ inferenceThroughput: 0, hostedInferenceStatus:'GAP' });
   const throughputGate = gap.gates.find(g => g.name === 'inferenceThroughput');
   assert.deepEqual({ status: throughputGate.status, metric: throughputGate.metric }, { status: 'gap', metric: null });
-  const gapResult = verifyReceiptEnvelope(gap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
+  const gapResult = verifyReceiptEnvelope(gap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true, productionEligibleClaim: true, hostedInferenceStatus: 'GAP' });
   assert.equal(gapResult.valid, true);
   assert.equal(gapResult.offlineEligible, false);
   assert.ok(gapResult.reasons.includes('gate_gap:inferenceThroughput'));
   const swarmGap = make({ swarmLifecycleStatus: 'GAP', swarmLifecycleMetric: null });
-  const swarmGapResult = verifyReceiptEnvelope(swarmGap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true });
+  const swarmGapResult = verifyReceiptEnvelope(swarmGap, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true, productionEligibleClaim: true, hostedInferenceStatus: 'PASS' });
   assert.equal(swarmGapResult.valid, true);
   assert.equal(swarmGapResult.offlineEligible, false);
   assert.ok(swarmGapResult.reasons.includes('gate_gap:swarmLifecycle'));
@@ -86,7 +86,7 @@ test('exact-entrypoint lifecycle requires 128 workers, 10000 exactly-once dots, 
   };
   const exact = make({ swarmLifecycleMetric: metric });
   assert.equal(exact.gates.find(g => g.name === 'swarmLifecycle').status, 'pass');
-  assert.equal(verifyReceiptEnvelope(exact, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true }).offlineEligible, true);
+  assert.equal(verifyReceiptEnvelope(exact, { now: Date.parse('2026-12-29T05:00:00.000Z'), signatureVerified: true, productionEligibleClaim: true, hostedInferenceStatus: 'PASS' }).offlineEligible, true);
   for (const field of ['killCount', 'recoveries']) {
     const invalid = { ...metric, [field]: 0 };
     assert.equal(make({ swarmLifecycleMetric: invalid }).gates.find(g => g.name === 'swarmLifecycle').status, 'fail');

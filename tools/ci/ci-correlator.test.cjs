@@ -14,18 +14,20 @@ const receiptKeys = crypto.generateKeyPairSync('ed25519');
 const checkpointKeys = crypto.generateKeyPairSync('ed25519');
 const environment = { node: 'v22', platform: 'linux' };
 const testGroups = [{ name: 'unit', tests: 2, passed: 2, failed: 0 }];
+const macosEvidence = { status: 'PASS', headSha: commit, runId: 1, node22: 'PASS', node24: 'PASS' };
 const gates = [
   { name: 'consensus', status: 'pass', metric: 0.67 },
   { name: 'inferenceThroughput', status: 'pass', metric: 1.5 },
   { name: 'swarmLifecycle', status: 'pass', metric: { source: 'exact-entrypoint-kill-restart', completedDots: 10000, uniqueDots: 10000, launchWorkers: 128, launchDots: 10000, launchCompleted: 10000, launchUniqueReceipts: 10000, launchVerifiedReceipts: 10000, killCount: 8, recoveries: 8, launchReceiptSha256: 'e'.repeat(64), restartProofSha256: 'f'.repeat(64) } },
   { name: 'controlCharacters', status: 'pass', metric: 0 },
-  { name: 'tests', status: 'pass', metric: { passed: 2, failed: 0 } }
+  { name: 'tests', status: 'pass', metric: { passed: 2, failed: 0 } },
+  { name: 'macos', status: 'pass', metric: macosEvidence }
 ];
 
 function makeReceipt(timestamp = new Date(now - 1000).toISOString()) {
-  const envelope = { commitSha: commit, envFingerprint: sha256(environment), testSuiteHash: sha256(testGroups),
-    gates, timestamp, runnerId: 'ci-correlator-test' };
-  const payload = { environment, testGroups, envelope };
+  const envelope = { commitSha: commit, testedHead: commit, macosEvidence, localEligible: false, hostedEligible: true, productionEligible: false,
+    envFingerprint: sha256(environment), testSuiteHash: sha256(testGroups), gates, timestamp, runnerId: 'ci-correlator-test' };
+  const payload = { environment, testGroups, envelope, testedHead: commit, macosEvidence, hostedInferenceStatus: 'PASS' };
   return { algorithm: 'Ed25519', payload,
     signature: crypto.sign(null, Buffer.from(canonical(payload)), receiptKeys.privateKey).toString('base64') };
 }
