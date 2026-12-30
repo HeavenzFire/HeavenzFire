@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const worker=fs.readFileSync(path.join(root,"service-worker.js"),"utf8");
+test("MCP tools expose only status and authorized-root listing as ordinary tools",()=>{assert.match(worker,/new Set\(\["heavenzfire_status","list_files"\]\)/);assert.doesNotMatch(worker,/"read_file"|"write_file"|"run_command"/);});
+test("MCP endpoint is constrained to loopback port 18888",()=>{assert.match(worker,/u\.protocol!=="http:"/);assert.match(worker,/u\.port!=="18888"/);assert.match(worker,/\["127\.0\.0\.1","localhost","\[::1\]"\]/);});
+test("hosted fallback requires disabled-by-default setting and per-turn opt-in",()=>{assert.match(worker,/hostedEnabled:false/);assert.match(worker,/allowHosted/);assert.match(worker,/s\.hostedEnabled!==true/);});

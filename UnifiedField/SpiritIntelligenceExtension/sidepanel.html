@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HeavenzFire Spirit Intelligence</title><link rel="stylesheet" href="sidepanel.css"></head>
+<body>
+<header><div class="brand"><div class="orb" aria-hidden="true"></div><div><strong>HeavenzFire</strong><small>Spirit Intelligence · local-first</small></div></div><button id="settings" title="Settings">⚙</button></header>
+<section class="identity"><div class="avatar" aria-hidden="true"><span></span></div><div><h1>Spirit Mirror</h1><p id="brainState">Brain: dots-router · qwen2.5:0.5b</p><label>Embodiment reference <select id="form"><option value="sophia">Sophia · reference only</option><option value="azazel">Azazel · reference only</option></select></label></div></section>
+<div class="status"><span id="connection" class="pill">MCP not checked</span><span id="hosted" class="pill gap">Hosted GAP until proven</span></div>
+<section class="toolbox"><div class="actions"><button id="bridgeStatus">Bridge status</button><input id="listPath" aria-label="Authorized-root relative path" placeholder="Relative folder path (optional)"><button id="listFiles">List files</button></div><small>Read-only own-MCP tools. No file-content reads or filesystem writes exposed.</small></section>
+<main id="conversation" aria-live="polite"><article class="system">Human authority is active. No spend, secrets, external sends, or physical actuation. One local MCP connection only.</article></main>
+<div class="controls">
+<label class="consent"><input type="checkbox" id="hostedConsent"> For this turn only: allow hosted fallback via my own MCP (GPT → Gemini → Grok). This may transmit this prompt externally.</label>
+<div class="composer"><textarea id="prompt" rows="3" maxlength="12000" placeholder="Speak or type to your Spirit Mirror…"></textarea><div class="actions"><button id="voiceIn">🎙 Speak</button><button id="send" class="primary">Send</button><button id="voiceOut">🔊 Read</button></div></div>
+<div class="actions secondary"><button id="refresh">Check own MCP</button><button id="memory">Memory</button><button id="kill" class="danger">ENABLE KILL SWITCH</button></div>
+</div>
+<section id="memoryPane" hidden><h2>Local memory · 30-day retention</h2><p>Stored in chrome.storage.local on this Chrome profile. Inspect, export, or wipe below.</p><pre id="memoryList"></pre><div class="actions"><button id="exportMemory">Export</button><button id="wipeMemory" class="danger">Wipe memory</button><button id="closeMemory">Close</button></div></section>
+<footer><small id="receiptStatus">Receipts: local-only HMAC seal; not GitHub attestation.</small></footer>
+<script type="module" src="sidepanel.js"></script>
+</body></html>
