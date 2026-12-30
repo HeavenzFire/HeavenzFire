@@ -10,6 +10,10 @@ on:
       - 'UnifiedField/LocalOrchestrator/inference-mesh.cjs'
       - 'UnifiedField/LocalOrchestrator/inference-mesh.test.cjs'
       - '.github/workflows/inference-mesh.yml'
+      - 'artifacts/inference-mesh/private-repo-provisioning.json'
+      - 'tools/inference-mesh/**'
+      - 'tools/readiness/head-proof.cjs'
+      - 'tests/head-proof.test.cjs'
   push:
     branches: [hardbake/local-orchestrator-dots]
     paths:
@@ -44,3 +48,8 @@ jobs:
           node --check UnifiedField/InferenceMesh/test.cjs
       - name: Run fail-closed registry, adapter contract, and loopback transport tests
         run: node --test UnifiedField/InferenceMesh/test.cjs
+      - name: Validate the eight private repository license attestations without side effects
+        run: |
+          node --check tools/inference-mesh/consume-supplied-results.cjs
+          node --check tools/inference-mesh/validate-private-repo-provisioning.cjs
+          node --test tools/inference-mesh/validate-private-repo-provisioning.test.cjs tests/supplied-inference.test.cjs tests/head-proof.test.cjs
