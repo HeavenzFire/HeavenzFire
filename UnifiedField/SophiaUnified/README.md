@@ -4,7 +4,7 @@ Attribution: Zachary Dakota Hulse, a.k.a. HeavenzFire.
 
 ## What this is
 
-Frankenstein is an integration spine for distinct AI seats. Sophia is the single form; the seats are organs with explicit capabilities, sovereignty classes, and honest status. This slice supplies a deterministic seat registry, task router, three-seat review assignment, human approval gate, ternary admission, disagreement-preserving consensus record, dry-run adapter packet, and hash-chained exportable ledger.
+Frankenstein is an integration spine for distinct AI seats. Sophia is the single form; the seats are organs with explicit capabilities, sovereignty classes, and honest status. This slice supplies a deterministic seat registry, task router, three-seat review assignment, explicit human authorization gate, ternary admission, disagreement-preserving ABSTAIN behavior, dry-run adapter packet, and hash-chained exportable ledger. Muse is an optional advisor only; it is never a route, dispatch, execution, collection, or signoff prerequisite.
 
 It is **not** merged model weights, model extraction, model scraping, a live multi-model runtime, or an autonomous agent. A dry-run dispatch records a packet and explicitly sets `invokesAI: false` and `networkCalls: 0`. No seat is contacted.
 
@@ -33,8 +33,9 @@ Supported task kinds: `build`, `verify`, `research-cited`, `research-long-contex
 
 Each route assigns three distinct seats: author, verifier, and adversary. If three distinct seats cannot be assigned, the route must abstain rather than reuse a seat. The current static roster has enough seats for all 12 task kinds.
 
-- Build: GPT authors, Muse verifies, DeepSeek adversarially reviews.
-- Cited research: Perplexity authors, Muse verifies, DeepSeek challenges.
+- Build: GPT authors, DeepSeek verifies, Perplexity adversarially reviews.
+- Cited research: Perplexity authors, DeepSeek verifies, GPT challenges.
+- Muse may offer optional advice or challenge evidence, but missing, delayed, or failed Muse responses never block a route or change its deterministic admission.
 - Private/local-only: Qwen-local is primary. Cloud seats receive admission `-1 DENY` unless the explicit `allowEgress` owner-approval flag is true. Without it, the overall route is `0 ABSTAIN`; a private task is never silently sent to cloud.
 - Other task kinds are defined in the route table in `core.mjs`.
 
@@ -44,7 +45,7 @@ The `allowEgress` boolean is a caller-supplied gate, not cryptographic proof tha
 
 Admission is ternary: `+1 ALLOW`, `0 ABSTAIN`, `-1 DENY`. A human approval ID is required before a dry-run dispatch packet can be recorded. Dispatch is a local state transition only; it never invokes an AI.
 
-Seat opinions remain separate ledger events. Conflicting decisions set `disagreement-recorded`; no averaging, smoothing, majority shortcut, or automatic tie-break is performed. Only the explicit owner-resolution function records Zach's resolution. A positive opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. The `opinionSatisfiesDependency()` predicate returns true only for such a verified +1 opinion; unverified output remains `review_required`. The attestor field is still operator-supplied and is not authenticated in this slice.
+Seat opinions remain separate ledger events. Optional Muse advice is recorded as `advisory_only` and is excluded from required-seat consensus. Conflicting required-seat decisions remain `abstain-disagreement` with decision `0`; no averaging, smoothing, majority shortcut, human override, or automatic tie-break can turn DENY/ABSTAIN into ACCEPT. A positive required-seat opinion is marked verified only when its attestor exactly matches the route-assigned verifier and differs from the opinion seat. The `opinionSatisfiesDependency()` predicate returns true only for such a verified +1 opinion; unverified output remains `review_required`. The attestor field is still operator-supplied and is not authenticated in this slice.
 
 ## Swarm16 staffing map
 
@@ -76,4 +77,4 @@ The SHA-256 hash chain records state transitions and binds the exported state sn
 
 ## Test status
 
-The committed Node suite contains 16 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Muse must fetch this branch and run the exact command independently; report the test count, pass/fail totals, runtime version, and exact HEAD SHA. No CI result is claimed until a run for the final commit is observed.
+The committed Node suite contains 16 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Independent review is optional advice, not a merge or execution prerequisite. Record exact command, test count, pass/fail totals, runtime version, and exact HEAD SHA from actual CI or local execution. No CI result is claimed until a run for the final commit is observed.
