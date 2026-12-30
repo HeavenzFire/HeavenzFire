@@ -77,6 +77,8 @@ jobs:
           node --check production-freeze/freeze-guard.cjs
           node --test production-freeze/freeze-guard.test.cjs
           node --test production-freeze/signoff.test.cjs
+          node --check production-freeze/lifecycle-run-evidence.cjs
+          node --test production-freeze/lifecycle-run-evidence.test.cjs
       - name: Full Local Orchestrator regression suite
         run: |
           node --test UnifiedField/LocalOrchestrator/wal-compaction.test.cjs
