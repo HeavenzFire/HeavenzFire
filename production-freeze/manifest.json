@@ -338,6 +338,7 @@
     ]
   },
   "allowedChanges": [
+    ".github/workflows/browserbridge-parallel.yml",
     ".github/workflows/cold-start-cutover-burnin.yml",
     ".github/workflows/cross-slice-parity-compactor.yml",
     ".github/workflows/dots-500-cloud.yml",
@@ -400,6 +401,8 @@
     "tools/green-receipt/create-receipt.cjs",
     "tools/green-receipt/inference-evidence.cjs",
     "tools/green-receipt/inference-evidence.test.cjs",
+    "tools/green-receipt/pre-sign-guard.cjs",
+    "tools/green-receipt/pre-sign-guard.test.cjs",
     "tools/green-receipt/receipt-envelope.cjs",
     "tools/green-receipt/receipt-envelope.test.cjs",
     "tools/green-receipt/swarm-lifecycle-evidence.cjs",
@@ -479,5 +482,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "1a195773795bd07ed3e7ebce4a0acf84ca9265d9aa95ad61e7d6a3fa5d6ae457"
+  "manifestSha256": "fd26fb33498baab988e187a1580275e1f5005a6a10c85170c4295efc8268683d"
 }

@@ -28,7 +28,6 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   if (receipt.algorithm !== 'Ed25519' || typeof receipt.signature !== 'string') return fail('signature_shape');
   if (!e || typeof e !== 'object' || !COMMIT.test(e.commitSha || '') || e.commitSha !== expectedCommit || !COMMIT.test(expectedCommit || '')) return fail('commit_mismatch');
   if (!p.environment || typeof p.environment !== 'object' || !Array.isArray(p.testGroups)) return fail('evidence_missing');
-  if (!COMMIT.test(p.testedHead || '')) return fail('tested_head_invalid');
   if (!HASH.test(e.envFingerprint || '') || sha256(p.environment) !== e.envFingerprint) return fail('environment_fingerprint_mismatch');
   if (!HASH.test(e.testSuiteHash || '') || sha256(p.testGroups) !== e.testSuiteHash) return fail('test_suite_hash_mismatch');
   if (typeof e.runnerId !== 'string' || !e.runnerId.trim() || e.runnerId.length > 128) return fail('runner_id');
@@ -46,6 +45,7 @@ function verifyReceipt(receipt, publicKey, expectedCommit, now = Date.now()) {
   } catch { return fail('signature_invalid'); }
   let zdhVerification = null;
   if (p.schema === 'heavenzfire.local-green-receipt.v1') {
+    if (!COMMIT.test(p.testedHead || '')) return fail('tested_head_invalid');
     if (p.commit !== e.commitSha || !COMMIT.test(p.tree || '')) return fail('commit_tree_binding_mismatch');
     const evidence = verifyInferenceEvidence(p.inferenceEvidence, p.commit, p.tree);
     if (!evidence.valid) return fail('inference_evidence_invalid');
