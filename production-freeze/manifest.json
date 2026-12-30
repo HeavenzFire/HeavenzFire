@@ -327,7 +327,11 @@
     "production-freeze/signoff.test.cjs",
     "production-freeze/signoff/cutover-signoff.v1.json",
     "src/cutover/cold-start-burnin.cjs",
-    "tests/cutover/cold-start-burnin.test.cjs"
+    "tests/cutover/cold-start-burnin.test.cjs",
+    "tools/green-receipt/receipt-envelope.cjs",
+    "tools/green-receipt/receipt-envelope.test.cjs",
+    "tools/green-receipt/verify-receipt.cjs",
+    "tools/green-receipt/verify-receipt.test.cjs"
   ],
   "accounting": {
     "inference": "+1 GPT",
@@ -382,5 +386,5 @@
       "attestationStatus": "PENDING_WORKFLOW"
     }
   ],
-  "manifestSha256": "3b54f8afe54788b514eb3b9e997d9a4d59b196f7619be45c7df3658d6a4ca9c2"
+  "manifestSha256": "0fe5b619151adaef035c1fe03004bed601e4896c8a18196c2ca4db51c9e7d97b"
 }
