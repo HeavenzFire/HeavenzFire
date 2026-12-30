@@ -7,18 +7,28 @@ export function canonicalize(value) {
 }
 export function decideConsensus(votes,quorum=2,{similarityThreshold=0.85}={}) {
   if(!Array.isArray(votes)||!Number.isInteger(quorum)||quorum<1||!Number.isFinite(similarityThreshold)||similarityThreshold<0||similarityThreshold>1) throw new TypeError("invalid_consensus_input");
-  const grouped=new Map();
-  for(const vote of votes) {
-    const text=normalizeVote(vote?.text);
-    if(!text||typeof vote?.agent!=="string"||!vote.agent) continue;
-    if(!grouped.has(text)) grouped.set(text,[]);
-    grouped.get(text).push({agent:vote.agent,embedding:Array.isArray(vote.embedding)?vote.embedding:null});
+  const valid=votes.map(v=>({agent:typeof v?.agent==="string"?v.agent:"",text:normalizeVote(v?.text),embedding:Array.isArray(v?.embedding)?v.embedding:null}))
+    .filter(v=>v.agent&&v.text).sort((a,b)=>a.text.localeCompare(b.text)||a.agent.localeCompare(b.agent));
+  const clusters=[];
+  for(const vote of valid) {
+    let match=null;
+    for(const cluster of clusters) {
+      const representative=cluster.votes[0];
+      const similarity=vote.embedding&&representative.embedding?cosineSimilarity(vote.embedding,representative.embedding):null;
+      if(vote.text===representative.text||(similarity!==null&&similarity>=similarityThreshold)){match=cluster;break;}
+    }
+    if(match) match.votes.push(vote); else clusters.push({votes:[vote]});
   }
-  const ranked=[...grouped.entries()].map(([text,records])=>({text,agents:[...new Set(records.map(x=>x.agent))].sort(),embeddings:records.map(x=>x.embedding).filter(Boolean)}))
-    .sort((a,b)=>b.agents.length-a.agents.length||(a.text<b.text?-1:a.text>b.text?1:0));
-  const winner=ranked[0];
-  if(!winner||winner.agents.length<quorum) return {status:"NO_QUORUM",quorum,voteCount:votes.length,similarityThreshold,candidates:ranked.map(({text,agents})=>({text,agents})),decision:null};
-  const similarity=winner.embeddings.length>=2?cosineSimilarity(winner.embeddings[0],winner.embeddings[1]):null;
-  if(similarity!==null&&similarity<similarityThreshold) return {status:"DISAGREEMENT",quorum,voteCount:votes.length,similarity,similarityThreshold,candidates:ranked.map(({text,agents})=>({text,agents})),decision:null};
-  return {status:"CONSENSUS",quorum,voteCount:votes.length,similarity,similarityThreshold,candidates:ranked.map(({text,agents})=>({text,agents})),decision:winner.text,supporters:winner.agents};
+  const ranked=clusters.map(c=>({texts:[...new Set(c.votes.map(v=>v.text))].sort(),agents:[...new Set(c.votes.map(v=>v.agent))].sort(),embeddings:c.votes.map(v=>v.embedding).filter(Boolean)}))
+    .sort((a,b)=>b.agents.length-a.agents.length||(a.texts[0]||"").localeCompare(b.texts[0]||""));
+  const winner=ranked[0],uniqueVotes=winner?.agents.length||0;
+  if(!winner||uniqueVotes<quorum) return {status:"NO_QUORUM",quorum,voteCount:valid.length,similarityThreshold,candidates:ranked.map(({texts,agents})=>({texts,agents})),decision:null};
+  let similarity=null;
+  if(winner.embeddings.length>=2) {
+    const scores=[];
+    for(let i=0;i<winner.embeddings.length;i++) for(let j=i+1;j<winner.embeddings.length;j++){const score=cosineSimilarity(winner.embeddings[i],winner.embeddings[j]);if(score!==null)scores.push(score);}
+    if(scores.length) similarity=Math.min(...scores);
+  }
+  if(similarity!==null&&similarity<similarityThreshold) return {status:"DISAGREEMENT",quorum,voteCount:valid.length,similarity,similarityThreshold,candidates:ranked.map(({texts,agents})=>({texts,agents})),decision:null};
+  return {status:"CONSENSUS",quorum,voteCount:valid.length,similarity,similarityThreshold,candidates:ranked.map(({texts,agents})=>({texts,agents})),decision:winner.texts[0],supporters:winner.agents};
 }
