@@ -31,7 +31,7 @@
       "status": "NOT_CREATED",
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -41,7 +41,7 @@
       "status": "NOT_CREATED",
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -51,7 +51,7 @@
       "status": "NOT_CREATED",
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -61,7 +61,7 @@
       "status": "NOT_CREATED",
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -71,7 +71,7 @@
       "status": "NOT_CREATED",
       "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "VERIFIED_IN_MAIN_REPO_CONTRACT_TESTS",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -81,7 +81,7 @@
       "status": "NOT_CREATED",
       "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "NOT_APPLICABLE_SUPPLIED_RESULT_ONLY",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -91,7 +91,7 @@
       "status": "NOT_CREATED",
       "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "NOT_APPLICABLE_SUPPLIED_RESULT_ONLY",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
@@ -101,7 +101,7 @@
       "status": "NOT_CREATED",
       "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "PENDING",
-      "loopbackFailClosed": "NOT_VERIFIED",
+      "loopbackFailClosed": "NOT_APPLICABLE_SUPPLIED_RESULT_ONLY",
       "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     }
   ],
