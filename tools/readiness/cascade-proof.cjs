@@ -18,12 +18,13 @@ for(const spec of waves){
       const valid=row.wave===spec.wave&&row.shard===shard&&row.prev_agents===spec.prev&&
         typeof row.parent_hash==='string'&&row.parent_hash.length>0&&Array.isArray(row.agents)&&row.agents.length===spec.per&&
         row.agents.every((a,i)=>{
-          const expectedCheck=/\.(cjs|js|mjs)$/.test(a.file||'')?'syntax-pass':String(a.file||'').endsWith('.json')?'json-pass':'n/a';
-          const expectedHash=crypto.createHash('sha256').update(String(a.id)+String(a.file)+String(a.lines)+String(row.parent_hash)+String(a.role)).digest('hex').slice(0,16);
-          const ok=a&&a.status==='completed'&&a.wave===spec.wave&&a.id===expectedStart+i&&
-            typeof a.file==='string'&&a.file.length>0&&Number.isSafeInteger(a.lines)&&a.lines>=0&&
-            Number.isSafeInteger(a.todos)&&a.todos>=0&&typeof a.role==='string'&&a.role.length>0&&
-            a.trained_from===row.parent_hash&&a.hash===expectedHash&&a.check===expectedCheck;
+          const item=a&&typeof a==='object'?a:{};
+          const expectedCheck=/\.(cjs|js|mjs)$/.test(item.file||'')?'syntax-pass':String(item.file||'').endsWith('.json')?'json-pass':'n/a';
+          const expectedHash=crypto.createHash('sha256').update(String(item.id)+String(item.file)+String(item.lines)+String(row.parent_hash)+String(item.role)).digest('hex').slice(0,16);
+          const ok=item.status==='completed'&&item.wave===spec.wave&&item.id===expectedStart+i&&
+            typeof item.file==='string'&&item.file.length>0&&Number.isSafeInteger(item.lines)&&item.lines>=0&&
+            Number.isSafeInteger(item.todos)&&item.todos>=0&&typeof item.role==='string'&&item.role.length>0&&
+            item.trained_from===row.parent_hash&&item.hash===expectedHash&&item.check===expectedCheck;
           if(!ok)invalidAgents.push('wave'+spec.wave+':shard'+shard+':agent'+(expectedStart+i));
           return ok;
         });
