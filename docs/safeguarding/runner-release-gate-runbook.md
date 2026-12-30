@@ -10,6 +10,8 @@
 
 This runbook covers CI diagnosis and evidence collection only. Do not push to `main`, create commits solely to trigger green checks, alter branch protections, bypass required checks, expose credentials, or use real-person data. Prefer inspection and reruns of the existing exact-SHA runs. A rerun is not proof until its jobs actually complete and its artifacts are inspected.
 
+The safeguarding consensus evaluator is a pure policy module. Run its syntax check and tests against the exact candidate SHA; these tests do not establish live integration, signer identity, process isolation, legal authority, or dispatch capability.
+
 ## 2. Exact-SHA run inventory
 
 | Gate | Run ID | Required evidence |
@@ -43,6 +45,10 @@ SHA=d7b32722821d7b66be6d79c7ab44cfe6e7897c75
 # Confirm branch and commit
 gh api repos/$REPO/git/ref/heads/hardbake/local-orchestrator-dots
 gh api repos/$REPO/commits/$SHA --jq '{sha: .sha, tree: .commit.tree.sha, parents: [.parents[].sha]}'
+
+# Run the pure safeguarding consensus policy tests (synthetic fixtures only)
+node --check src/safeguarding/consensus-authority.cjs
+node --test src/safeguarding/consensus-authority.test.cjs
 
 # Inspect each exact run (repeat with each run ID above)
 gh run view 52675361040 --repo "$REPO" --json databaseId,headSha,status,conclusion,jobs,url
@@ -80,9 +86,10 @@ Use only `PASS`, `FAIL`, `QUEUED`, `NOT RUN`, `GAP`, and `HOLD`. Keep execution 
 | Freeze | IN PROGRESS; full suite and later steps not yet complete | Full suite, scans, runtime probe, signed receipt and attestations pass |
 | Live inference | GAP | Configured runtime/model performs real measured inference with signed evidence |
 | InferenceMesh licensing | GAP / HOLD | Required third-party rights and provider/model permissions are explicitly cleared |
+| Safeguarding consensus evaluator | NOT RUN in this evidence snapshot | Exact-SHA syntax and unit tests pass; this is not production integration |
 
 Previously collected scale proof described a logical in-process simulation, not distributed agents or model inference. Previously collected live-inference receipt reported zero inference and a GAP. Previously collected licensing report showed third-party rights pending and zero model/provider use allowed. These facts must not be re-labeled as production capability.
 
 ## 7. Release decision
 
-Release remains **NOT APPROVED** until all required technical gates are complete, no required jobs are queued or failed, evidence is exact-SHA and integrity-checked, and independent security/privacy and legal reviewers sign off. Partner MOUs and incident-response authority are separate prerequisites. This runbook itself is not an approval.
+Release remains **NOT APPROVED** until all required technical gates are complete, no required jobs are queued or failed, evidence is exact-SHA and integrity-checked, and independent security/privacy and legal reviewers sign off. Partner MOUs and incident-response authority are separate prerequisites. A deterministic consensus ACCEPT authorizes only its named internal platform transition and is not a pilot or dispatch approval. This runbook itself is not an approval.
