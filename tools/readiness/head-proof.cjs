@@ -43,7 +43,7 @@ function verifyLaunchArtifacts(receiptPath) {
     verifiedWorkerReceiptCount
   };
 }
-function evaluate({headSha,gitHead,launch,inference,cascade}) {
+function evaluate({headSha,gitHead,launch,inference,liveInference,cascade}) {
   const commitBinding = /^[0-9a-f]{40}$/.test(headSha || '') && headSha === gitHead;
   const launchMetrics = launch && launch.metrics || {};
   const launchSignature = launch && launch.verification || {};
@@ -56,20 +56,38 @@ function evaluate({headSha,gitHead,launch,inference,cascade}) {
     launchSignature.workerReceiptCount === 10000 && launchSignature.verifiedWorkerReceiptCount === 10000;
   const killRestart = launchMetrics.killCount === 128 && launchMetrics.recoveries === 128 &&
     launchMetrics.errors === 0 && launchMetrics.staleResultMessages === 0;
-  const inferencePass = !!inference && inference.schema === 'heavenzfire.inference-receipt.v1' &&
-    inference.status === 'PASS' && inference.counts && inference.counts.actualInference === 2 &&
+  const suppliedPass = !!inference && inference.schema === 'heavenzfire.inference-receipt.v1' &&
+    inference.status === 'GAP' && inference.verificationStatus === 'PASS' &&
+    inference.counts && inference.counts.actualInference === 0 && inference.counts.liveInference === 0 &&
     inference.counts.suppliedResult === 2 && inference.counts.inferenceEvents === 2 &&
     inference.counts.dotAssignments === 200 && inference.counts.modelPulls === 0 &&
     inference.counts.externalNetworkCalls === 0 && inference.counts.spendUsd === 0 &&
+    inference.inferenceThroughput && inference.inferenceThroughput.live.count === 0 &&
+    inference.inferenceThroughput.live.status === 'GAP' &&
+    inference.inferenceThroughput.supplied.count === 2 &&
     Array.isArray(inference.sampledDotIds) && inference.sampledDotIds.length === 100 &&
     Array.isArray(inference.assignments) && inference.assignments.length === 200 &&
     Array.isArray(inference.events) && inference.events.length === 2 &&
     inference.ledgerValid === true && inference.failClosed === true && verifySignedDocument(inference);
+  const throughputPass = !!liveInference && liveInference.schema === 'heavenzfire.live-inference-throughput.v1' &&
+    liveInference.status === 'PASS' && liveInference.liveInferenceCount > 0 &&
+    liveInference.suppliedResultCount === 0 && liveInference.source === 'local-engine' &&
+    typeof liveInference.modelId === 'string' && liveInference.modelId.length > 0 &&
+    Number.isFinite(liveInference.latencyMs) && liveInference.latencyMs > 0 &&
+    Number.isSafeInteger(liveInference.tokenCount) && liveInference.tokenCount > 0 &&
+    Number.isFinite(liveInference.tokensPerSecond) && liveInference.tokensPerSecond > 0 &&
+    /^[a-f0-9]{64}$/.test(liveInference.inputSha256 || '') &&
+    /^[a-f0-9]{64}$/.test(liveInference.outputSha256 || '') &&
+    liveInference.modelPulls === 0 && liveInference.externalNetworkCalls === 0 &&
+    liveInference.spendUsd === 0 && verifySignedDocument(liveInference);
   const cascadePass = !!cascade && cascade.schema === 'heavenzfire.cascade-proof.v1' && cascade.commitSha === gitHead && cascade.agentsCompleted === 10000 && cascade.uniqueAgents === 10000 && cascade.waves === 6 && cascade.shards === 120 && cascade.allCompleted === true && cascade.signing && cascade.signing.algorithm === 'Ed25519' && cascade.signing.verified === true && (() => { try { const {signing,...body}=cascade; return crypto.verify(null,Buffer.from(canonical(body)),signing.publicKey,Buffer.from(signing.signature,'base64')); } catch { return false; } })();
   const evidenceSignatures = launchSignature.summarySignatureVerified === true &&
-    launchSignature.workerReceiptsVerified === true && inferencePass;
-  const gates = {launch:launchPass,killRestart,inference:inferencePass,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
-  return {gates,readiness:Object.values(gates).every(Boolean)?'PASS':'HOLD'};
+    launchSignature.workerReceiptsVerified === true && suppliedPass && !!liveInference && verifySignedDocument(liveInference);
+  const gates = {launch:launchPass,killRestart,suppliedResults:suppliedPass,
+    inferenceThroughput:throughputPass,cascade:cascadePass,commitBinding,signature:evidenceSignatures};
+  const verificationStatus = launchPass && killRestart && suppliedPass && cascadePass &&
+    commitBinding && evidenceSignatures ? 'PASS' : 'HOLD';
+  return {gates,verificationStatus,readiness:Object.values(gates).every(Boolean)?'PASS':'HOLD'};
 }
 function signEnvelope(unsigned) {
   const {publicKey,privateKey} = crypto.generateKeyPairSync('ed25519');
@@ -89,21 +107,26 @@ function main() {
   const launch = JSON.parse(fs.readFileSync(launchPath,'utf8'));
   launch.verification = verifyLaunchArtifacts(launchPath);
   const inference = JSON.parse(fs.readFileSync(inferencePath,'utf8'));
+  const liveInferencePath = path.join(out,'live-inference-receipt.json');
+  const liveInference = JSON.parse(fs.readFileSync(liveInferencePath,'utf8'));
   const cascadePath = path.resolve(process.env.HF_CASCADE_PROOF_FILE || path.join(root,'artifacts','cascade-proof.json'));
   const cascade = JSON.parse(fs.readFileSync(cascadePath,'utf8'));
-  const evaluated = evaluate({headSha,gitHead,launch,inference,cascade});
+  const evaluated = evaluate({headSha,gitHead,launch,inference,liveInference,cascade});
   const unsigned = {
     schema:'heavenzfire.head-proof-envelope.v1',commitSha:gitHead,generatedAt:new Date().toISOString(),
-    readiness:evaluated.readiness,gates:evaluated.gates,
+    readiness:evaluated.readiness,verificationStatus:evaluated.verificationStatus,gates:evaluated.gates,
     evidence:{
       launch:{receiptSha256:sha256(fs.readFileSync(launchPath)),metrics:launch.metrics,verification:launch.verification},
-      inference:{receiptSha256:sha256(fs.readFileSync(inferencePath)),actualInference:inference.counts.actualInference,modelAvailable:inference.modelAvailable,failClosed:inference.failClosed},
+      inference:{receiptSha256:sha256(fs.readFileSync(inferencePath)),actualInference:inference.counts.actualInference,suppliedResult:inference.counts.suppliedResult,failClosed:inference.failClosed},
+      liveInference:{receiptSha256:sha256(fs.readFileSync(liveInferencePath)),status:liveInference.status,liveInferenceCount:liveInference.liveInferenceCount,modelId:liveInference.modelId,latencyMs:liveInference.latencyMs,tokenCount:liveInference.tokenCount,tokensPerSecond:liveInference.tokensPerSecond},
       cascade:{proofSha256:sha256(fs.readFileSync(cascadePath)),agentsCompleted:cascade.agentsCompleted,uniqueAgents:cascade.uniqueAgents,shards:cascade.shards},
       requestedHeadSha:headSha
     }
   };
   const envelope = signEnvelope(unsigned);
   envelope.gates.signature = envelope.signing.verified && verifySignedDocument(envelope);
+  envelope.verificationStatus = envelope.gates.launch && envelope.gates.killRestart && envelope.gates.suppliedResults &&
+    envelope.gates.cascade && envelope.gates.commitBinding && envelope.gates.signature ? 'PASS' : 'HOLD';
   envelope.readiness = Object.values(envelope.gates).every(Boolean) ? 'PASS' : 'HOLD';
   fs.mkdirSync(out,{recursive:true});
   fs.writeFileSync(path.join(out,'head-proof-envelope.json'),JSON.stringify(envelope,null,2)+'\n',{mode:0o600});
