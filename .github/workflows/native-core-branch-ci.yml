@@ -20,6 +20,7 @@ on:
       - '.actrc'
       - '.gitlab-ci.yml'
       - '.github/workflows/native-core-branch-ci.yml'
+      - '.github/workflows/dots-500-cloud.yml'
   workflow_dispatch:
   workflow_run:
     workflows: ['Dots Cascade 10000']
