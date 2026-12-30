@@ -16,7 +16,9 @@
       "weightLicense": "unverified-until-model-attestation",
       "openSourceStatus": "must-be-verified-per-exact-model-revision",
       "note": "A runtime inventory is not a complete index of every publicly obtainable model and does not grant redistribution or use rights."
-    }
+    },
+    "adapterContracts": "explicit-per-engine-contracts",
+    "privateRepoNames": "canonicalized-to-provisioning-manifest"
   },
   "engines": [
     {
@@ -33,9 +35,11 @@
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/heavenzfire-inference-ollama",
-      "repoStatus": "provisioning-required",
+      "repoStatus": "adapter-hardbaked-private-repo-not-created",
       "existingRepo": "HeavenzFire/ollama",
-      "existingRepoVisibility": "public"
+      "existingRepoVisibility": "public",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "hardbaked-in-main-repo"
     },
     {
       "id": "llama.cpp",
@@ -52,9 +56,11 @@
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/heavenzfire-inference-llama-cpp",
-      "repoStatus": "provisioning-required",
+      "repoStatus": "adapter-hardbaked-private-repo-not-created",
       "existingRepo": "HeavenzFire/llama.cpp",
-      "existingRepoVisibility": "public"
+      "existingRepoVisibility": "public",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "hardbaked-in-main-repo"
     },
     {
       "id": "vllm",
@@ -152,7 +158,9 @@
       "sourceLicense": "adapter-original",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/heavenzfire-inference-openai-compat",
-      "repoStatus": "provisioning-required"
+      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "hardbaked-in-main-repo"
     },
     {
       "id": "transformers",
@@ -208,7 +216,9 @@
       "sourceLicense": "MIT",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/heavenzfire-inference-whisper",
-      "repoStatus": "provisioning-required"
+      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "hardbaked-in-main-repo"
     },
     {
       "id": "embeddings",
@@ -223,7 +233,9 @@
       "sourceLicense": "Apache-2.0",
       "modelLicense": "per-model",
       "privateRepo": "HeavenzFire/heavenzfire-inference-embeddings",
-      "repoStatus": "provisioning-required"
+      "repoStatus": "adapter-hardbaked-private-repo-not-created",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "hardbaked-in-main-repo"
     }
   ],
   "suppliedBrains": [
@@ -233,7 +245,9 @@
       "kind": "supplied-result",
       "networkCalls": false,
       "privateRepo": "HeavenzFire/heavenzfire-brain-samples-gpt",
-      "repoStatus": "provisioning-required"
+      "repoStatus": "receipt-adapter-hardbaked-private-repo-not-created",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "signed-supplied-receipt-hardbaked"
     },
     {
       "id": "gemini-supplied",
@@ -241,7 +255,9 @@
       "kind": "supplied-result",
       "networkCalls": false,
       "privateRepo": "HeavenzFire/heavenzfire-brain-samples-gemini",
-      "repoStatus": "provisioning-required"
+      "repoStatus": "receipt-adapter-hardbaked-private-repo-not-created",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "signed-supplied-receipt-hardbaked"
     },
     {
       "id": "muse-supplied",
@@ -249,7 +265,9 @@
       "kind": "supplied-result",
       "networkCalls": false,
       "privateRepo": "HeavenzFire/heavenzfire-brain-samples-muse",
-      "repoStatus": "provisioning-required"
+      "repoStatus": "receipt-adapter-hardbaked-private-repo-not-created",
+      "adapterContract": "UnifiedField/InferenceMesh/adapter-contracts.cjs",
+      "adapterStatus": "signed-supplied-receipt-hardbaked"
     }
   ],
   "licensePolicy": [

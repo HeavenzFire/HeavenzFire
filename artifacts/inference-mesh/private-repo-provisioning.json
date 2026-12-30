@@ -25,76 +25,84 @@
   ],
   "targets": [
     {
-      "repository": "hf-inference-whisper",
+      "repository": "heavenzfire-inference-whisper",
       "engine": "Whisper",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "NOT_HARDBAKED",
+      "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-embeddings",
+      "repository": "heavenzfire-inference-embeddings",
       "engine": "Embeddings",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "NOT_HARDBAKED",
+      "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-ollama",
+      "repository": "heavenzfire-inference-ollama",
       "engine": "Ollama",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "NOT_HARDBAKED",
+      "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-llama-cpp",
+      "repository": "heavenzfire-inference-llama-cpp",
       "engine": "llama.cpp",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "NOT_HARDBAKED",
+      "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
       "repository": "hf-inference-openai-compat",
       "engine": "OpenAI-compatible",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "NOT_HARDBAKED",
+      "adapter": "LOOPBACK_ADAPTER_HARDBAKED",
       "licenseValidation": "PENDING_NO_PULL",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-supplied-gpt",
+      "repository": "heavenzfire-brain-samples-gpt",
       "engine": "GPT supplied-result receipt adapter",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "SUPPLIED_RESULT_ONLY",
+      "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-gemini",
+      "repository": "heavenzfire-brain-samples-gemini",
       "engine": "Gemini supplied-result receipt adapter",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "SUPPLIED_RESULT_ONLY",
+      "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "NOT_APPLICABLE_TO_SUPPLIED_RECEIPT",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     },
     {
-      "repository": "hf-inference-muse",
+      "repository": "heavenzfire-brain-samples-muse",
       "engine": "Muse supplied-result receipt adapter",
       "visibility": "private",
       "status": "NOT_CREATED",
-      "adapter": "SUPPLIED_RESULT_NOT_SUPPLIED",
+      "adapter": "SIGNED_SUPPLIED_RECEIPT_HARDBAKED",
       "licenseValidation": "PENDING",
-      "loopbackFailClosed": "NOT_VERIFIED"
+      "loopbackFailClosed": "NOT_VERIFIED",
+      "contractStatus": "DEFINED_AND_TESTED_IN_MAIN_REPO"
     }
   ],
   "hostedProof": {
@@ -121,7 +129,7 @@
     "repositoryPulls": false,
     "existingPublicRepositoriesRemainPublic": true
   },
-  "productionReadiness": "BLOCKED_UNTIL_EIGHT_PRIVATE_REPOS_CREATED_AND_ADAPTERS_LICENSED_WIRED_AND_LOOPBACK_FAIL_CLOSED_TESTED",
+  "productionReadiness": "BLOCKED_UNTIL_EIGHT_PRIVATE_REPOS_CREATED_AND_MODEL_LICENSES_ATTESTED_AND_HOSTED_PROOFS_PASS",
   "proofBinding": {
     "pr745": {
       "url": "https://github.com/HeavenzFire/HeavenzFire/pull/745",
@@ -164,5 +172,7 @@
       }
     },
     "productionGate": "BLOCKED: current-commit cascade completion and eight private repository creation/adapters remain outstanding"
-  }
+  },
+  "canonicalSource": "UnifiedField/InferenceMesh/private-repo-provisioning.json",
+  "adapterImplementation": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
 }

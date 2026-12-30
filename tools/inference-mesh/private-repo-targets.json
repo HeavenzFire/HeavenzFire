@@ -15,42 +15,50 @@
     {
       "repository": "heavenzfire-inference-whisper",
       "engine": "whisper",
-      "adapter": "local-whisper"
+      "adapter": "local-whisper",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-inference-embeddings",
       "engine": "embeddings",
-      "adapter": "local-embeddings"
+      "adapter": "local-embeddings",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-inference-ollama",
       "engine": "ollama",
-      "adapter": "loopback-ollama"
+      "adapter": "loopback-ollama",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-inference-llama-cpp",
       "engine": "llama.cpp",
-      "adapter": "loopback-llama-cpp"
+      "adapter": "loopback-llama-cpp",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-inference-openai-compat",
       "engine": "openai-compatible",
-      "adapter": "loopback-openai-compatible"
+      "adapter": "loopback-openai-compatible",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-brain-samples-gpt",
       "engine": "gpt-supplied",
-      "adapter": "signed-supplied-receipt"
+      "adapter": "signed-supplied-receipt",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-brain-samples-gemini",
       "engine": "gemini-supplied",
-      "adapter": "signed-supplied-receipt"
+      "adapter": "signed-supplied-receipt",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     },
     {
       "repository": "heavenzfire-brain-samples-muse",
       "engine": "muse-supplied",
-      "adapter": "signed-supplied-receipt"
+      "adapter": "signed-supplied-receipt",
+      "contract": "UnifiedField/InferenceMesh/adapter-contracts.cjs"
     }
   ],
   "canonicalManifest": "../../UnifiedField/InferenceMesh/private-repo-provisioning.json"
