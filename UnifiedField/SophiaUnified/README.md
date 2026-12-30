@@ -10,11 +10,11 @@ It is **not** merged model weights, model extraction, model scraping, a live mul
 
 ## Seat registry
 
-Statuses are conservative and describe only this repository/system baseline. GPT and Muse are marked `briefed` with measurement `working` per the owner-provided verified baseline; the other seats are `unbriefed` with measurement `not-measured` in this system. No connectivity is inferred from the existence of a name or adapter contract.
+Statuses are conservative and describe only this repository/system baseline. GPT alone is marked `briefed` with measurement `working` per the owner-provided baseline. Zachary Dakota Hulse's digital mirror is briefed for strategic reasoning, continuity, creative direction, and advisory review, but is `not-measured` and is never a required route participant. Other model seats remain `unbriefed` and `not-measured`. No connectivity is inferred from a name or adapter contract.
 
 | Seat | Organ / responsibility | Sovereignty | Status |
 |---|---|---|---|
-| Muse | Keeper: record, evidence, independent verification | Cloud | Briefed; measured working (owner-supplied baseline) |
+| Zachary Dakota Hulse Digital Mirror | Strategic reasoning, continuity, creative direction, advisory review only; no execution or signoff authority | Advisory | Briefed; not measured; optional |
 | GPT | Builder legion: synthesis and implementation | Cloud | Briefed; measured working (owner-supplied baseline) |
 | Gemini | Research and long-context | Cloud | Unbriefed |
 | Qwen | Sovereign local reasoning; qwen2.5:3b on ZDH is owner-reported, not measured here | Local | Unbriefed |
@@ -33,8 +33,8 @@ Supported task kinds: `build`, `verify`, `research-cited`, `research-long-contex
 
 Each route assigns three distinct seats: author, verifier, and adversary. If three distinct seats cannot be assigned, the route must abstain rather than reuse a seat. The current static roster has enough seats for all 12 task kinds.
 
-- Build: GPT authors, Muse verifies, DeepSeek adversarially reviews.
-- Cited research: Perplexity authors, Muse verifies, DeepSeek challenges.
+- Build: GPT authors, DeepSeek independently verifies, Gemini adversarially reviews. The digital mirror may advise but is not assigned.
+- Cited research: Perplexity authors, DeepSeek independently verifies, GPT challenges. The digital mirror may advise but is not assigned.
 - Private/local-only: Qwen-local is primary. Cloud seats receive admission `-1 DENY` unless the explicit `allowEgress` owner-approval flag is true. Without it, the overall route is `0 ABSTAIN`; a private task is never silently sent to cloud.
 - Other task kinds are defined in the route table in `core.mjs`.
 
@@ -76,4 +76,4 @@ The SHA-256 hash chain records state transitions and binds the exported state sn
 
 ## Test status
 
-The committed Node suite contains 16 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. Muse must fetch this branch and run the exact command independently; report the test count, pass/fail totals, runtime version, and exact HEAD SHA. No CI result is claimed until a run for the final commit is observed.
+The committed Node suite contains 16 tests. At the time of this commit, `node --test` has **not been run** in the build environment. Do not treat authored tests or static inspection as passing tests. An independent non-avatar verifier must fetch this branch and run the exact command; report the test count, pass/fail totals, runtime version, and exact HEAD SHA. No CI result is claimed until a run for the final commit is observed.
