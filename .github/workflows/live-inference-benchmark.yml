@@ -31,7 +31,9 @@ concurrency:
   group: live-inference-benchmark-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
+  # Never execute pull-request code on the public repository's self-hosted workstation.
   mirrored-local-probe:
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, Windows, X64, zdh, heavenzfire, hive]
     timeout-minutes: 15
     steps:
@@ -72,7 +74,7 @@ jobs:
           subject-path: artifacts/head-proof/live-inference-receipt.json
   github-hosted-verification:
     needs: mirrored-local-probe
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -101,3 +103,20 @@ jobs:
           path: artifacts/head-proof/
           if-no-files-found: warn
           retention-days: 30
+  pull-request-static-checks:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate probe and hosted verifier without local runner access
+        run: |
+          node --check tools/inference-mesh/live-throughput-probe.cjs
+          node --check tools/inference-mesh/verify-live-throughput-receipt.cjs
+          node --test tools/inference-mesh/verify-live-throughput-receipt.test.cjs
