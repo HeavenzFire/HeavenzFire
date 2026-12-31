@@ -2,12 +2,9 @@ name: Gemma 100 inference receipt gate
 
 on:
   workflow_dispatch:
-  # Every feature-branch push runs the inference gate, including pushes while a PR is open.
-  push:
-    branches: [feat/gemma-100-inference-receipts]
-  # Validate PR creation/reopening; later commits are covered by push to avoid duplicate runs.
+  # PR synchronize runs on every feature-branch push while this PR is open.
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, synchronize]
     branches: [main]
 permissions:
   contents: read
