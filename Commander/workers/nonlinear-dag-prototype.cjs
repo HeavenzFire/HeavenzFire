@@ -34,7 +34,7 @@ function normalizePlan(input) {
       estimatedTokens: integer(node.estimatedTokens, 'estimated_tokens_' + node.id, 0, 1_000_000),
       kind: typeof node.kind === 'string' && node.kind.trim() ? node.kind.trim().slice(0, 64) : 'task'
     };
-  }).sort((a, b) => a.id.localeCompare(b.id));
+  }).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   for (const node of nodes) for (const dependency of node.dependsOn) if (!ids.has(dependency)) throw new TypeError('unknown_dependency_' + dependency);
 
   const indegree = new Map(nodes.map(node => [node.id, node.dependsOn.length]));
@@ -59,7 +59,11 @@ function normalizePlan(input) {
   const feedbackEdges = (input.feedbackEdges || []).map(edge => {
     if (!edge || !ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to) throw new TypeError('invalid_feedback_edge');
     return { from: edge.from, to: edge.to, maxIterations: integer(edge.maxIterations, 'feedback_iterations', 1, 10) };
-  }).sort((a, b) => (a.from + '>' + a.to).localeCompare(b.from + '>' + b.to));
+  }).sort((a, b) => {
+    const left = a.from + '>' + a.to;
+    const right = b.from + '>' + b.to;
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
   const feedbackKeys = feedbackEdges.map(edge => edge.from + '>' + edge.to);
   if (new Set(feedbackKeys).size !== feedbackKeys.length) throw new TypeError('duplicate_feedback_edge');
 
@@ -148,6 +152,7 @@ function applyEvent(state, event) {
     }
   } else if (event.type === 'feedback.applied') {
     if (state.halted) throw new Error('feedback_after_halt');
+    if (typeof payload.reason !== 'string' || !payload.reason.trim() || payload.reason.length > 500) throw new Error('invalid_feedback_reason');
     const key = payload.from + '>' + payload.to;
     const edge = state.plan.feedbackEdges.find(item => item.from === payload.from && item.to === payload.to);
     if (!edge || !['completed', 'failed'].includes(state.nodes[payload.from]?.status)) throw new Error('feedback_edge_not_admitted');
