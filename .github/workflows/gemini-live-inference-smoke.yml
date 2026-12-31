@@ -1,0 +1,89 @@
+name: Gemini live inference smoke test
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Gemini model ID (defaults to gemini-2.5-flash)"
+        required: false
+        type: string
+        default: "gemini-2.5-flash"
+permissions:
+  contents: read
+jobs:
+  live-inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify one live Gemini generation (redacted receipt)
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [[ -z "${GEMINI_API_KEY:-}" ]]; then
+            echo "FAIL: GEMINI_API_KEY secret is not configured"
+            exit 1
+          fi
+
+          model="${GEMINI_MODEL:-gemini-2.5-flash}"
+          response="$(mktemp)"
+          request="$(mktemp)"
+          trap 'rm -f "$response" "$request"' EXIT
+
+          cat > "$request" <<'JSON'
+          {
+            "contents": [{"parts": [{"text": "Reply with exactly: HEAVENZFIRE_GEMINI_LIVE_OK"}]}],
+            "generationConfig": {"temperature": 0, "maxOutputTokens": 32}
+          }
+          JSON
+
+          http_code="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+            --connect-timeout 10 --max-time 60 \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --header "x-goog-api-key: ${GEMINI_API_KEY}" \
+            --data-binary "@$request" \
+            "https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent")"
+
+          echo "provider=google-gemini"
+          echo "model=$model"
+          echo "http_status=$http_code"
+
+          if [[ "$http_code" != "200" ]]; then
+            python3 - "$response" <<'PY'
+          import json, sys
+          try:
+              data = json.load(open(sys.argv[1], encoding="utf-8"))
+              err = data.get("error", {})
+              print("provider_error_status=" + str(err.get("status", "UNKNOWN")))
+          except Exception:
+              print("provider_error_status=UNPARSEABLE_RESPONSE")
+          PY
+            exit 1
+          fi
+
+          python3 - "$response" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          candidates = data.get("candidates") or []
+          if not candidates:
+              print("inference_result=FAIL_NO_CANDIDATE")
+              raise SystemExit(1)
+          candidate = candidates[0]
+          parts = (candidate.get("content") or {}).get("parts") or []
+          text = "".join(str(part.get("text", "")) for part in parts).strip()
+          expected = "HEAVENZFIRE_GEMINI_LIVE_OK"
+          print("finish_reason=" + str(candidate.get("finishReason", "UNKNOWN")))
+          print("response_chars=" + str(len(text)))
+          print("expected_marker_match=" + str(text == expected).lower())
+          usage = data.get("usageMetadata") or {}
+          for key in ("promptTokenCount", "candidatesTokenCount", "totalTokenCount"):
+              if key in usage:
+                  print(key + "=" + str(usage[key]))
+          if text != expected:
+              print("inference_result=FAIL_UNEXPECTED_RESPONSE")
+              raise SystemExit(1)
+          print("inference_result=PASS")
+          PY
