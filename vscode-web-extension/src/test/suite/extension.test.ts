@@ -18,5 +18,6 @@ suite('HeavenzFire web extension', () => {
       throw new Error('browser_workspace_summary_invalid');
     }
     if (result.entryCount < 1) throw new Error('test_workspace_fixture_not_visible');
+    if (result.visibleCount > result.entryCount) throw new Error('visible_entry_count_exceeds_total');
   });
 });
