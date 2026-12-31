@@ -20,7 +20,7 @@ test('model absence prevents generate requests', async () => {
 
 test('present model executes at most 100 sampled generate requests', async () => {
   const paths = [];
-  const result = await runSampledOllamaInference({ dots, fetchImpl: async (url, options = {}) => {
+  const result = await runSampledOllamaInference({ dots, model: 'qwen2.5:3b', fetchImpl: async (url, options = {}) => {
     paths.push(url); if (options.method !== 'POST') return { ok: true, json: async () => ({ models: [{ name: 'qwen2.5:3b' }] }) };
     return { ok: true, json: async () => ({ response: 'completed', eval_count: 3 }) };
   } });

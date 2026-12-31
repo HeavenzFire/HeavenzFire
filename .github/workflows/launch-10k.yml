@@ -15,6 +15,7 @@ name: Online 10k Logical Dots + Inference
       - tools/swarm/launch-10k.cjs
       - UnifiedField/LocalOrchestrator/durable-dot-state.cjs
       - UnifiedField/PeerLink/ollama-sampled-inference.cjs
+      - UnifiedField/PeerLink/ollama-sampled-inference.test.cjs
       - wardenclyffe_sim/dots_brain/**
       - .github/workflows/launch-10k.yml
 
