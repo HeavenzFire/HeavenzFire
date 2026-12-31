@@ -68,6 +68,17 @@ test('feedback requeues the target and its descendants with a bounded iteration 
   assert.throws(() => applyFeedback(state, { from: 'reviewer', to: 'builder', reason: 'second revision' }), /feedback_iteration_limit/);
 });
 
+test('plan is immutable and replay events are bound to its exact plan hash', () => {
+  const p = plan();
+  assert.equal(Object.isFrozen(p), true);
+  assert.equal(Object.isFrozen(p.nodes), true);
+  assert.equal(Object.isFrozen(p.nodes[0].dependsOn), true);
+  const state = createRun(p);
+  executeOne(state, 'architect');
+  const alteredPlan = plan({ budget: { maxTasks: 9, maxTokens: 100, maxWallMs: 10000 } });
+  assert.throws(() => replayRun(alteredPlan, state.events), /event_chain_invalid/);
+});
+
 test('event journal replays deterministically and detects tampering', () => {
   const state = createRun(plan());
   executeOne(state, 'architect');
