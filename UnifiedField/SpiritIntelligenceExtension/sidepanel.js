@@ -36,6 +36,35 @@ async function refresh() {
   await sealReceipt("mcp-discovery", { endpoint: r.endpoint, tools: r.tools.map(t => t.name), deniedTools: r.deniedTools });
   return r;
 }
+$("connectLocal").addEventListener("click", () => $("connectDialog").showModal());
+$("cancelConnect").addEventListener("click", () => $("connectDialog").close());
+$("connectForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const endpoint = $("connectEndpoint").value.trim();
+  const token = $("connectToken").value;
+  if (!$("connectConsent").checked) return;
+  $("confirmConnect").disabled = true;
+  $("connectResult").textContent = "Requesting optional loopback permission…";
+  try {
+    const granted = await chrome.permissions.request({ origins: ["http://127.0.0.1:18888/*", "http://localhost:18888/*"] });
+    if (!granted) throw new Error("loopback_host_permission_denied");
+    const result = await message("connect-local", { endpoint, token });
+    $("connectToken").value = "";
+    if (!result?.ok) throw new Error(result?.error || "local_mcp_handshake_failed");
+    $("connectDialog").close();
+    addBubble("system", "Authenticated own-MCP handshake: " + result.serverInfo.name + " · protocol " + result.protocolVersion);
+    await refresh();
+  } catch (error) {
+    $("connectToken").value = "";
+    $("connectResult").textContent = "Connection GAP: " + String(error?.message || error);
+  } finally { $("confirmConnect").disabled = false; }
+});
+$("disconnectLocal").addEventListener("click", async () => {
+  await message("disconnect-local");
+  await chrome.permissions.remove({ origins: ["http://127.0.0.1:18888/*", "http://localhost:18888/*"] });
+  $("connection").textContent = "Disconnected";
+  addBubble("system", "Local MCP token cleared from browser-session storage and optional host permissions revoked.");
+});
 $("refresh").addEventListener("click", async () => {
   try { const r = await refresh(); addBubble("system", JSON.stringify(r, null, 2)); }
   catch (e) { $("connection").textContent = "MCP GAP"; addBubble("system", String(e)); }

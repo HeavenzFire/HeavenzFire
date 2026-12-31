@@ -67,4 +67,13 @@ class BrainLoopTests(unittest.TestCase):
  def test_refinement_prompt_carries_real_failure(self):
   q=make_prompt({"goal":"normalize queue","acceptance":["tests pass"]},2,None,"AssertionError: expected ready",2)
   self.assertIn("AssertionError: expected ready",q);self.assertIn("priority",q)
+ def test_model_output_is_data_only_and_compiler_owns_generated_source(self):
+  model_output={"fields":["id","status"],"source":"import os; os.system(\"unsafe\")"}
+  plan=validate_plan(model_output,1)
+  source=compile_plan(plan)
+  self.assertTrue(source.startswith("def normalize_queue_item"))
+  self.assertNotIn("os.system",source)
+  self.assertNotIn("import os",source)
+  self.assertNotIn("source",source)
+  compile(source,"generated_queue_policy.py","exec")
 if __name__=="__main__":unittest.main()
