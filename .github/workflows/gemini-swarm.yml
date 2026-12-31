@@ -1,0 +1,339 @@
+name: Gemini Bounded Swarm
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model (Gemini-only)
+        type: choice
+        options:
+          - gemini-2.5-flash
+        default: gemini-2.5-flash
+        required: true
+      agents:
+        description: Independent agents (maximum 20)
+        type: number
+        default: 20
+        required: true
+      max_tasks:
+        description: Maximum independent tasks (maximum 20)
+        type: number
+        default: 20
+        required: true
+      max_shards:
+        description: Shards (hard-limited to 1)
+        type: number
+        default: 1
+        required: true
+      concurrency:
+        description: Concurrent inference requests (hard-limited to 1)
+        type: number
+        default: 1
+        required: true
+      max_output_tokens:
+        description: Maximum output tokens per agent (maximum 64)
+        type: number
+        default: 64
+        required: true
+      budget_ceiling_usd:
+        description: Hard run ceiling in USD (maximum 0.01)
+        type: number
+        default: 0.01
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemini-bounded-swarm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inference:
+    name: Gemini independent agents
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MODEL: ${{ inputs.model }}
+      AGENTS: ${{ inputs.agents }}
+      MAX_TASKS: ${{ inputs.max_tasks }}
+      MAX_SHARDS: ${{ inputs.max_shards }}
+      CONCURRENCY: ${{ inputs.concurrency }}
+      MAX_OUTPUT_TOKENS: ${{ inputs.max_output_tokens }}
+      BUDGET_CEILING_USD: ${{ inputs.budget_ceiling_usd }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - name: Execute isolated Gemini agents and write receipts
+        id: inference
+        shell: bash
+        run: |
+          python3 <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          RECEIPTS = Path("receipts.jsonl")
+          DLQ = Path("dlq.jsonl")
+          SUMMARY = Path("summary.json")
+          for path in (RECEIPTS, DLQ, SUMMARY):
+              path.unlink(missing_ok=True)
+
+          def fail(message):
+              print(f"CONFIGURATION_BLOCKED: {message}")
+              sys.exit(2)
+
+          key = os.environ.get("GEMINI_API_KEY", "")
+          if not key:
+              fail("required GitHub Actions secret GEMINI_API_KEY is missing")
+
+          model = os.environ.get("MODEL", "")
+          if model != "gemini-2.5-flash":
+              fail("model is not in the Gemini-only allowlist")
+
+          try:
+              agents = int(float(os.environ["AGENTS"]))
+              max_tasks = int(float(os.environ["MAX_TASKS"]))
+              shards = int(float(os.environ["MAX_SHARDS"]))
+              concurrency = int(float(os.environ["CONCURRENCY"]))
+              max_output = int(float(os.environ["MAX_OUTPUT_TOKENS"]))
+              budget = float(os.environ["BUDGET_CEILING_USD"])
+          except (KeyError, ValueError):
+              fail("one or more numeric workflow inputs are invalid")
+
+          if not 1 <= agents <= 20 or not 1 <= max_tasks <= 20:
+              fail("agents and max_tasks must each be between 1 and 20")
+          if shards != 1 or concurrency != 1:
+              fail("max_shards and concurrency are hard-limited to 1")
+          if not 1 <= max_output <= 64:
+              fail("max_output_tokens must be between 1 and 64")
+          if not 0 < budget <= 0.01:
+              fail("budget_ceiling_usd must be greater than zero and no more than 0.01")
+
+          task_count = min(agents, max_tasks)
+          # Conservative Google-published Gemini 2.5 Flash price guard:
+          # $0.54/1M input and $4.50/1M output (upper published tier).
+          # Prompts are ASCII-only and capped at 384 chars; reserve at most
+          # 384 input tokens plus the full output cap for every agent.
+          input_rate = 0.54
+          output_rate = 4.50
+          reserved_input_tokens = 384
+          worst_case_cost = task_count * (
+              reserved_input_tokens * input_rate + max_output * output_rate
+          ) / 1_000_000
+          if worst_case_cost > budget:
+              fail(
+                  f"preflight worst-case estimate ${worst_case_cost:.8f} "
+                  f"exceeds ceiling ${budget:.4f}; no inference sent"
+              )
+
+          task_specs = [
+              ("architecture-boundary", "Independently identify one concise boundary that keeps a hybrid self-hosted system modular."),
+              ("failure-containment", "Independently propose one concise failure-containment rule for a multi-agent runtime."),
+              ("offline-readiness", "Independently identify one practical design rule for graceful offline operation."),
+              ("zero-telemetry", "Independently state one verifiable implementation rule for zero-telemetry behavior."),
+              ("egress-control", "Independently propose one fail-closed outbound-network control."),
+              ("receipt-integrity", "Independently identify one integrity property for append-only task receipts."),
+              ("retry-safety", "Independently state one safe retry rule that prevents duplicate side effects."),
+              ("quota-governance", "Independently propose one deterministic quota-enforcement rule."),
+              ("task-isolation", "Independently identify one rule that prevents cross-agent context leakage."),
+              ("verification", "Independently propose one way to distinguish measured evidence from a claimed status."),
+              ("recovery", "Independently state one bounded recovery rule after a worker failure."),
+              ("privacy-boundary", "Independently identify one privacy boundary for processing user-supplied data."),
+              ("determinism", "Independently propose one technique for making orchestration decisions reproducible."),
+              ("observability", "Independently identify one privacy-preserving operational metric."),
+              ("supply-chain", "Independently state one control for verifying a dependency before execution."),
+              ("deployment-gate", "Independently propose one release gate that fails closed on missing evidence."),
+              ("human-override", "Independently identify one auditable human-override rule."),
+              ("resource-bound", "Independently propose one hard resource bound for an agent task."),
+              ("artifact-audit", "Independently state one way to make a run artifact independently auditable."),
+              ("consensus-check", "Independently propose one rule for resolving disagreement without majority-only approval.")
+          ]
+
+          url = (
+              "https://generativelanguage.googleapis.com/v1beta/models/"
+              + model + ":generateContent"
+          )
+          success_count = 0
+          failure_count = 0
+          estimated_actual_cost = 0.0
+
+          with RECEIPTS.open("a", encoding="utf-8") as receipts, DLQ.open("a", encoding="utf-8") as dlq:
+              for index in range(task_count):
+                  task_name, task_objective = task_specs[index]
+                  agent_id = f"gemini-agent-{index + 1:02d}"
+                  task_id = f"task-{index + 1:02d}-{task_name}"
+                  # Each agent gets a unique standalone prompt and no prior
+                  # agent output, shared transcript, or fixture response.
+                  prompt = (
+                      f"You are {agent_id}, assigned only to {task_id}. "
+                      f"Your isolated task objective: {task_objective} "
+                      "Return one original, actionable sentence. "
+                      "Do not refer to other agents or assume shared context."
+                  )
+                  if len(prompt) > 384 or not prompt.isascii():
+                      fail("internal prompt bound violated; no further inference sent")
+
+                  payload = {
+                      "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                      "generationConfig": {
+                          "temperature": 0.2,
+                          "maxOutputTokens": max_output
+                      }
+                  }
+                  request = urllib.request.Request(
+                      url,
+                      data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+                      headers={
+                          "Content-Type": "application/json",
+                          "x-goog-api-key": key
+                      },
+                      method="POST"
+                  )
+                  started = time.monotonic()
+                  http_status = 0
+                  usage = None
+                  output_hash = None
+                  error_kind = None
+                  try:
+                      with urllib.request.urlopen(request, timeout=45) as response:
+                          http_status = response.status
+                          body = json.loads(response.read().decode("utf-8"))
+                      candidates = body.get("candidates") or []
+                      parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+                      output_text = "".join(
+                          part.get("text", "") for part in parts if isinstance(part, dict)
+                      ).strip()
+                      usage = body.get("usageMetadata")
+                      if http_status == 200 and output_text:
+                          output_hash = hashlib.sha256(output_text.encode("utf-8")).hexdigest()
+                      else:
+                          error_kind = "empty_or_missing_candidate_text"
+                  except urllib.error.HTTPError as exc:
+                      http_status = exc.code
+                      error_kind = "http_error"
+                      # Deliberately do not read or print the response body.
+                  except Exception as exc:
+                      error_kind = type(exc).__name__
+
+                  latency_ms = round((time.monotonic() - started) * 1000, 2)
+                  prompt_tokens = usage.get("promptTokenCount") if isinstance(usage, dict) else None
+                  output_tokens = usage.get("candidatesTokenCount") if isinstance(usage, dict) else None
+                  if isinstance(prompt_tokens, int) and isinstance(output_tokens, int):
+                      call_cost = (
+                          prompt_tokens * input_rate + output_tokens * output_rate
+                      ) / 1_000_000
+                  else:
+                      # If usage metadata is absent, reserve the full preflight
+                      # bound for this request rather than assuming zero usage.
+                      call_cost = (
+                          reserved_input_tokens * input_rate + max_output * output_rate
+                      ) / 1_000_000
+                  estimated_actual_cost += call_cost
+
+                  ok = http_status == 200 and output_hash is not None
+                  receipt = {
+                      "agent_id": agent_id,
+                      "task_id": task_id,
+                      "model": model,
+                      "http_status": http_status,
+                      "latency_ms": latency_ms,
+                      "token_usage": usage,
+                      "output_sha256": output_hash,
+                      "inference_succeeded": ok,
+                      "estimated_cost_usd": round(call_cost, 10)
+                  }
+                  receipts.write(json.dumps(receipt, sort_keys=True) + "\n")
+                  receipts.flush()
+
+                  if ok:
+                      success_count += 1
+                      print(
+                          f"INFERENCE_OK agent={agent_id} task={task_id} "
+                          f"http={http_status} latency_ms={latency_ms} "
+                          f"output_sha256={output_hash}"
+                      )
+                  else:
+                      failure_count += 1
+                      entry = {
+                          "agent_id": agent_id,
+                          "task_id": task_id,
+                          "model": model,
+                          "http_status": http_status,
+                          "latency_ms": latency_ms,
+                          "failure": error_kind or "inference_failed",
+                          "token_usage": usage
+                      }
+                      dlq.write(json.dumps(entry, sort_keys=True) + "\n")
+                      dlq.flush()
+                      print(
+                          f"INFERENCE_FAILED agent={agent_id} task={task_id} "
+                          f"http={http_status} failure={error_kind or 'inference_failed'}"
+                      )
+
+                  if estimated_actual_cost > budget:
+                      print("BUDGET_GUARD: estimated usage reached the configured ceiling")
+                      break
+                  if index + 1 < task_count:
+                      time.sleep(6.1)
+
+          summary = {
+              "run_id": os.environ.get("RUN_ID"),
+              "model": model,
+              "requested_agents": agents,
+              "max_tasks": max_tasks,
+              "tasks_attempted": success_count + failure_count,
+              "inference_successes": success_count,
+              "inference_failures": failure_count,
+              "dlq_entries": failure_count,
+              "max_output_tokens": max_output,
+              "max_shards": shards,
+              "concurrency": concurrency,
+              "budget_ceiling_usd": budget,
+              "preflight_worst_case_cost_usd": round(worst_case_cost, 10),
+              "estimated_actual_cost_usd": round(estimated_actual_cost, 10)
+          }
+          SUMMARY.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print("SWARM_SUMMARY " + json.dumps(summary, sort_keys=True))
+          PY
+
+      - name: Upload per-agent receipts and dead-letter queue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-swarm-receipts-${{ github.run_id }}
+          path: |
+            receipts.jsonl
+            dlq.jsonl
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Require at least one real inference success
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("summary.json")
+          if not p.exists():
+              raise SystemExit("FAIL: swarm summary missing")
+          summary = json.loads(p.read_text(encoding="utf-8"))
+          print(
+              "FINAL_GATE "
+              f"successes={summary['inference_successes']} "
+              f"failures={summary['inference_failures']} "
+              f"dlq={summary['dlq_entries']} "
+              f"estimated_cost_usd={summary['estimated_actual_cost_usd']}"
+          )
+          if summary["inference_successes"] < 1:
+              raise SystemExit("FAIL: zero real Gemini inference calls succeeded")
+          if summary["estimated_actual_cost_usd"] > summary["budget_ceiling_usd"]:
+              raise SystemExit("FAIL: estimated usage exceeded budget ceiling")
+          PY
