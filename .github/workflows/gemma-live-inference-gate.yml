@@ -2,6 +2,10 @@ name: Gemma 100 inference receipt gate
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/gemma-100-inference-receipts]
+    paths:
+      - '.github/workflows/gemma-live-inference-gate.yml'
   pull_request:
     branches: [main]
     paths:
@@ -39,7 +43,6 @@ jobs:
             else core.info("Workflow contract markers: PASS");
 
   gemma-100:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -121,7 +124,7 @@ jobs:
                       record["latency_ms"] = round((time.monotonic() - started) * 1000, 2)
                       record["error"] = type(e).__name__ + ": " + str(e)[:500]
                       failed += 1
-                  f.write(json.dumps(record, separators=(",", ":")) + "\n")
+                  f.write(json.dumps(record, separators=(",", ":")) + "\\n")
                   f.flush()
                   receipts += 1
 
@@ -130,7 +133,7 @@ jobs:
               "failed": failed, "receipts": receipts, "model": MODEL,
               "model_digest": digest, "run_id": os.environ.get("GITHUB_RUN_ID")
           }
-          Path("artifacts/gemma-inference/summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+          Path("artifacts/gemma-inference/summary.json").write_text(json.dumps(summary, indent=2) + "\\n")
           print(json.dumps(summary))
           if receipts != attempted:
               raise SystemExit(f"receipt invariant failed: receipts={receipts} attempted={attempted}")
