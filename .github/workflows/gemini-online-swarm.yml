@@ -108,6 +108,7 @@ jobs:
           HF_TOTAL_RPM: ${{ inputs.total_rpm }}
           HF_TOTAL_TPM: ${{ inputs.total_tpm }}
           HF_BUDGET_USD: ${{ inputs.budget_usd }}
+          HF_MAX_PARALLEL: ${{ inputs.max_parallel }}
           HF_RUN_ID: ${{ github.run_id }}
           HF_RUN_ATTEMPT: ${{ github.run_attempt }}
         shell: bash
@@ -141,7 +142,7 @@ jobs:
           const writeDurable = async (stream,row) => new Promise((resolve,reject)=>stream.write(JSON.stringify(row)+'\\n',e=>e?reject(e):resolve()));
           const started=Date.now();
           const modelUrl=`https://generativelanguage.googleapis.com/v1beta/models/${model}?key=${encodeURIComponent(key)}`;
-          const modelResp=await fetch(modelUrl,{signal:AbortSignal.timeout(9000)});
+          const modelResp=await fetch(modelUrl,{headers:{'x-goog-api-key':key},signal:AbortSignal.timeout(9000)});
           const modelInfo=await modelResp.json().catch(()=>({}));
           if(!modelResp.ok || !Array.isArray(modelInfo.supportedGenerationMethods) || !modelInfo.supportedGenerationMethods.includes('generateContent')) {
             throw new Error(`Model preflight failed: HTTP ${modelResp.status}; model_id=${model}`);
@@ -183,7 +184,7 @@ jobs:
             }
           }
           await new Promise(r=>wal.end(r)); await new Promise(r=>dlq.end(r));
-          const summary={run_id:runId,shard,shards,model,model_verified_at:modelVerifiedAt,logical,concurrent_limit:Math.min(64,Number(process.env.HF_TASKS_PER_SHARD)),inference,fail_closed:failed,dlq:dlqCount,receipts:inference,tokens,estimated_cost_usd:Number(cost.toFixed(8)),rpm_shard_cap:rpm,tpm_shard_cap:tpm,budget_shard_usd:Number(budget.toFixed(8)),elapsed_ms:Date.now()-started};
+          const summary={run_id:runId,shard,shards,model,model_verified_at:modelVerifiedAt,logical,concurrent_limit:Number(process.env.HF_MAX_PARALLEL),inference,fail_closed:failed,dlq:dlqCount,receipts:inference,tokens,estimated_cost_usd:Number(cost.toFixed(8)),rpm_shard_cap:rpm,tpm_shard_cap:tpm,budget_shard_usd:Number(budget.toFixed(8)),elapsed_ms:Date.now()-started};
           fs.writeFileSync(`${out}/summary-shard-${shard}.json`,JSON.stringify(summary,null,2));
           console.log(JSON.stringify(summary));
           if(inference===0) process.exitCode=1;
