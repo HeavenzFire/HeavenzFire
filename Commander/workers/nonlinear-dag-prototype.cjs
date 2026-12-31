@@ -71,7 +71,14 @@ function normalizePlan(input) {
   };
   const maxParallel = integer(input.maxParallel === undefined ? 1 : input.maxParallel, 'max_parallel', 1, 256);
   const planCore = { nodes, feedbackEdges, budget, maxParallel, topologicalOrder };
-  return Object.freeze({ ...planCore, planHash: sha256(JSON.stringify(planCore)) });
+  const planHash = sha256(JSON.stringify(planCore));
+  for (const node of nodes) { Object.freeze(node.dependsOn); Object.freeze(node); }
+  for (const edge of feedbackEdges) Object.freeze(edge);
+  Object.freeze(nodes);
+  Object.freeze(feedbackEdges);
+  Object.freeze(budget);
+  Object.freeze(topologicalOrder);
+  return Object.freeze({ ...planCore, planHash });
 }
 
 function descendants(plan, rootId) {
@@ -92,6 +99,7 @@ function descendants(plan, rootId) {
 function eventHash(event) {
   return sha256(JSON.stringify({
     sequence: event.sequence,
+    planHash: event.planHash,
     type: event.type,
     payload: event.payload,
     previousHash: event.previousHash
@@ -99,7 +107,7 @@ function eventHash(event) {
 }
 
 function applyEvent(state, event) {
-  if (event.sequence !== state.events.length + 1 || event.previousHash !== state.headHash || event.hash !== eventHash(event)) {
+  if (event.sequence !== state.events.length + 1 || event.planHash !== state.plan.planHash || event.previousHash !== state.headHash || event.hash !== eventHash(event)) {
     throw new Error('event_chain_invalid_at_' + event.sequence);
   }
   const payload = event.payload;
@@ -168,6 +176,7 @@ function applyEvent(state, event) {
 function appendEvent(state, type, payload) {
   const event = {
     sequence: state.events.length + 1,
+    planHash: state.plan.planHash,
     type,
     payload,
     previousHash: state.headHash
@@ -178,7 +187,8 @@ function appendEvent(state, type, payload) {
 }
 
 function createRun(input) {
-  const plan = input && input.planHash ? input : normalizePlan(input);
+  const plan = normalizePlan(input);
+  if (input && input.planHash && input.planHash !== plan.planHash) throw new Error('plan_hash_mismatch');
   const nodes = Object.create(null);
   for (const node of plan.nodes) nodes[node.id] = { ...node, status: 'pending', attempts: 0, reservedTokens: 0, outputHash: null };
   return {
