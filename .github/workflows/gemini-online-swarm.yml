@@ -6,6 +6,11 @@ on:
     paths:
       - '.github/workflows/gemini-online-swarm.yml'
       - 'scripts/gemini-online-swarm.workflow.test.cjs'
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - '.github/workflows/gemini-online-swarm.yml'
+      - 'scripts/gemini-online-swarm.workflow.test.cjs'
   workflow_dispatch:
     inputs:
       approve_live_inference:
