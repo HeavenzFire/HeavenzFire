@@ -53,8 +53,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+    steps:
+      - id: matrix
+        env:
+          MODE: ${{ inputs.mode }}
+          SHARD_COUNT: ${{ inputs.shard_count }}
+          TASKS_PER_SHARD: ${{ inputs.tasks_per_shard }}
+          MAX_PARALLEL: ${{ inputs.max_parallel }}
+          TOTAL_RPM: ${{ inputs.total_rpm }}
+          TOTAL_TPM: ${{ inputs.total_tpm }}
+          BUDGET_USD: ${{ inputs.budget_usd }}
+        run: |
+          node <<'NODE'
+          const mode=process.env.MODE;
+          const shards=mode==='canary'?1:Number(process.env.SHARD_COUNT);
+          const tasks=Number(process.env.TASKS_PER_SHARD);
+          const parallel=Number(process.env.MAX_PARALLEL);
+          const rpm=Number(process.env.TOTAL_RPM);
+          const tpm=Number(process.env.TOTAL_TPM);
+          const budget=Number(process.env.BUDGET_USD);
+          if(!['canary','scale'].includes(mode)) throw Error('invalid mode');
+          if(!Number.isInteger(shards)||shards<1||shards>256) throw Error('shard_count must be 1..256');
+          if(!Number.isInteger(tasks)||tasks<20||tasks>25) throw Error('tasks_per_shard must be 20..25');
+          if(!Number.isInteger(parallel)||parallel<32||parallel>64) throw Error('max_parallel must be 32..64');
+          if(!Number.isInteger(rpm)||rpm<1||!Number.isInteger(tpm)||tpm<1) throw Error('RPM and TPM ceilings must be positive integers');
+          if(!Number.isFinite(budget)||budget<=0||budget>100) throw Error('budget_usd must be >0 and <=100');
+          const value=JSON.stringify({shard:Array.from({length:shards},(_,i)=>i)});
+          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT,'value='+value+'\\n');
+          console.log('validated_matrix='+value);
+          NODE
+
   gemini-shard:
-    if: ${{ inputs.approve_live_inference == true && ((inputs.mode == 'canary' && matrix.shard == 0) || (inputs.mode == 'scale' && matrix.shard < inputs.shard_count)) }}
+    needs: plan
+    if: ${{ inputs.approve_live_inference == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -92,12 +127,10 @@ jobs:
           (( SHARD < SHARDS )) || exit 0
           echo "Validated shard=$SHARD/$SHARDS tasks=$TASKS_PER_SHARD max_parallel=$MAX_PARALLEL rpm=$TOTAL_RPM tpm=$TOTAL_TPM budget_usd=$BUDGET_USD"
       - name: Set up Node.js
-        if: ${{ inputs.mode == 'canary' || matrix.shard < inputs.shard_count }}
         uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify model availability and execute quota-gated live inference
-        if: ${{ inputs.mode == 'canary' || matrix.shard < inputs.shard_count }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
