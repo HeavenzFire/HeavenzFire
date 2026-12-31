@@ -1,45 +1,45 @@
-name: Launch 10k Logical Dots
+name: Online 10k Logical Dots + Inference
 
 'on':
   workflow_dispatch:
     inputs:
-      runner_target:
-        description: Where to execute the 10k workload
-        required: true
-        default: hosted
-        type: choice
-        options:
-          - hosted
-          - ephemeral
       ollama_sample_count:
-        description: Number of Ollama inference samples (1-1000)
+        description: Number of real hosted Qwen inference samples (1-100)
         required: false
-        default: '100'
+        default: '10'
         type: string
   push:
     branches:
-      - hardbake/local-orchestrator-dots
+      - feat/dots-ollama-d-drive-20261230
     paths:
       - tools/swarm/launch-10k.cjs
+      - UnifiedField/LocalOrchestrator/durable-dot-state.cjs
+      - UnifiedField/PeerLink/ollama-sampled-inference.cjs
+      - wardenclyffe_sim/dots_brain/**
       - .github/workflows/launch-10k.yml
 
 permissions:
   contents: read
 
-# Keep only the newest launch for this branch/ref; a newer request cancels stale queued or running work.
 concurrency:
-  group: launch-10k-${{ github.ref }}
+  group: online-launch-10k-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   launch-10k:
-    # Pushes use GitHub-hosted capacity; manual dispatch retains the hosted/ephemeral selector.
-    runs-on: ${{ github.event_name == 'push' && 'ubuntu-latest' || (inputs.runner_target == 'ephemeral' && fromJSON('["self-hosted","heavenzfire-ephemeral"]') || 'ubuntu-latest') }}
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
-      OLLAMA_HOST: ${{ vars.OLLAMA_HOST }}
-      OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
-      OLLAMA_SAMPLE_COUNT: ${{ inputs.ollama_sample_count || '100' }}
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_MODELS: ${{ runner.temp }}/ollama-models
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_MAX_LOADED_MODELS: '1'
+      OLLAMA_KEEP_ALIVE: 1m
+      HF_OLLAMA_URL: http://127.0.0.1:11434
+      HF_PEERLINK_MODEL: qwen2.5:0.5b
+      HF_OLLAMA_SAMPLE_LIMIT: ${{ inputs.ollama_sample_count || '10' }}
+      HF_OLLAMA_CONCURRENCY: '1'
+      HF_OLLAMA_TIMEOUT_MS: '60000'
     steps:
       - name: Checkout launch controller only
         uses: actions/checkout@v4
@@ -49,6 +49,7 @@ jobs:
             tools/swarm
             UnifiedField
             shared
+            wardenclyffe_sim/dots_brain
           persist-credentials: false
 
       - name: Set up Node.js
@@ -56,15 +57,60 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Validate and execute 10k launch
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Provision ephemeral cloud inference engine
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          nohup env OLLAMA_HOST="$OLLAMA_HOST" OLLAMA_MODELS="$OLLAMA_MODELS" \
+            OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_KEEP_ALIVE=1m \
+            ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS "http://$OLLAMA_HOST/api/tags" >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then cat "$RUNNER_TEMP/ollama.log"; exit 1; fi
+          ollama pull qwen2.5:0.5b
+          curl -fsS "http://$OLLAMA_HOST/api/tags" | python -c "import json,sys; d=json.load(sys.stdin); print('CLOUD_OLLAMA_MODELS='+','.join(x['name'] for x in d.get('models',[])))"
+
+      - name: Run Dots brain loop against cloud-hosted Qwen
+        run: |
+          mkdir -p artifacts/launch-10k
+          python -u wardenclyffe_sim/dots_brain/brain_loop.py \
+            --mode ci-surrogate \
+            --ollama-url "$HF_OLLAMA_URL" \
+            --ledger artifacts/launch-10k/inference-ledger.json \
+            --out artifacts/launch-10k/dots-brain
+
+      - name: Validate and execute 10k logical Dots on GitHub-hosted runner
         run: |
           node --check tools/swarm/launch-10k.cjs
-          node tools/swarm/launch-10k.cjs ./artifacts/launch-10k
+          node --test UnifiedField/LocalOrchestrator/durable-dot-state.test.cjs
+          node --test UnifiedField/PeerLink/ollama-sampled-inference.test.cjs
+          node tools/swarm/launch-10k.cjs \
+            --workers 16 \
+            --dots 10000 \
+            --inject-kills 0 \
+            --delay-ms 0 \
+            --heartbeat-ms 25 \
+            --lease-ms 10000 \
+            --inference-samples "$HF_OLLAMA_SAMPLE_LIMIT" \
+            --inference-concurrency 1 \
+            --inference-timeout-ms 60000 \
+            --service-id "dots-cloud-${GITHUB_RUN_ID}" \
+            --state-dir "$RUNNER_TEMP/dots-state" \
+            --out artifacts/launch-10k/run
 
-      - name: Upload signed launch receipt and execution evidence
+      - name: Upload cloud inference ledger, signed receipts, and execution evidence
         uses: actions/upload-artifact@v7
         with:
-          name: launch-10k-${{ github.run_id }}-${{ github.run_attempt }}
+          name: online-launch-10k-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/launch-10k/
           if-no-files-found: error
           retention-days: 14

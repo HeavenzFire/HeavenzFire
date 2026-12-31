@@ -153,7 +153,7 @@ async function main() {
       schema: 'heavenzfire.forked-dot-entrypoint-receipt.v1',
       entrypoint: 'tools/swarm/launch-10k.cjs',
       integratedPool: 'UnifiedField/LocalOrchestrator/forked-dot-pool.cjs',
-      executionKind: 'forked-os-process-dots-no-model-inference',
+      executionKind: 'forked-os-process-dots-plus-sampled-model-inference',
       generatedAt: new Date().toISOString(),
       runtime: { node: process.version, platform: process.platform, arch: process.arch, cpuCount: os.cpus().length },
       invocation: {
