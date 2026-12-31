@@ -62,7 +62,7 @@ jobs:
       CONCURRENCY: ${{ inputs.concurrency }}
       MAX_OUTPUT_TOKENS: ${{ inputs.max_output_tokens }}
       BUDGET_CEILING_USD: ${{ inputs.budget_ceiling_usd }}
-      GITHUB_RUN_ID: ${{ github.run_id }}
+      RUN_ID: ${{ github.run_id }}
     steps:
       - name: Execute isolated Gemini agents and write receipts
         id: inference
@@ -118,11 +118,11 @@ jobs:
           task_count = min(agents, max_tasks)
           # Conservative Google-published Gemini 2.5 Flash price guard:
           # $0.54/1M input and $4.50/1M output (upper published tier).
-          # Prompts are short ASCII-only, capped below 1,024 chars; reserve
-          # 256 input tokens plus the full output cap for every agent.
+          # Prompts are ASCII-only and capped at 384 chars; reserve at most
+          # 384 input tokens plus the full output cap for every agent.
           input_rate = 0.54
           output_rate = 4.50
-          reserved_input_tokens = 256
+          reserved_input_tokens = 384
           worst_case_cost = task_count * (
               reserved_input_tokens * input_rate + max_output * output_rate
           ) / 1_000_000
@@ -176,7 +176,7 @@ jobs:
                       "Return one original, actionable sentence. "
                       "Do not refer to other agents or assume shared context."
                   )
-                  if len(prompt) > 1024 or not prompt.isascii():
+                  if len(prompt) > 384 or not prompt.isascii():
                       fail("internal prompt bound violated; no further inference sent")
 
                   payload = {
@@ -283,7 +283,7 @@ jobs:
                       time.sleep(6.1)
 
           summary = {
-              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_id": os.environ.get("RUN_ID"),
               "model": model,
               "requested_agents": agents,
               "max_tasks": max_tasks,
