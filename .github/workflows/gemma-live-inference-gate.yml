@@ -2,15 +2,14 @@ name: Gemma 100 inference receipt gate
 
 on:
   workflow_dispatch:
+  workflow_dispatch:
+  # Every feature-branch push runs the inference gate, including pushes while a PR is open.
   push:
     branches: [feat/gemma-100-inference-receipts]
-    paths:
-      - '.github/workflows/gemma-live-inference-gate.yml'
+  # Validate PR creation/reopening; later commits are covered by push to avoid duplicate runs.
   pull_request:
+    types: [opened, reopened]
     branches: [main]
-    paths:
-      - '.github/workflows/gemma-live-inference-gate.yml'
-
 permissions:
   contents: read
   pull-requests: read
@@ -124,20 +123,55 @@ jobs:
                       record["latency_ms"] = round((time.monotonic() - started) * 1000, 2)
                       record["error"] = type(e).__name__ + ": " + str(e)[:500]
                       failed += 1
-                  f.write(json.dumps(record, separators=(",", ":")) + "\\n")
+                  f.write(json.dumps(record, separators=(",", ":")) + "\n")
                   f.flush()
                   receipts += 1
 
+          # Independently reopen the on-disk JSONL and validate every receipt before passing.
+          raw_lines = out.read_text(encoding="utf-8").splitlines()
+          if len(raw_lines) != TOTAL:
+              raise SystemExit(f"receipt line count mismatch: expected={TOTAL} actual={len(raw_lines)}")
+          try:
+              records = [json.loads(line) for line in raw_lines]
+          except json.JSONDecodeError as e:
+              raise SystemExit(f"receipt JSONL parse failed: {e}")
+          expected_ids = {f"gemma-gate-100-dot-{i:03d}" for i in range(1, TOTAL + 1)}
+          actual_ids = [record.get("dot_id") for record in records]
+          if len(set(actual_ids)) != TOTAL or set(actual_ids) != expected_ids:
+              raise SystemExit("receipt IDs are missing, duplicated, or outside the expected 100-dot set")
+          for record in records:
+              if record.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+                  raise SystemExit("receipt run_id mismatch")
+              if record.get("run_attempt") != os.environ.get("GITHUB_RUN_ATTEMPT"):
+                  raise SystemExit("receipt run_attempt mismatch")
+              if record.get("model") != MODEL or record.get("model_digest") != digest or not digest:
+                  raise SystemExit("receipt model identity/digest mismatch")
+              if record.get("status") != "success" or record.get("response_marker_match") is not True:
+                  raise SystemExit(f"receipt is not a verified success: {record.get('dot_id')}")
+              if not isinstance(record.get("latency_ms"), (int, float)):
+                  raise SystemExit(f"receipt latency missing: {record.get('dot_id')}")
+              if not isinstance(record.get("prompt_tokens"), int) or not isinstance(record.get("completion_tokens"), int):
+                  raise SystemExit(f"receipt token counts missing: {record.get('dot_id')}")
+
+          validated_receipts = len(records)
+          if attempted != TOTAL or succeeded != TOTAL or failed != 0 or receipts != TOTAL or validated_receipts != TOTAL:
+              raise SystemExit(
+                  f"100 gate invariant failed: attempted={attempted} succeeded={succeeded} "
+                  f"failed={failed} receipts={receipts} validated={validated_receipts}"
+              )
+
           summary = {
               "logical_dots": TOTAL, "attempted": attempted, "succeeded": succeeded,
-              "failed": failed, "receipts": receipts, "model": MODEL,
+              "failed": failed, "receipts": receipts, "validated_receipts": validated_receipts, "model": MODEL,
               "model_digest": digest, "run_id": os.environ.get("GITHUB_RUN_ID")
           }
-          Path("artifacts/gemma-inference/summary.json").write_text(json.dumps(summary, indent=2) + "\\n")
+          Path("artifacts/gemma-inference/summary.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary))
-          if receipts != attempted:
-              raise SystemExit(f"receipt invariant failed: receipts={receipts} attempted={attempted}")
-          if succeeded != TOTAL or failed != 0:
+          saved_summary = json.loads(Path("artifacts/gemma-inference/summary.json").read_text(encoding="utf-8"))
+          if saved_summary != summary:
+              raise SystemExit("terminal summary does not match the validated in-memory summary")
+          if saved_summary.get("validated_receipts") != TOTAL:
+              raise SystemExit("terminal summary does not attest all 100 independently parsed receipts")
               raise SystemExit(f"100 gate failed: succeeded={succeeded} failed={failed}")
           PY
       - name: Upload per-inference receipts and terminal summary
