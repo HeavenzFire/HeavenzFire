@@ -39,6 +39,6 @@ try {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 finally {
-  foreach ($name in @('HF_ONLINE_PROVIDER_API_KEY','HF_ONLINE_GATEWAY_TOKEN','HF_GATEWAY_API_KEY')) { [Environment]::SetEnvironmentVariable($name,$null,'Process') }
+  foreach ($name in @('HF_ONLINE_PROVIDER_API_KEY','HF_ONLINE_GATEWAY_TOKEN')) { [Environment]::SetEnvironmentVariable($name,$null,'Process') }
   $key = $null; $token = $null
 }
