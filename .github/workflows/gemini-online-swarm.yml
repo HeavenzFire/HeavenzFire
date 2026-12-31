@@ -121,8 +121,8 @@ jobs:
           const shard = Number(process.env.HF_SHARD);
           const shards = Number(process.env.HF_SHARD_COUNT);
           const tasks = Number(process.env.HF_TASKS_PER_SHARD);
-          const rpm = Math.max(1, Math.floor(Number(process.env.HF_TOTAL_RPM) / shards));
-          const tpm = Math.max(1, Math.floor(Number(process.env.HF_TOTAL_TPM) / shards));
+          const rpm = Math.floor(Number(process.env.HF_TOTAL_RPM) / shards);
+          const tpm = Math.floor(Number(process.env.HF_TOTAL_TPM) / shards);
           const budget = Number(process.env.HF_BUDGET_USD) / shards;
           const runId = process.env.HF_RUN_ID;
           const out = 'gemini-evidence';
@@ -141,7 +141,7 @@ jobs:
           const sleep = ms => new Promise(r=>setTimeout(r,ms));
           const writeDurable = async (stream,row) => new Promise((resolve,reject)=>stream.write(JSON.stringify(row)+'\\n',e=>e?reject(e):resolve()));
           const started=Date.now();
-          const modelUrl=`https://generativelanguage.googleapis.com/v1beta/models/${model}?key=${encodeURIComponent(key)}`;
+          const modelUrl=`https://generativelanguage.googleapis.com/v1beta/models/${model}`;
           const modelResp=await fetch(modelUrl,{headers:{'x-goog-api-key':key},signal:AbortSignal.timeout(9000)});
           const modelInfo=await modelResp.json().catch(()=>({}));
           if(!modelResp.ok || !Array.isArray(modelInfo.supportedGenerationMethods) || !modelInfo.supportedGenerationMethods.includes('generateContent')) {
@@ -184,7 +184,7 @@ jobs:
             }
           }
           await new Promise(r=>wal.end(r)); await new Promise(r=>dlq.end(r));
-          const summary={run_id:runId,shard,shards,model,model_verified_at:modelVerifiedAt,logical,concurrent_limit:Number(process.env.HF_MAX_PARALLEL),inference,fail_closed:failed,dlq:dlqCount,receipts:inference,tokens,estimated_cost_usd:Number(cost.toFixed(8)),rpm_shard_cap:rpm,tpm_shard_cap:tpm,budget_shard_usd:Number(budget.toFixed(8)),elapsed_ms:Date.now()-started};
+          const summary={run_id:runId,shard,shards,model,model_verified_at:modelVerifiedAt,logical,matrix_parallel_cap:Number(process.env.HF_MAX_PARALLEL),inference,fail_closed:failed,dlq:dlqCount,receipts:inference,tokens,estimated_cost_usd:Number(cost.toFixed(8)),rpm_shard_cap:rpm,tpm_shard_cap:tpm,budget_shard_usd:Number(budget.toFixed(8)),elapsed_ms:Date.now()-started};
           fs.writeFileSync(`${out}/summary-shard-${shard}.json`,JSON.stringify(summary,null,2));
           console.log(JSON.stringify(summary));
           if(inference===0) process.exitCode=1;
