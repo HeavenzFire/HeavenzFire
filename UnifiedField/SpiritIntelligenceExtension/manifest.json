@@ -4,14 +4,26 @@
   "version": "0.2.0",
   "minimum_chrome_version": "116",
   "description": "Local-first HeavenzFire agentic avatar side panel connected to Zach's loopback MCP.",
-  "permissions": ["storage", "sidePanel"],
-  "host_permissions": [
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Open HeavenzFire Spirit Intelligence"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "optional_host_permissions": [
     "http://127.0.0.1:18888/*",
     "http://localhost:18888/*"
-  ],
-  "background": { "service_worker": "service-worker.js", "type": "module" },
-  "side_panel": { "default_path": "sidepanel.html" },
-  "options_page": "options.html",
-  "action": { "default_title": "Open HeavenzFire Spirit Intelligence" },
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+  ]
 }
