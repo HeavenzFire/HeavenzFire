@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_free_tier_no_billing:
+        description: Confirm the Gemini project has no linked Cloud Billing account; free-tier quota only
+        required: true
+        type: boolean
+        default: false
       mode:
         description: Canary or scale
         required: true
@@ -91,7 +96,7 @@ jobs:
 
   gemini-shard:
     needs: plan
-    if: ${{ inputs.approve_live_inference == true }}
+    if: ${{ inputs.approve_live_inference == true && inputs.confirm_free_tier_no_billing == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -149,7 +154,7 @@ jobs:
           retention-days: 14
 
   dispatch-denied:
-    if: ${{ inputs.approve_live_inference != true }}
+    if: ${{ inputs.approve_live_inference != true || inputs.confirm_free_tier_no_billing != true }}
     runs-on: ubuntu-latest
     steps:
       - run: 'echo "FAIL-CLOSED: approve_live_inference must be true. No Gemini requests were sent."'
