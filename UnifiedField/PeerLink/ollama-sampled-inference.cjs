@@ -2,13 +2,15 @@
 
 const { performance } = require('node:perf_hooks');
 
-function normalizeBaseUrl(value) {
+function normalizeBaseUrl(value, { allowRemote = false } = {}) {
   let raw = String(value || 'http://127.0.0.1:11434').trim();
-  if (!/^https?:\/\//i.test(raw)) raw = 'http://' + raw;
+  if (!/^https?:\\/\\//i.test(raw)) raw = 'http://' + raw;
   const url = new URL(raw);
   const host = url.hostname.toLowerCase();
   const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
-  if (!loopback || url.username || url.password || url.search || url.hash) throw new Error('ollama_endpoint_must_be_loopback');
+  if (url.username || url.password || url.search || url.hash) throw new Error('ollama_endpoint_url_credentials_or_query_forbidden');
+  if (loopback) return url.origin;
+  if (!allowRemote || url.protocol !== 'https:') throw new Error('remote_ollama_requires_explicit_https_opt_in');
   return url.origin;
 }
 
@@ -34,11 +36,18 @@ async function runSampledOllamaInference({ dots, baseUrl = process.env.HF_OLLAMA
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 120000) throw new Error('inference_timeout_invalid');
   if (typeof fetchImpl !== 'function') throw new Error('fetch_unavailable');
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(model)) throw new Error('inference_model_name_invalid');
+  const allowRemote = process.env.HF_OLLAMA_ALLOW_REMOTE === 'true';
+  const bearerToken = process.env.HF_OLLAMA_BEARER_TOKEN || '';
   let endpoint;
-  try { endpoint = normalizeBaseUrl(baseUrl); } catch { return unavailable('invalid_or_non_loopback_endpoint', null, model, dots.length, 1); }
+  try {
+    endpoint = normalizeBaseUrl(baseUrl, { allowRemote });
+    const remote = !['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(endpoint).hostname.toLowerCase());
+    if (remote && !bearerToken) throw new Error('remote_ollama_bearer_token_required');
+  } catch { return unavailable('invalid_or_unauthorized_endpoint_configuration', null, model, dots.length, 1); }
+  const authHeaders = bearerToken ? { Authorization: 'Bearer ' + bearerToken } : {};
   let tags;
   try {
-    const response = await fetchImpl(endpoint + '/api/tags', { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)) });
+    const response = await fetchImpl(endpoint + '/api/tags', { method: 'GET', redirect: 'error', headers: authHeaders, signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)) });
     if (!response.ok) return unavailable('ollama_tags_http_' + response.status, endpoint, model, dots.length, 1);
     tags = await response.json();
   } catch (error) {
@@ -52,7 +61,7 @@ async function runSampledOllamaInference({ dots, baseUrl = process.env.HF_OLLAMA
     const started = performance.now();
     try {
       const response = await fetchImpl(endpoint + '/api/generate', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model,
+        headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ model,
           prompt: 'Process this synthetic orchestration Dot. Dot ID: ' + String(dot.id) + '. Value: ' + String(dot.value ?? '') + '. Return a concise completion.',
           stream: false, options: { num_predict: 32 } }) });
       if (!response.ok) { inferenceFailures++; return; }
