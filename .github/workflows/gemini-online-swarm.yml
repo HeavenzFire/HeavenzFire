@@ -83,7 +83,7 @@ jobs:
           if(!Number.isInteger(rpm)||rpm<1||!Number.isInteger(tpm)||tpm<1) throw Error('RPM and TPM ceilings must be positive integers');
           if(!Number.isFinite(budget)||budget<=0||budget>100) throw Error('budget_usd must be >0 and <=100');
           const value=JSON.stringify({shard:Array.from({length:shards},(_,i)=>i)});
-          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT,'value='+value+'\\n');
+          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT,'value='+value+'\n');
           console.log('validated_matrix='+value);
           NODE
 
