@@ -21,6 +21,10 @@ This is an unpacked Chrome extension package at `UnifiedField/SpiritIntelligence
 
 Keep Zach's shared Chrome session to one tab. Do not load this extension into another profile or substitute another MCP service without authorization.
 
+## Explicit local connection and consent
+
+The extension declares `storage` and `sidePanel` as required permissions. Loopback origins are `optional_host_permissions` and are requested only after the user opens the connection dialog, checks the explicit consent box, and submits the form. The bearer key is entered locally, validated for minimum length, used only in the `Authorization: Bearer` header, and stored in `chrome.storage.session` (not `chrome.storage.local`); Disconnect clears the session token and revokes both optional origins. The extension requires a successful authenticated MCP `initialize` response containing protocol version and server identity before persisting the session token. The example `mcp.example.json` is a project-owned template, not a universal import format; it contains only an environment-variable name and a null token value.
+
 ## Minimal permissions and protocol
 
 Manifest permissions are only `storage` and `sidePanel`. No content scripts, activeTab, tabs, scripting, cookies, downloads, webRequest, filesystem write, arbitrary shell, payment, or messaging permission is declared.
