@@ -13,6 +13,11 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_project_quota_limits:
+        description: Confirm total_rpm and total_tpm match the current AI Studio project limits
+        required: true
+        type: boolean
+        default: false
       mode:
         description: Canary or scale
         required: true
@@ -35,15 +40,15 @@ on:
         type: number
         default: 32
       total_rpm:
-        description: Total requests per minute across shards
+        description: Verified project requests per minute; runner paces requests across windows
         required: true
         type: number
-        default: 60
+        default: 1
       total_tpm:
-        description: Total tokens per minute across shards
+        description: Verified project tokens per minute; must cover the pre-reserved canary budget
         required: true
         type: number
-        default: 60000
+        default: 5000
       budget_usd:
         description: Hard estimated USD ceiling for the complete run
         required: true
@@ -96,7 +101,7 @@ jobs:
 
   gemini-shard:
     needs: plan
-    if: ${{ inputs.approve_live_inference == true && inputs.confirm_free_tier_no_billing == true }}
+    if: ${{ inputs.approve_live_inference == true && inputs.confirm_free_tier_no_billing == true && inputs.confirm_project_quota_limits == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -154,7 +159,7 @@ jobs:
           retention-days: 14
 
   dispatch-denied:
-    if: ${{ inputs.approve_live_inference != true || inputs.confirm_free_tier_no_billing != true }}
+    if: ${{ inputs.approve_live_inference != true || inputs.confirm_free_tier_no_billing != true || inputs.confirm_project_quota_limits != true }}
     runs-on: ubuntu-latest
     steps:
       - run: 'echo "FAIL-CLOSED: approve_live_inference must be true. No Gemini requests were sent."'
