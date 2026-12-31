@@ -6,6 +6,10 @@ on:
       - feat/vscode-web-gguf-dag-20261231
     paths:
       - vscode-web-extension/**
+      - Commander/workers/nonlinear-dag-prototype.cjs
+      - Commander/workers/nonlinear-dag-prototype.test.cjs
+      - UnifiedField/InferenceFabric/gguf-v0.1-validator.cjs
+      - UnifiedField/InferenceFabric/gguf-v0.1-validator.test.cjs
       - .github/workflows/vscode-web-extension-ci.yml
 
 permissions:
@@ -20,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run deterministic DAG and GGUF structural tests
+        run: node --test Commander/workers/nonlinear-dag-prototype.test.cjs UnifiedField/InferenceFabric/gguf-v0.1-validator.test.cjs
       - name: Check browser-only runtime contract
         working-directory: vscode-web-extension
         run: node --test contract.test.cjs
