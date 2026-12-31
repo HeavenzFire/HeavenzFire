@@ -4,7 +4,7 @@ const { performance } = require('node:perf_hooks');
 
 function normalizeBaseUrl(value, { allowRemote = false } = {}) {
   let raw = String(value || 'http://127.0.0.1:11434').trim();
-  if (!/^https?:\\/\\//i.test(raw)) raw = 'http://' + raw;
+  if (!raw.startsWith('http://') && !raw.startsWith('https://')) raw = 'http://' + raw;
   const url = new URL(raw);
   const host = url.hostname.toLowerCase();
   const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
