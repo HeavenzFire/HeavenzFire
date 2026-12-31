@@ -1,0 +1,23 @@
+{
+  "name": "heavenzfire-local",
+  "transport": "streamable-http",
+  "endpoint": "http://127.0.0.1:18888/mcp",
+  "authentication": {
+    "type": "bearer",
+    "token_env": "HF_MCP_TOKEN",
+    "token_value": null
+  },
+  "browser_extension": {
+    "consent_required": true,
+    "optional_host_permissions": [
+      "http://127.0.0.1:18888/*",
+      "http://localhost:18888/*"
+    ],
+    "session_storage_only": true
+  },
+  "notes": [
+    "Template only; do not paste bearer values into this file.",
+    "Use the local DPAPI-backed key workflow and enter the key directly in the extension connection dialog.",
+    "The extension rejects non-loopback hosts and ports other than 18888."
+  ]
+}
