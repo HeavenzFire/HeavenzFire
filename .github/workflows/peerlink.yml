@@ -132,6 +132,7 @@ jobs:
           node --test UnifiedField/AvatarBody/agent-neural-runtime.test.cjs UnifiedField/AvatarBody/agent-body-runtime.test.cjs UnifiedField/AvatarBody/agent-body-server.test.cjs
           node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
           node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
+          node --test scripts/gemini-online-swarm.workflow.test.cjs
 
       - name: Parse Windows PowerShell launchers
         if: always()
