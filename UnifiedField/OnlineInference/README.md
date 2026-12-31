@@ -1,43 +1,38 @@
 # HeavenzFire Online Inference Gateway
 
-Loopback-only gateway for hosted OpenAI-compatible inference. Model weights stay with the provider; this PC routes requests and receives completions.
+Hosted inference runs at the provider; this PC only routes requests. No model weights are loaded locally.
 
-GitHub Models is not a target: GitHub retired its inference API on July 30, 2026. This gateway supports providers exposing HTTPS POST /chat/completions. Provider endpoint and authentication must match the adapter.
+## Gemini setup
 
-## Configuration
+1. From this folder, run .\Configure-Gemini-OnlineInference.ps1. Paste the Gemini API key into the hidden prompt. The script stores the key and a generated local gateway token using Windows DPAPI CurrentUser; ACLs are restricted to the current user and SYSTEM.
+2. Run .\Start-Gemini-OnlineInference.ps1 in a dedicated PowerShell window. It binds only to 127.0.0.1:11830. Billable generation stays disabled by default.
+3. In a second PowerShell window, run .\Test-Gemini-OnlineInference.ps1. This calls the provider's /models catalog through the gateway and confirms the exact configured model ID. It does not generate text.
+4. Only after explicit billing authorization, stop and restart the gateway with .\Start-Gemini-OnlineInference.ps1 -EnableBillableRequests. This enables the configured one-request process quota. No automatic canary is launched.
 
-Set values in the gateway process environment or a protected secret store. Never commit credentials.
+Default candidate: gemini-3.1-flash-lite. Candidate only; the provider catalog check must confirm it is listed before inference. Override with -Model during configuration if needed.
 
-- HF_ONLINE_PROVIDER_BASE_URL: HTTPS base URL including API prefix such as /v1.
-- HF_ONLINE_PROVIDER_MODEL: exact model ID pinned by the gateway.
-- HF_ONLINE_PROVIDER_API_KEY: provider credential; override its variable name with HF_ONLINE_PROVIDER_KEY_ENV.
-- HF_ONLINE_GATEWAY_TOKEN: separate local bearer token required by callers.
-- HF_ONLINE_ENABLE_BILLABLE_REQUESTS: must explicitly equal true before a provider call is possible.
-- HF_ONLINE_MAX_REQUESTS: per-process hard cap, default 1.
-- HF_ONLINE_MAX_CONCURRENT: in-flight cap, default 1.
-- HF_ONLINE_PORT: loopback port, default 11830.
+## Orchestrator connection
 
-Binds only to 127.0.0.1; requires HTTPS upstream; blocks redirects; pins one model; caps request body at 256 KiB and output at 512 tokens. Receipts contain request ID, model/provider, duration, token usage, outcome and response SHA-256 only. Prompts, completions and credentials are not written to receipts. Receipt write failures are counted in /health.
-
-## Connect the existing LocalOrchestrator
-
-Set the following in the orchestrator process environment. The gateway token must exactly match HF_ONLINE_GATEWAY_TOKEN; the model must exactly match HF_ONLINE_PROVIDER_MODEL.
-
+The startup script sets these values in its own process environment for a matching child process:
 - HF_ORCHESTRATOR_PROVIDER=heavenzfire-api
 - HF_GATEWAY_URL=http://127.0.0.1:11830
 - HF_GATEWAY_TRANSPORT=loopback
-- HF_GATEWAY_PROVIDER=openai
-- HF_GATEWAY_MODEL=<the configured hosted model ID>
-- HF_GATEWAY_TOKEN=<the same local gateway bearer token>
+- HF_GATEWAY_PROVIDER=gemini
+- HF_GATEWAY_MODEL=<configured model>
+- HF_GATEWAY_API_KEY=<DPAPI-protected local gateway token>
 
-The orchestrator uses its existing OpenAI-compatible gateway client. Confirm strict-local-only policy is not enabled before choosing this explicitly remote route.
+The gateway script itself starts only the inference gateway, not the 16-role orchestrator. The orchestrator also requires its own bearer token and approval-verifier configuration. Do not disable HF_EGRESS_STRICT_LOCAL_ONLY silently; if it is true, remote execution is blocked.
 
-## Run and verify
+## API
 
-Run from repository root: node .\UnifiedField\OnlineInference\server.cjs
-Health: GET http://127.0.0.1:11830/health
-Models: authenticated GET /v1/models
-Inference: authenticated POST /v1/chat/completions
+- GET /health: readiness and bounded quota status; no secrets returned.
+- GET /v1/models: authenticated live provider catalog check; non-generation request.
+- POST /v1/chat/completions: authenticated, model-pinned generation.
 
-Tests: node --test .\UnifiedField\OnlineInference\server.test.cjs
-Tests use a synthetic in-process provider and do not contact a hosted provider or incur usage charges.
+The gateway requires HTTPS upstream, blocks redirects, limits request bodies to 256 KiB and outputs to 512 tokens, and writes metadata-only receipts. Prompts, completions and credentials are not persisted in receipts.
+
+## Tests
+
+Run node --test .\UnifiedField\OnlineInference\server.test.cjs
+
+Tests use synthetic in-process provider responses. They do not contact Google or incur usage charges.
