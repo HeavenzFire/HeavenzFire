@@ -54,6 +54,24 @@ test('schedules only dependency-ready nodes and enforces maxParallel', () => {
   assert.deepEqual(readyNodes(state), ['builder']);
 });
 
+test('parallel admission never exceeds the configured concurrency cap', () => {
+  const state = createRun(normalizePlan({
+    nodes: [
+      { id: 'a', dependsOn: [], estimatedTokens: 1 },
+      { id: 'b', dependsOn: [], estimatedTokens: 1 },
+      { id: 'c', dependsOn: [], estimatedTokens: 1 }
+    ],
+    budget: { maxTasks: 3, maxTokens: 10, maxWallMs: 1000 },
+    maxParallel: 2
+  }));
+  startNode(state, 'a');
+  startNode(state, 'b');
+  assert.throws(() => startNode(state, 'c'), /parallelism_cap_exceeded/);
+  finishNode(state, 'a', { actualTokens: 1, durationMs: 1 });
+  startNode(state, 'c');
+  assert.equal(Object.values(state.nodes).filter(node => node.status === 'running').length, 2);
+});
+
 test('feedback requeues the target and its descendants with a bounded iteration count', () => {
   const state = createRun(plan());
   executeOne(state, 'architect');
