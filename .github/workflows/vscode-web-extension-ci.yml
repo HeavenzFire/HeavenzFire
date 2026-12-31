@@ -1,0 +1,34 @@
+name: HeavenzFire VS Code Web Extension
+
+on:
+  push:
+    branches:
+      - feat/vscode-web-gguf-dag-20261231
+    paths:
+      - vscode-web-extension/**
+      - .github/workflows/vscode-web-extension-ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  web-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check browser-only runtime contract
+        working-directory: vscode-web-extension
+        run: node --test contract.test.cjs
+      - name: Install pinned-range development dependencies
+        working-directory: vscode-web-extension
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium for @vscode/test-web
+        working-directory: vscode-web-extension
+        run: npx playwright install --with-deps chromium
+      - name: Compile and run VS Code Web browser-host tests
+        working-directory: vscode-web-extension
+        run: npm test
