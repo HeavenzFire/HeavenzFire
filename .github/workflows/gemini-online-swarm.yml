@@ -54,7 +54,7 @@ concurrency:
 
 jobs:
   gemini-shard:
-    if: ${{ inputs.approve_live_inference == true }}
+    if: ${{ inputs.approve_live_inference == true && ((inputs.mode == 'canary' && matrix.shard == 0) || (inputs.mode == 'scale' && matrix.shard < inputs.shard_count)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
