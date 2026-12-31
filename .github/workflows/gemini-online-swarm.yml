@@ -1,6 +1,16 @@
 name: HeavenzFire Gemini Online Swarm
 
 on:
+  push:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - '.github/workflows/gemini-online-swarm.yml'
+      - 'scripts/gemini-online-swarm.workflow.test.cjs'
+  pull_request:
+    branches: [hardbake/local-orchestrator-dots]
+    paths:
+      - '.github/workflows/gemini-online-swarm.yml'
+      - 'scripts/gemini-online-swarm.workflow.test.cjs'
   workflow_dispatch:
     inputs:
       approve_live_inference:
@@ -53,7 +63,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate workflow contract without secrets or network inference
+        run: node --test scripts/gemini-online-swarm.workflow.test.cjs
+
   plan:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.value }}
@@ -89,7 +109,7 @@ jobs:
 
   gemini-shard:
     needs: plan
-    if: ${{ inputs.approve_live_inference == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_live_inference == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -161,7 +181,7 @@ jobs:
           fs.mkdirSync(out, {recursive:true});
           const wal = fs.createWriteStream(`${out}/wal-shard-${shard}.jsonl`, {flags:'a'});
           const dlq = fs.createWriteStream(`${out}/dlq-shard-${shard}.jsonl`, {flags:'a'});
-          const append = (stream, row) => stream.write(JSON.stringify(row)+'\\n');
+          const append = (stream, row) => stream.write(JSON.stringify(row)+'\n');
           const inputPrice = 0.30 / 1_000_000;
           const outputPrice = 2.50 / 1_000_000;
           const maxOut = 128;
@@ -171,7 +191,7 @@ jobs:
           let logical=0, inference=0, failed=0, dlqCount=0, tokens=0, cost=0;
           let minuteStart=Date.now(), minuteReq=0, minuteTokens=0;
           const sleep = ms => new Promise(r=>setTimeout(r,ms));
-          const writeDurable = async (stream,row) => new Promise((resolve,reject)=>stream.write(JSON.stringify(row)+'\\n',e=>e?reject(e):resolve()));
+          const writeDurable = async (stream,row) => new Promise((resolve,reject)=>stream.write(JSON.stringify(row)+'\n',e=>e?reject(e):resolve()));
           const started=Date.now();
           const modelUrl=`https://generativelanguage.googleapis.com/v1beta/models/${model}`;
           const modelResp=await fetch(modelUrl,{headers:{'x-goog-api-key':key},signal:AbortSignal.timeout(9000)});
@@ -231,7 +251,7 @@ jobs:
           retention-days: 14
 
   dispatch-denied:
-    if: ${{ inputs.approve_live_inference != true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_live_inference != true }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "FAIL-CLOSED: approve_live_inference must be true. No Gemini requests were sent."
