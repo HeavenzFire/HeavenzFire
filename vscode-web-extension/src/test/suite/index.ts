@@ -1,11 +1,12 @@
-import 'mocha/mocha';
-
 declare const require: {
+  (id: string): unknown;
   context(directory: string, useSubdirectories: boolean, regExp: RegExp): {
     keys(): string[];
     (key: string): unknown;
   };
 };
+
+require('mocha/mocha');
 
 declare const mocha: {
   setup(options: { ui: string; reporter?: unknown }): void;
