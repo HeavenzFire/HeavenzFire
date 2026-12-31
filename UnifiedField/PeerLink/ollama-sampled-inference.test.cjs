@@ -32,7 +32,7 @@ test('present model executes at most 100 sampled generate requests', async () =>
 test('non-loopback endpoint is rejected before network access', async () => {
   let calls = 0;
   const result = await runSampledOllamaInference({ dots, baseUrl: 'https://example.com', fetchImpl: async () => { calls++; throw new Error('must_not_call'); } });
-  assert.equal(calls, 0); assert.equal(result.inferenceEvents, 0); assert.equal(result.reason, 'invalid_or_non_loopback_endpoint');
+  assert.equal(calls, 0); assert.equal(result.inferenceEvents, 0); assert.equal(result.reason, 'invalid_or_unauthorized_endpoint_configuration');
 });
 
 
@@ -52,7 +52,7 @@ test('remote HTTPS endpoint is denied unless explicitly enabled and authenticate
     assert.equal(calls, 0);
     process.env.HF_OLLAMA_BEARER_TOKEN = 'test-only-token';
     const seen = [];
-    const result = await runSampledOllamaInference({ dots, baseUrl: 'https://inference.example.test', sampleLimit: 2, fetchImpl: async (url, options = {}) => {
+    const result = await runSampledOllamaInference({ dots, baseUrl: 'https://inference.example.test', model: 'qwen2.5:3b', sampleLimit: 2, fetchImpl: async (url, options = {}) => {
       seen.push({ url, authorization: options.headers && options.headers.Authorization });
       if (options.method !== 'POST') return { ok: true, json: async () => ({ models: [{ name: 'qwen2.5:3b' }] }) };
       return { ok: true, json: async () => ({ response: 'completed' }) };
