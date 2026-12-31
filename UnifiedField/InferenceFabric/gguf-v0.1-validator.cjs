@@ -122,11 +122,8 @@ function parseGguf(input) {
   const headerEnd = cursor;
   const tensorDataOffset = tensorCount > 0 ? align(headerEnd, alignment) : headerEnd;
   if (tensorDataOffset > buffer.length) throw new Error('gguf_tensor_data_header_out_of_bounds');
-  let previousOffset = -1;
   for (const tensor of tensors) {
-    if (tensor.offset <= previousOffset) throw new Error('gguf_tensor_offsets_not_strictly_increasing');
     if (tensorDataOffset + tensor.offset >= buffer.length) throw new Error('gguf_tensor_offset_out_of_bounds_' + tensor.name);
-    previousOffset = tensor.offset;
   }
 
   return {
