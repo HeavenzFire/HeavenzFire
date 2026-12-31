@@ -2,7 +2,6 @@ name: Gemma 100 inference receipt gate
 
 on:
   workflow_dispatch:
-  workflow_dispatch:
   # Every feature-branch push runs the inference gate, including pushes while a PR is open.
   push:
     branches: [feat/gemma-100-inference-receipts]
@@ -172,7 +171,6 @@ jobs:
               raise SystemExit("terminal summary does not match the validated in-memory summary")
           if saved_summary.get("validated_receipts") != TOTAL:
               raise SystemExit("terminal summary does not attest all 100 independently parsed receipts")
-              raise SystemExit(f"100 gate failed: succeeded={succeeded} failed={failed}")
           PY
       - name: Upload per-inference receipts and terminal summary
         if: always()
