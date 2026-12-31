@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: Gemini model (Gemini-only)
+        description: Select an eligible listed model or auto-pick lowest-cost Flash-Lite
         type: choice
         options:
-          - gemini-2.5-flash
-        default: gemini-2.5-flash
+          - auto
+          - gemini-3.5-flash-lite
+        default: auto
         required: true
       agents:
         description: Independent agents (maximum 20)
@@ -55,7 +56,7 @@ jobs:
     timeout-minutes: 15
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      MODEL: ${{ inputs.model }}
+      MODEL_REQUESTED: ${{ inputs.model }}
       AGENTS: ${{ inputs.agents }}
       MAX_TASKS: ${{ inputs.max_tasks }}
       MAX_SHARDS: ${{ inputs.max_shards }}
@@ -92,9 +93,63 @@ jobs:
           if not key:
               fail("required GitHub Actions secret GEMINI_API_KEY is missing")
 
-          model = os.environ.get("MODEL", "")
-          if model != "gemini-2.5-flash":
-              fail("model is not in the Gemini-only allowlist")
+          requested_model = os.environ.get("MODEL_REQUESTED", "auto")
+          allowed_models = {"gemini-3.5-flash-lite"}
+          if requested_model != "auto" and requested_model not in allowed_models:
+              fail("requested model is not in the low-cost Gemini allowlist")
+
+          # Discover actual model access using this Actions secret. Print only
+          # model resource names and supported methods; never print credentials
+          # or response bodies. This is a metadata GET and incurs no inference.
+          models_url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+          listed_models = {}
+          page_token = None
+          while True:
+              page_url = models_url
+              if page_token:
+                  from urllib.parse import urlencode
+                  page_url += "&" + urlencode({"pageToken": page_token})
+              model_request = urllib.request.Request(
+                  page_url,
+                  headers={"x-goog-api-key": key},
+                  method="GET"
+              )
+              try:
+                  with urllib.request.urlopen(model_request, timeout=30) as response:
+                      model_page = json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  fail(f"models.list returned HTTP {exc.code}; no inference sent")
+              except Exception as exc:
+                  fail(f"models.list failed ({type(exc).__name__}); no inference sent")
+              for item in model_page.get("models", []):
+                  name = item.get("name", "")
+                  methods = item.get("supportedGenerationMethods", [])
+                  if name.startswith("models/") and isinstance(methods, list):
+                      model_id = name.split("/", 1)[1]
+                      listed_models[model_id] = methods
+                      print(f"MODEL_LISTED name={name} supported_methods={','.join(methods)}")
+              page_token = model_page.get("nextPageToken")
+              if not page_token:
+                  break
+
+          preferred_models = ["gemini-3.5-flash-lite"]
+          if requested_model == "auto":
+              model = next(
+                  (candidate for candidate in preferred_models
+                   if "generateContent" in listed_models.get(candidate, [])),
+                  None
+              )
+          else:
+              model = requested_model if "generateContent" in listed_models.get(requested_model, []) else None
+
+          if not model:
+              print("MODEL_DISCOVERY_BLOCKED: no approved low-cost Flash-Lite model in this key's generateContent list")
+              sys.exit(2)
+          print(
+              f"MODEL_SELECTED name=models/{model} "
+              f"evidence=listed_for_generateContent "
+              f"supported_methods={','.join(listed_models[model])}"
+          )
 
           try:
               agents = int(float(os.environ["AGENTS"]))
@@ -116,10 +171,10 @@ jobs:
               fail("budget_ceiling_usd must be greater than zero and no more than 0.01")
 
           task_count = min(agents, max_tasks)
-          # Conservative Google-published Gemini 2.5 Flash price guard:
-          # $0.54/1M input and $4.50/1M output (upper published tier).
-          # Prompts are ASCII-only and capped at 384 chars; reserve at most
-          # 384 input tokens plus the full output cap for every agent.
+          # Conservative rate ceiling retained above the published standard
+          # Gemini Flash-Lite rates; this keeps the $0.01 preflight reservation
+          # conservative even if a fallback Flash model is added later.
+          # Prompts are ASCII-only and capped at 384 chars.
           input_rate = 0.54
           output_rate = 4.50
           reserved_input_tokens = 384
@@ -285,6 +340,8 @@ jobs:
           summary = {
               "run_id": os.environ.get("RUN_ID"),
               "model": model,
+              "model_discovery": "models.list returned generateContent support",
+              "requested_model": requested_model,
               "requested_agents": agents,
               "max_tasks": max_tasks,
               "tasks_attempted": success_count + failure_count,
