@@ -41,6 +41,10 @@ Invocation is denied when the manifest is absent, stale, malformed, unapproved, 
 
 The router does not itself create an OS/container sandbox or prove that an adapter's declared digest matches its executable bytes. The adapter loader and deployment boundary must verify the digest and enforce the declared sandbox/network policy before supplying an adapter. Until that verifier exists, only test fixtures may be wired to the router; production adapters remain unregistered.
 
+## Current disabled catalog
+
+`tool-catalog.cjs` statically catalogs the 18 existing tools found in the inspected workstation MCP (5) and Browser Platform MCP (13). All 18 are discoverable through the meta-router but are deliberately `enabled: false`, `approved: false`, and have no adapter digest. Thus discovery is available; meta-router invocation is denied for every catalog entry until its adapter is independently pinned, digest-verified, sandboxed, and explicitly approved. The two source MCP services remain separate existing surfaces; this catalog does not claim they have been unified behind the meta-router.
+
 ## MCP aggregators
 
 Any MCP aggregator added later must be:
