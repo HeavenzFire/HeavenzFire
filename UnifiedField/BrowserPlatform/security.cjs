@@ -59,6 +59,20 @@ function validateTarget(rawUrl, allowedOrigins, mode) {
   return url;
 }
 
+function sameHostFamily(fromUrl, toUrl) {
+  const from = fromUrl instanceof URL ? fromUrl : new URL(String(fromUrl));
+  const to = toUrl instanceof URL ? toUrl : new URL(String(toUrl));
+  // Conservative host-family rule: redirects must retain the exact hostname.
+  // This avoids guessing registrable domains without a Public Suffix List.
+  return from.hostname.toLowerCase() === to.hostname.toLowerCase();
+}
+
+function isHttpsRedirectDowngrade(fromUrl, toUrl) {
+  const from = fromUrl instanceof URL ? fromUrl : new URL(String(fromUrl));
+  const to = toUrl instanceof URL ? toUrl : new URL(String(toUrl));
+  return from.protocol === 'https:' && to.protocol === 'http:';
+}
+
 async function assertPublicDns(hostname) {
   if (net.isIP(hostname)) {
     if (isPrivateAddress(hostname)) throw Object.assign(new Error('Online browser blocked a private or reserved network address.'), { status: 403 });
@@ -70,4 +84,4 @@ async function assertPublicDns(hostname) {
   }
 }
 
-module.exports = { parseOrigin, isPrivateAddress, validateTarget, assertPublicDns };
+module.exports = { parseOrigin, isPrivateAddress, validateTarget, assertPublicDns, sameHostFamily, isHttpsRedirectDowngrade };

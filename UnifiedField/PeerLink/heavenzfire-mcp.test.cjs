@@ -154,6 +154,27 @@ test('MCP status tool does not disclose the authorized filesystem root', async t
   assert.equal(JSON.stringify(payload).includes(root), false);
 });
 
+test('workstation MCP normalizes structured tool output into content fallback', async t => {
+  const { base } = await startServer(t);
+  const response = await rpc(base, 'tools/call', { name: 'heavenzfire_status', arguments: {} });
+  const payload = await response.json();
+  assert.equal(payload.result.isError, false);
+  assert.ok(Array.isArray(payload.result.content));
+  assert.equal(payload.result.content[0].type, 'text');
+  assert.equal(payload.result.content[0].text, JSON.stringify(payload.result.structuredContent));
+});
+
+test('adapter_run remains unavailable until its manifest and security review exist', async t => {
+  const { base } = await startServer(t);
+  const listed = await (await rpc(base, 'tools/list')).json();
+  assert.equal(listed.result.tools.some(tool => tool.name === 'adapter_run'), false);
+  const attempted = await rpc(base, 'tools/call', { name: 'adapter_run', arguments: { command: 'whoami' } });
+  const payload = await attempted.json();
+  assert.equal(payload.result.isError, true);
+  assert.match(payload.result.content[0].text, /unknown_tool/);
+});
+
+
 test('MCP endpoint requires bearer authentication and lists bounded tools', async t => {
   const { base } = await startServer(t);
   const denied = await rpc(base, 'tools/list', {}, 'wrong-token');

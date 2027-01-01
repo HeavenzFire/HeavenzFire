@@ -6,6 +6,7 @@ on:
       - 'UnifiedField/MicroSandbox/**'
       - 'UnifiedField/AgentFleet/fleet-pilot.cjs'
       - 'UnifiedField/AgentFleet/fleet-pilot.test.cjs'
+      - 'UnifiedField/BrowserPlatform/**'
       - '.github/workflows/microsandbox-worker-acceptance.yml'
   workflow_dispatch:
 
