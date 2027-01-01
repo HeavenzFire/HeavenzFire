@@ -127,7 +127,7 @@ test('catalog array schemas enforce item types and bounds', async () => {
     }
   });
   const router = createMetaRouter({ manifests: [m], adapters: new Map([['browser-platform', adapter()]]), now: () => now });
-  await assert.rejects(router.invokeTool({ toolId: m.toolId, arguments: { origins: [] } }), /not_approved/);
+  await assert.rejects(router.invokeTool({ toolId: m.toolId, arguments: { origins: [] } }), /origins must match the manifest array schema/);
 });
 
 test('duplicate manifest IDs are rejected at router construction', () => {
