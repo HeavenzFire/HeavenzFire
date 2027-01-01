@@ -35,6 +35,12 @@ Invocation is denied when the manifest is absent, stale, malformed, unapproved, 
 - Browser actions are throttled to one action per session per 1,500 ms.
 - Online browser deployments must additionally run in a pinned, isolated container with network-layer egress denied by default. Application DNS checks are defense in depth, not a substitute for network policy.
 
+## Meta-router module
+
+`meta-router.cjs` exposes exactly `discover_tools` and `invoke_tool`. It accepts a finite manifest registry and a separately supplied adapter registry. Invocation requires an approved, enabled, unexpired manifest, `free_or_owned` cost policy, deny-by-default egress declaration, matching immutable adapter digest, and adapter declarations for pinning and sandbox isolation. The router validates the manifest input schema before calling the adapter.
+
+The router does not itself create an OS/container sandbox or prove that an adapter's declared digest matches its executable bytes. The adapter loader and deployment boundary must verify the digest and enforce the declared sandbox/network policy before supplying an adapter. Until that verifier exists, only test fixtures may be wired to the router; production adapters remain unregistered.
+
 ## MCP aggregators
 
 Any MCP aggregator added later must be:
