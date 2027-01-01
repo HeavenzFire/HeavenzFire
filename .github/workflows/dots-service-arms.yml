@@ -74,7 +74,7 @@ jobs:
         with:
           node-version: '20'
       - name: Download all arm evidence
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: dots-arm-*
           path: arm-results
