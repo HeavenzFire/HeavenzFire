@@ -29,6 +29,7 @@ async function fixture(t, overrides = {}) {
     adapterId: 'fixture',
     adapterPath: 'adapter.bin',
     adapterDigest: digest,
+    inputSchema: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'], additionalProperties: false },
     scope: ['fixture-read'],
     risk: 'read',
     approvalExpiresAt: now + 60000,
