@@ -6,8 +6,8 @@ const path = require('node:path');
 const { createMicroSandbox } = require('./docker-sandbox.cjs');
 const { runSandboxedWorkerTask } = require('./sandboxed-worker-adapter.cjs');
 const crypto = require('node:crypto');
-const { createMicroSandboxAdapterHost } = require('../BrowserPlatform/microsandbox-adapter-host.cjs');
-const { loadVerifiedAdapter, approvalPayload, canonicalJson } = require('../BrowserPlatform/adapter-loader.cjs');
+const { createMicroSandboxMetaRouter } = require('../BrowserPlatform/microsandbox-meta-router.cjs');
+const { approvalPayload, canonicalJson } = require('../BrowserPlatform/adapter-loader.cjs');
 
 async function runLiveSmoke(options = {}) {
   const image = options.image || process.env.HF_MICROSANDBOX_IMAGE;
@@ -56,7 +56,7 @@ async function runLiveSmoke(options = {}) {
 
     // Exercise the signed adapter-loader -> real Docker MicroSandbox bridge.
     const adapterRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-adapter-live-smoke-'));
-    let verifiedAdapter;
+    let router;
     try {
       const adapterBytes = Buffer.from("module.exports = { async invoke(args) { return { echo: args.value, worker: 'microsandbox-live' }; } };\n");
       await fs.writeFile(path.join(adapterRoot, 'adapter.cjs'), adapterBytes, { flag: 'wx', mode: 0o444 });
@@ -69,6 +69,12 @@ async function runLiveSmoke(options = {}) {
         adapterId: 'live-smoke-adapter',
         adapterPath: 'adapter.cjs',
         adapterDigest,
+        inputSchema: {
+          type: 'object',
+          properties: { value: { type: 'string' } },
+          required: ['value'],
+          additionalProperties: false
+        },
         scope: ['live-smoke'],
         risk: 'read',
         approvalExpiresAt: Date.now() + 60000,
@@ -83,15 +89,18 @@ async function runLiveSmoke(options = {}) {
       manifest.approvalSignature = crypto.sign(
         null, Buffer.from(canonicalJson(approvalPayload(manifest))), approvalKeys.privateKey
       ).toString('base64url');
-      const sandboxHost = createMicroSandboxAdapterHost({ image, signingPrivateKey: sandboxKeys.privateKey });
-      verifiedAdapter = await loadVerifiedAdapter({
-        manifest,
+      router = await createMicroSandboxMetaRouter({
+        manifests: [manifest],
         adapterRoot,
         approvalPublicKey: approvalKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
         sandboxPublicKey: sandboxKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-        sandboxHost
+        sandboxSigningPrivateKey: sandboxKeys.privateKey,
+        image
       });
-      const adapterResult = await verifiedAdapter.invoke({ value: 'signed-adapter-live' }, { invocationId: 'live-smoke-002' });
+      const adapterResult = await router.invokeTool({
+        toolId: manifest.toolId,
+        arguments: { value: 'signed-adapter-live' }
+      });
       if (!adapterResult || adapterResult.echo !== 'signed-adapter-live' || adapterResult.worker !== 'microsandbox-live') {
         throw new Error('signed_adapter_live_result_mismatch');
       }
@@ -104,11 +113,10 @@ async function runLiveSmoke(options = {}) {
         workerPassed: worker.status === 'completed',
         signedAdapterToolId: manifest.toolId,
         signedAdapterDigest: adapterDigest,
-        signedAdapterResult: adapterResult,
-        signedAdapterIsolation: verifiedAdapter.attestation
+        signedAdapterResult: adapterResult
       });
     } finally {
-      if (verifiedAdapter) await verifiedAdapter.close();
+      if (router) await router.close();
       await fs.rm(adapterRoot, { recursive: true, force: true });
     }
   } finally {
