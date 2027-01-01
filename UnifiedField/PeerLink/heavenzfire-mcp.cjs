@@ -54,6 +54,18 @@ function reply(res, status, body, headers = {}) {
 }
 function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id ?? null, error: { code, message } }; }
 function rpcResult(id, result) { return { jsonrpc: '2.0', id, result }; }
+function tool_content_fallback(result) {
+  if (result && Array.isArray(result.content) && result.content.length) return result.content;
+  const value = result && Object.prototype.hasOwnProperty.call(result, 'structuredContent')
+    ? result.structuredContent : result;
+  return [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? {}) }];
+}
+function normalizeToolResult(result) {
+  const normalized = result && typeof result === 'object' && !Array.isArray(result)
+    ? { ...result } : { structuredContent: result };
+  normalized.content = tool_content_fallback(normalized);
+  return normalized;
+}
 const OAUTH_CLIENT_ID = process.env.HF_MCP_OAUTH_CLIENT_ID || 'heavenzfire-gpt';
 const oauthCodes = new Map();   // Short-lived authorization codes stay memory-only.
 const oauthTokens = new Map();  // sha256(access token) -> expires
@@ -391,7 +403,7 @@ const server = http.createServer(async (req, res) => {
     vlog(`GPT TOOL CALL ${msg.params?.name}` + (a.path ? ` path=${a.path}` : '') + (a.command ? ` command=${redactCmd(a.command)}` : '') + (a.content ? ` content_bytes=${Buffer.byteLength(String(a.content))}` : ''));
     try {
       const result = await callTool(msg.params?.name, msg.params?.arguments || {});
-      return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }], structuredContent: result, isError: false }));
+      return reply(res, 200, rpcResult(msg.id, normalizeToolResult({ structuredContent: result, isError: false })));
     } catch (e) {
       return reply(res, 200, rpcResult(msg.id, { content: [{ type: 'text', text: String(e.message || e) }], isError: true }));
     }
