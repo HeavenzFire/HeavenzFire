@@ -29,12 +29,18 @@ function approvalPayload(manifest) {
     toolId: manifest.toolId,
     version: manifest.version,
     adapterId: manifest.adapterId,
+    adapterPath: manifest.adapterPath,
     adapterDigest: manifest.adapterDigest,
+    inputSchema: manifest.inputSchema,
     scope: manifest.scope,
     risk: manifest.risk,
     approvalExpiresAt: manifest.approvalExpiresAt,
     costPolicy: manifest.costPolicy,
     sandboxProfile: manifest.sandboxProfile,
+    timeoutMs: manifest.timeoutMs,
+    maxOutputBytes: manifest.maxOutputBytes,
+    enabled: manifest.enabled,
+    approved: manifest.approved,
     egress: manifest.egress
   };
 }
@@ -43,6 +49,8 @@ function attestationPayload(attestation) {
   return {
     adapterDigest: attestation.adapterDigest,
     sandboxProfile: attestation.sandboxProfile,
+    sandboxImage: attestation.sandboxImage,
+    isolationPolicy: attestation.isolationPolicy,
     egressMode: attestation.egressMode,
     filesystemMode: attestation.filesystemMode,
     networkIsolation: attestation.networkIsolation,
@@ -98,6 +106,8 @@ async function loadVerifiedAdapter({
   const attestation = sandbox.attestation;
   if (!attestation || attestation.adapterDigest !== digest ||
       attestation.sandboxProfile !== manifest.sandboxProfile ||
+      !/^(?:[A-Za-z0-9][A-Za-z0-9._/:@-]{0,240}@sha256:[a-f0-9]{64}|sha256:[a-f0-9]{64})$/.test(attestation.sandboxImage || '') ||
+      attestation.isolationPolicy !== 'docker-network-none-readonly-rootfs-cap-drop-all-no-new-privileges-nonroot-v1' ||
       attestation.egressMode !== 'deny' ||
       attestation.filesystemMode !== 'read-only' ||
       attestation.networkIsolation !== true ||
