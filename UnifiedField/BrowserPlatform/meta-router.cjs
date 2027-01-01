@@ -2,6 +2,7 @@
 
 // The meta-router is the only public tool surface for future aggregated adapters.
 const { TOOL_CATALOG } = require('./tool-catalog.cjs');
+const { loadVerifiedAdapter } = require('./adapter-loader.cjs');
 // It deliberately exposes two operations and never discovers arbitrary MCP servers.
 const META_TOOLS = Object.freeze([
   {
@@ -115,4 +116,28 @@ function createMetaRouter({ manifests = TOOL_CATALOG, adapters = new Map(), now 
   return Object.freeze({ tools: META_TOOLS, discoverTools, invokeTool, call });
 }
 
-module.exports = { META_TOOLS, createMetaRouter, validateArguments };
+
+async function createVerifiedMetaRouter({
+  manifests = TOOL_CATALOG,
+  adapterRoot,
+  approvalPublicKey,
+  sandboxPublicKey,
+  sandboxHost,
+  now = () => Date.now()
+} = {}) {
+  const adapters = new Map();
+  for (const manifest of manifests) {
+    if (manifest.enabled !== true || manifest.approved !== true) continue;
+    const adapter = await loadVerifiedAdapter({
+      manifest, adapterRoot, approvalPublicKey, sandboxPublicKey, sandboxHost, now
+    });
+    if (adapters.has(manifest.adapterId)) {
+      await adapter.close();
+      throw new Error('adapter_registry_duplicate_id');
+    }
+    adapters.set(manifest.adapterId, adapter);
+  }
+  return createMetaRouter({ manifests, adapters, now });
+}
+
+module.exports = { META_TOOLS, createMetaRouter, validateArguments, createVerifiedMetaRouter };
