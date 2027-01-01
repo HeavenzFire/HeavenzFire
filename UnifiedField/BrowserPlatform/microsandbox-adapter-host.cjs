@@ -20,10 +20,10 @@ async function main() {
   const result = await adapter.invoke(input.arguments, input.context);
   const output = JSON.stringify({ ok: true, result });
   if (Buffer.byteLength(output, 'utf8') > input.maxOutputBytes) throw new Error('sandbox_adapter_output_limit_exceeded');
-  process.stdout.write(output + '\\n');
+  process.stdout.write(output + '\n');
 }
 main().catch(error => {
-  process.stdout.write(JSON.stringify({ ok: false, error: { name: String(error.name || 'Error'), message: String(error.message || error).slice(0, 1000) } }) + '\\n');
+  process.stdout.write(JSON.stringify({ ok: false, error: { name: String(error.name || 'Error'), message: String(error.message || error).slice(0, 1000) } }) + '\n');
   process.exitCode = 1;
 });
 `;
@@ -53,7 +53,9 @@ function createMicroSandboxAdapterHost(options = {}) {
     async start(request) {
       if (!request || request.network?.mode !== 'deny' || request.network?.dns !== 'deny' ||
           request.filesystem?.mode !== 'read-only' ||
+          !Array.isArray(request.filesystem?.writablePaths) || request.filesystem.writablePaths.length !== 0 ||
           request.environment?.inherit !== false ||
+          !Array.isArray(request.environment?.allow) || request.environment.allow.length !== 0 ||
           request.sandboxProfile !== 'microsandbox-node-worker-v1') {
         throw new Error('microsandbox_policy_request_rejected');
       }
