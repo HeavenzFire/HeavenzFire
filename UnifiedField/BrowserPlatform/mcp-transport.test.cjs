@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PassThrough } = require('node:stream');
-const { handleMcp, tools } = require('./mcp-transport.cjs');
+const { handleMcp, tools, callTool, normalizeToolResult, tool_content_fallback } = require('./mcp-transport.cjs');
 
 function request(message) {
   const req = new PassThrough();
@@ -78,4 +78,23 @@ test('rejects non-POST transport requests', async () => {
   const res = response();
   await handleMcp(req, res, api());
   assert.equal(res.status, 405);
+});
+
+
+test('tool invocation requires a declared manifest and validates its argument schema', async () => {
+  await assert.rejects(callTool('adapter_run', {}, api()), /no manifest/);
+  await assert.rejects(callTool('browser_list_sessions', { unexpected: true }, api()), /Undeclared tool argument/);
+  await assert.rejects(callTool('browser_navigate', { sessionId: 7, url: 'https://example.com' }, api()), /must be a string/);
+});
+
+test('normalizeToolResult preserves valid content and supplies tool_content_fallback', () => {
+  const imageResult = { content: [{ type: 'image', data: 'aGVsbG8=', mimeType: 'image/jpeg' }] };
+  assert.deepEqual(normalizeToolResult(imageResult).content, imageResult.content);
+  assert.deepEqual(tool_content_fallback({ structuredContent: { ok: true } }), [
+    { type: 'text', text: '{"ok":true}' }
+  ]);
+  assert.deepEqual(normalizeToolResult('plain result'), {
+    structuredContent: 'plain result',
+    content: [{ type: 'text', text: 'plain result' }]
+  });
 });
