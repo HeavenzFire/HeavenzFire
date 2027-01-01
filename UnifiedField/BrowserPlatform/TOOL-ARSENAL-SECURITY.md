@@ -43,6 +43,15 @@ Invocation is denied when the manifest is absent, stale, malformed, unapproved, 
 
 The loader does **not** create an OS/container sandbox itself. A trusted sandbox host is still an external dependency and its public key must be pinned through a controlled deployment configuration. A fake sandbox host in unit tests verifies the contract only; it is not evidence of actual OS isolation. The default 18-tool catalog remains disabled, and no production sandbox host or approval key is configured by this branch.
 
+## Existing MicroSandbox integration boundary
+
+The repository already contains `UnifiedField/MicroSandbox`: a Docker runner pinned by immutable image digest, with staged workspaces, credential exclusions, network-disabled containers, read-only root filesystems, dropped Linux capabilities, no-new-privileges, resource limits, and fixed `node-check`, `node-test`, and `node-worker` profiles. It is intentionally a bounded worker/test runner, not a generic plugin or shell executor.
+
+The signed adapter loader's `sandboxHost.start/invoke/close` contract is not yet implemented by MicroSandbox. The safe integration path is a fixed, reviewed adapter-worker entrypoint with a finite handler registry and per-tool JSON schemas, executed through the existing `node-worker` profile. Do not widen MicroSandbox into arbitrary code execution. Browser network actions require a separate explicit egress-gateway policy; they must not be granted unrestricted network access from the sandbox.
+
+The `microsandbox-worker-acceptance.yml` workflow now also runs when Browser Platform files change, so this PR exercises the real Docker isolation acceptance on GitHub-hosted Linux. This does not make Docker available on ZDH: the connected Windows workstation currently has no Docker CLI, and its local live-container smoke test remains NOT RUN. The local MicroSandbox policy/worker unit tests passed 15/15 on the base worktree; they are not evidence for this PR's latest commit.
+
+
 ## Current disabled catalog
 
 `tool-catalog.cjs` statically catalogs the 18 existing tools found in the inspected workstation MCP (5) and Browser Platform MCP (13). All 18 are discoverable through the meta-router but are deliberately `enabled: false`, `approved: false`, and have no adapter digest. Thus discovery is available; meta-router invocation is denied for every catalog entry until its adapter is independently pinned, digest-verified, sandboxed, and explicitly approved. The two source MCP services remain separate existing surfaces; this catalog does not claim they have been unified behind the meta-router.
