@@ -3,7 +3,7 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { chromium } = require('playwright');
-const { parseOrigin, validateTarget, assertPublicDns } = require('./security.cjs');
+const { parseOrigin, validateTarget, assertPublicDns, sameHostFamily, isHttpsRedirectDowngrade } = require('./security.cjs');
 const { handleMcp } = require('./mcp-transport.cjs');
 
 const MODE = process.env.HF_BROWSER_MODE || 'local';
@@ -13,6 +13,7 @@ const TOKEN = process.env.HF_BROWSER_TOKEN || '';
 const MAX_SESSIONS = Number(process.env.HF_BROWSER_MAX_SESSIONS || (MODE === 'local' ? 4 : 24));
 const SESSION_TTL_MS = Number(process.env.HF_BROWSER_SESSION_TTL_MS || 30 * 60 * 1000);
 const ACTION_TIMEOUT_MS = 15000;
+const ACTION_THROTTLE_MS = 1500;
 const MAX_BODY_BYTES = 64 * 1024;
 const sessions = new Map();
 let browser;
@@ -57,10 +58,22 @@ function safeSession(session) {
 }
 
 async function guardRequest(session, route) {
-  const requestUrl = route.request().url();
+  const request = route.request();
+  const requestUrl = request.url();
   let parsed;
   try { parsed = validateTarget(requestUrl, session.allowedOrigins, MODE); }
   catch { return route.abort('blockedbyclient'); }
+  // Every frame and subresource uses the same exact-origin allowlist. There is
+  // intentionally no separate frameDomains expansion surface.
+  const redirectedFrom = request.redirectedFrom();
+  if (redirectedFrom) {
+    let previous;
+    try { previous = new URL(redirectedFrom.url()); }
+    catch { return route.abort('blockedbyclient'); }
+    if (isHttpsRedirectDowngrade(previous, parsed) || !sameHostFamily(previous, parsed)) {
+      return route.abort('blockedbyclient');
+    }
+  }
   if (MODE === 'online') {
     try { await assertPublicDns(parsed.hostname); }
     catch { return route.abort('blockedbyclient'); }
@@ -72,7 +85,7 @@ async function createSession(input) {
   if (sessions.size >= MAX_SESSIONS) throw Object.assign(new Error('Browser session capacity reached.'), { status: 429 });
   if (!input || !Array.isArray(input.allowedOrigins) || input.allowedOrigins.length < 1 || input.allowedOrigins.length > 20) throw Object.assign(new Error('allowedOrigins must contain 1-20 exact origins.'), { status: 400 });
   const origins = new Set(input.allowedOrigins.map(parseOrigin));
-  const session = { id: crypto.randomBytes(18).toString('base64url'), createdAt: new Date().toISOString(), lastUsedAt: Date.now(), allowedOrigins: origins, context: null, page: null, pageTitle: '' };
+  const session = { id: crypto.randomBytes(18).toString('base64url'), createdAt: new Date().toISOString(), lastUsedAt: Date.now(), lastActionAt: 0, allowedOrigins: origins, context: null, page: null, pageTitle: '' };
   try {
     session.context = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block', ignoreHTTPSErrors: false });
     await session.context.route('**/*', route => guardRequest(session, route));
@@ -105,6 +118,16 @@ function getSession(id) {
 
 async function perform(session, action) {
   if (!action || typeof action !== 'object' || typeof action.type !== 'string') throw Object.assign(new Error('Action type is required.'), { status: 400 });
+  const now = Date.now();
+  const elapsed = now - (session.lastActionAt || 0);
+  if (session.lastActionAt && elapsed < ACTION_THROTTLE_MS) {
+    throw Object.assign(new Error('Browser action throttled; wait before issuing another action.'), {
+      status: 429,
+      code: 'browser_action_throttled',
+      retryAfterMs: ACTION_THROTTLE_MS - elapsed
+    });
+  }
+  session.lastActionAt = now;
   const page = session.page;
   const selector = typeof action.selector === 'string' && action.selector.length <= 1000 ? action.selector : null;
   switch (action.type) {
