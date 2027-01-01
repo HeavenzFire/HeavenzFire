@@ -1,0 +1,72 @@
+# HeavenzFire Tool Arsenal — Security-First Activation Contract
+
+Status: branch implementation; not a production activation claim.
+
+## Public meta-router contract
+
+The future meta-router exposes exactly two operations:
+
+1. `discover_tools` — return tool manifests that are present, versioned, and approved.
+2. `invoke_tool` — invoke one exact manifest-bound adapter after policy checks.
+
+No direct adapter methods, generic shell, arbitrary URL fetch, or catch-all execution endpoint may be exposed through the meta-router.
+
+## Manifest-before-invocation
+
+Every tool manifest must include:
+
+- stable tool ID and semantic version;
+- exact adapter ID and immutable adapter digest;
+- JSON input schema, required fields, and additional-property policy;
+- capability scope and data classification;
+- read/write/destructive risk class;
+- timeout, concurrency, and output-size bounds;
+- required human approval and approval expiry;
+- sandbox profile and egress policy;
+- evidence schema and verification procedure.
+
+Invocation is denied when the manifest is absent, stale, malformed, unapproved, or does not match the adapter digest. The Browser Platform MCP transport now enforces a manifest lookup and validates declared argument types before dispatch. The separate workstation MCP still exposes its existing five-tool allowlist and is not yet routed through this meta-router.
+
+## Browser security invariants
+
+- HTTPS-to-HTTP redirects are blocked.
+- Redirects are restricted to the exact originating hostname (a deliberately conservative subset of same-host-family behavior; no registrable-domain inference is attempted without a Public Suffix List).
+- Every frame and subresource remains subject to the session's exact-origin allowlist. No independent `frameDomains` expansion is introduced.
+- Browser actions are throttled to one action per session per 1,500 ms.
+- Online browser deployments must additionally run in a pinned, isolated container with network-layer egress denied by default. Application DNS checks are defense in depth, not a substitute for network policy.
+
+## MCP aggregators
+
+Any MCP aggregator added later must be:
+
+- pinned to an immutable image/package digest and reviewed version;
+- run in a dedicated unprivileged sandbox with no host socket, host filesystem, or ambient credentials;
+- configured with default-deny outbound network policy and explicit per-adapter destination exceptions;
+- limited to the exact manifests it is authorized to expose;
+- tested for prompt injection, tool confusion, SSRF, path traversal, redirect downgrade, credential exfiltration, and output poisoning.
+
+Do not enable an aggregator merely because it can discover another MCP server.
+
+## Adapter execution
+
+`adapter_run` is intentionally not advertised or callable. It requires a separate threat-model and code review covering executable scope, argument validation, environment inheritance, filesystem access, process lifetime, network egress, cancellation, audit receipts, and human approval. It must not be added as a shortcut around `discover_tools` and `invoke_tool`.
+
+## Result normalization
+
+MCP adapters must return a valid `content` array. `normalizeToolResult` preserves valid content and `tool_content_fallback` creates a text fallback when an adapter returns structured data without content. Error results remain errors; normalization must not turn failed execution into success.
+
+## Cost and activation boundary
+
+Use only free or user-owned runtimes and infrastructure. No paid inference API, hosted agent service, metered browser provider, or unapproved cloud resource. No secrets in manifests, source, logs, or receipts.
+
+## Evidence ladder
+
+Report counts separately at each rung:
+
+`listed → manifested → authorized → invoked → completed → verified`
+
+A tool appearing in discovery is only listed. A manifest is not authorization. An invocation is not completion. Completion is not verification. Each verified tool must cite the exact manifest digest, adapter digest, test/run identity, terminal status, and evidence artifact. Unknown or missing evidence remains UNKNOWN / NOT RUN.
+
+## Current scope
+
+This slice modifies the Browser Platform security and MCP transport only. The local HeavenzFire bridge was unavailable during this session, so workstation runtime health, local inventory, and local tests remain NOT VERIFIED. No deployment, aggregator launch, shell enablement, merge, or main-branch write is authorized by this document.
