@@ -109,6 +109,8 @@ test('local browser session navigates, interacts, snapshots, screenshots, and cl
   assert.equal(screenshot.mimeType, 'image/jpeg');
   assert.ok(Buffer.from(screenshot.base64, 'base64').length > 100);
 
+  const deniedRemaining = 1500 - (Date.now() - lastActionAt);
+  if (deniedRemaining > 0) await new Promise(resolve => setTimeout(resolve, deniedRemaining));
   const denied = await fetch(base + '/v1/sessions/' + session.id + '/actions', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type: 'navigate', url: 'https://example.org/' })
@@ -206,6 +208,8 @@ test('Streamable HTTP MCP transport runs real browser tools end to end', { timeo
   assert.equal(screenshot.content[0].mimeType, 'image/jpeg');
   assert.ok(Buffer.from(screenshot.content[0].data, 'base64').length > 100);
 
+  const blockedRemaining = 1500 - (Date.now() - (lastActionBySession.get(session.id) || 0));
+  if (lastActionBySession.has(session.id) && blockedRemaining > 0) await new Promise(resolve => setTimeout(resolve, blockedRemaining));
   const blocked = await rpc('tools/call', { name: 'browser_navigate', arguments: { sessionId: session.id, url: 'https://example.org/' } });
   assert.equal(blocked.result.isError, true);
   assert.match(blocked.result.content[0].text, /allowlist/);
