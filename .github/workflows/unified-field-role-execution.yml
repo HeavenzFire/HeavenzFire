@@ -33,7 +33,7 @@ jobs:
           from pathlib import Path
           import subprocess
 
-          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\\0")
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split(chr(0))
           allowed_roots = ("UnifiedField/QuantumLab/",)
           allowed_suffixes = (".cjs", ".md", ".yml", ".yaml", ".json")
           chunks = []
@@ -48,7 +48,7 @@ jobs:
                   body = path.read_text(encoding="utf-8")
               except (UnicodeDecodeError, OSError):
                   continue
-              header = f"SOURCE: {name}\\n"
+              header = f"SOURCE: {name}" + chr(10)
               excerpt = (header + body[:max(0, remaining - len(header))]).rstrip()
               if len(excerpt) <= len(header):
                   continue
@@ -58,7 +58,7 @@ jobs:
                   break
           if not chunks:
               raise SystemExit("repository_context_empty")
-          output = "\\n\\n".join(chunks)[:8000]
+          output = (chr(10) * 2).join(chunks)[:8000]
           if not output.strip():
               raise SystemExit("repository_context_empty")
           Path("/tmp/heavenzfire-repo-context.txt").write_text(output, encoding="utf-8")
