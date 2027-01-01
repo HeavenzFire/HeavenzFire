@@ -40,8 +40,55 @@ function textResult(value) {
   return { content: [{ type: 'text', text: JSON.stringify(value) }] };
 }
 
+function validateToolArguments(schema, args) {
+  if (!schema || schema.type !== 'object' || !args || typeof args !== 'object' || Array.isArray(args)) {
+    throw Object.assign(new Error('Tool arguments must match the declared object manifest.'), { code: -32602 });
+  }
+  for (const key of schema.required || []) {
+    if (!Object.prototype.hasOwnProperty.call(args, key)) {
+      throw Object.assign(new Error('Missing required tool argument: ' + key), { code: -32602 });
+    }
+  }
+  if (schema.additionalProperties === false) {
+    for (const key of Object.keys(args)) {
+      if (!Object.prototype.hasOwnProperty.call(schema.properties || {}, key)) {
+        throw Object.assign(new Error('Undeclared tool argument: ' + key), { code: -32602 });
+      }
+    }
+  }
+  for (const [key, value] of Object.entries(args)) {
+    const rule = (schema.properties || {})[key];
+    if (!rule) continue;
+    if (rule.type === 'string' && typeof value !== 'string') throw Object.assign(new Error('Tool argument ' + key + ' must be a string.'), { code: -32602 });
+    if (rule.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) throw Object.assign(new Error('Tool argument ' + key + ' must be a finite number.'), { code: -32602 });
+    if (rule.type === 'array') {
+      if (!Array.isArray(value) || (rule.minItems !== undefined && value.length < rule.minItems) || (rule.maxItems !== undefined && value.length > rule.maxItems)) {
+        throw Object.assign(new Error('Tool argument ' + key + ' must match the declared array bounds.'), { code: -32602 });
+      }
+      if (rule.items?.type === 'string' && value.some(item => typeof item !== 'string')) throw Object.assign(new Error('Tool argument ' + key + ' must contain only strings.'), { code: -32602 });
+    }
+  }
+}
+
+function tool_content_fallback(result) {
+  if (result && Array.isArray(result.content) && result.content.length) return result.content;
+  const value = result && Object.prototype.hasOwnProperty.call(result, 'structuredContent')
+    ? result.structuredContent : result;
+  return [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? {}) }];
+}
+
+function normalizeToolResult(result) {
+  const normalized = result && typeof result === 'object' && !Array.isArray(result)
+    ? { ...result } : { structuredContent: result };
+  normalized.content = tool_content_fallback(normalized);
+  return normalized;
+}
+
 async function callTool(name, args, api) {
+  const manifest = tools.find(tool => tool.name === name);
+  if (!manifest) throw Object.assign(new Error('Tool invocation denied: no manifest for ' + String(name)), { code: -32602 });
   const a = args || {};
+  validateToolArguments(manifest.inputSchema, a);
   switch (name) {
     case 'browser_create_session': {
       const session = await api.createSession(a);
@@ -107,7 +154,7 @@ async function handleMcp(req, res, api) {
         const params = message.params || {};
         if (typeof params.name !== 'string') return fail(-32602, new Error('tools/call requires params.name.'));
         try {
-          const result = await callTool(params.name, params.arguments || {}, api);
+          const result = normalizeToolResult(await callTool(params.name, params.arguments || {}, api));
           return reply(result);
         } catch (error) {
           return reply({ ...textResult({ error: error.message || 'Tool execution failed.' }), isError: true });
@@ -121,4 +168,4 @@ async function handleMcp(req, res, api) {
   }
 }
 
-module.exports = { handleMcp, tools };
+module.exports = { handleMcp, tools, callTool, normalizeToolResult, tool_content_fallback, validateToolArguments };
