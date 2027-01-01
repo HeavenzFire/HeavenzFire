@@ -127,10 +127,19 @@ function createMicroSandboxAdapterHost(options = {}) {
               inputPath: 'task.json',
               timeoutMs: request.limits.timeoutMs
             });
-            if (!result || result.passed !== true || result.exitCode !== 0 ||
-                result.isolation !== 'docker-container-network-disabled-readonly-staged-workspace' ||
+            if (!result || result.isolation !== 'docker-container-network-disabled-readonly-staged-workspace' ||
                 result.image !== image) {
-              throw new Error('microsandbox_invocation_failed:' + (result && result.exitCode));
+              throw new Error('microsandbox_invocation_invalid_result');
+            }
+            if (result.passed !== true || result.exitCode !== 0) {
+              let detail = '';
+              try {
+                const failure = JSON.parse(String(result.stdout || '').trim());
+                detail = String(failure?.error?.message || '');
+              } catch {}
+              if (!detail && result.stderr) detail = String(result.stderr).slice(0, 500);
+              detail = detail.replace(/[\\r\\n\\t]/g, ' ').slice(0, 500);
+              throw new Error('microsandbox_invocation_failed:' + (detail || ('exit_' + result.exitCode)));
             }
             if (Buffer.byteLength(String(result.stdout || ''), 'utf8') > request.limits.outputBytes) {
               throw new Error('microsandbox_output_limit_exceeded');
