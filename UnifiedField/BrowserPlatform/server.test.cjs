@@ -2,7 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseOrigin, isPrivateAddress, validateTarget, assertPublicDns } = require('./security.cjs');
+const { parseOrigin, isPrivateAddress, validateTarget, assertPublicDns, sameHostFamily, isHttpsRedirectDowngrade } = require('./security.cjs');
+const { perform } = require('./server.cjs');
 
 test('accepts exact canonical HTTP and HTTPS origins', () => {
   assert.equal(parseOrigin('https://example.com'), 'https://example.com');
@@ -37,4 +38,23 @@ test('online DNS guard rejects private and mapped-address literals', async () =>
   await assert.rejects(assertPublicDns('169.254.169.254'), /private or reserved/);
   await assert.rejects(assertPublicDns('::ffff:7f00:1'), /private or reserved/);
   await assert.doesNotReject(assertPublicDns('8.8.8.8'));
+});
+
+
+test('redirect policy blocks HTTPS downgrade and host-family changes', () => {
+  assert.equal(isHttpsRedirectDowngrade('https://example.com/a', 'http://example.com/a'), true);
+  assert.equal(isHttpsRedirectDowngrade('http://example.com/a', 'https://example.com/a'), false);
+  assert.equal(isHttpsRedirectDowngrade('https://example.com/a', 'https://example.com/b'), false);
+  assert.equal(sameHostFamily('https://example.com/a', 'https://example.com/b'), true);
+  assert.equal(sameHostFamily('https://example.com/a', 'https://sub.example.com/b'), false);
+  assert.equal(sameHostFamily('https://example.com/a', 'https://attacker.test/b'), false);
+});
+
+test('browser action throttle rejects a second action inside 1500ms', async () => {
+  const session = { page: {}, lastActionAt: Date.now() };
+  await assert.rejects(
+    perform(session, { type: 'snapshot' }),
+    error => error.code === 'browser_action_throttled' &&
+      error.status === 429 && error.retryAfterMs > 0 && error.retryAfterMs <= 1500
+  );
 });
