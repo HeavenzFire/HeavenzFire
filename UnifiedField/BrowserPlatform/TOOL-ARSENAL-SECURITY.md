@@ -41,7 +41,9 @@ Invocation is denied when the manifest is absent, stale, malformed, unapproved, 
 
 `adapter-loader.cjs` now verifies the adapter artifact SHA-256 from bytes under a canonical adapter root, rejects path escapes, symlinks and hard-linked artifacts, checks an Ed25519-signed approval over the manifest's security-critical fields, and requires bounded timeout/output limits. It then delegates execution to an injected sandbox host and verifies that host's Ed25519-signed, short-lived attestation for the exact artifact digest, sandbox profile, read-only filesystem, network isolation and deny-egress mode. `createVerifiedMetaRouter` is the intended production construction path and loads only enabled, approved manifests through this loader.
 
-The loader does **not** create an OS/container sandbox itself. A trusted sandbox host is still an external dependency and its public key must be pinned through a controlled deployment configuration. A fake sandbox host in unit tests verifies the contract only; it is not evidence of actual OS isolation. The default 18-tool catalog remains disabled, and no production sandbox host or approval key is configured by this branch.
+`microsandbox-adapter-host.cjs` now implements the loader's `sandboxHost.start/invoke/close` contract using the existing `UnifiedField/MicroSandbox` fixed profiles. It re-hashes and stages the exact adapter bytes, runs a Docker-isolated syntax preflight, then executes each invocation through the fixed `node-worker` profile with a bounded JSON input/output protocol. It rejects network, writable-filesystem, environment-inheritance, and profile expansion. Its short-lived Ed25519 attestation binds the adapter digest to the immutable Docker image digest and the fixed network-none/read-only-rootfs/cap-drop/no-new-privileges/non-root policy. `microsandbox-meta-router.cjs` constructs the verified two-operation router using this host.
+
+This is an implementation of the host contract, not a claim that ZDH can currently execute Docker. The host's trust root is the configured Docker engine plus the host's Ed25519 signing key; the key must be provisioned and pinned through controlled deployment configuration. The live acceptance workflow now exercises the complete signed approval → adapter digest → MicroSandbox preflight → signed attestation → meta-router invocation path on a GitHub-hosted Linux runner. The default 18-tool catalog remains disabled, and no production approval key or active adapter is configured.
 
 ## Existing MicroSandbox integration boundary
 
@@ -90,10 +92,10 @@ A tool appearing in discovery is only listed. A manifest is not authorization. A
 
 ## Signed adapter activation requirements
 
-- Approval signatures use Ed25519 over a canonical serialization of the tool ID, version, adapter ID and digest, scopes, risk, expiry, cost policy, sandbox profile, and egress policy.
+- Approval signatures use Ed25519 over a canonical serialization of the tool ID, version, adapter ID/path/digest, input schema, scopes, risk, expiry, cost policy, sandbox profile, timeout/output limits, enabled/approved state, and egress policy.
 - Adapter bytes are SHA-256 hashed from the file under the configured adapter root before the sandbox host is asked to start them.
 - Adapter paths must remain beneath the canonical root; symlinks, hard links, non-regular files, oversized artifacts, and digest mismatches are rejected.
-- The sandbox host must return a short-lived Ed25519-signed attestation binding the exact adapter digest to a named sandbox profile, read-only filesystem, deny-egress mode, and network isolation.
+- The sandbox host must return a short-lived Ed25519-signed attestation binding the exact adapter digest to a pinned Docker image digest, fixed isolation-policy identifier, named sandbox profile, read-only filesystem, deny-egress mode, and network isolation.
 - Runtime limits are bounded by manifest timeout and output-byte ceilings.
 - The sandbox host implementation, its public-key pin, container/OS policy, and deployment-time enforcement remain external requirements. Unit tests use a fake host and do not count as real sandbox verification.
 
