@@ -64,6 +64,9 @@ async function loadVerifiedAdapter({
   if (!manifest || manifest.enabled !== true || manifest.approved !== true) throw new Error('adapter_load_denied_not_approved');
   if (!Number.isFinite(manifest.approvalExpiresAt) || manifest.approvalExpiresAt <= now()) throw new Error('adapter_load_denied_approval_expired');
   if (manifest.costPolicy !== 'free_or_owned') throw new Error('adapter_load_denied_cost_policy');
+  if (typeof manifest.sandboxProfile !== 'string' || !manifest.sandboxProfile.trim() || manifest.sandboxProfile.length > 128) throw new Error('adapter_load_denied_sandbox_profile');
+  if (!Number.isInteger(manifest.timeoutMs) || manifest.timeoutMs < 100 || manifest.timeoutMs > 120000) throw new Error('adapter_load_denied_timeout_limit');
+  if (!Number.isInteger(manifest.maxOutputBytes) || manifest.maxOutputBytes < 1 || manifest.maxOutputBytes > 1024 * 1024) throw new Error('adapter_load_denied_output_limit');
   if (!manifest.egress || manifest.egress.mode !== 'deny') throw new Error('adapter_load_denied_egress_policy');
   if (typeof manifest.adapterPath !== 'string' || !manifest.adapterPath || path.isAbsolute(manifest.adapterPath)) throw new Error('adapter_load_denied_invalid_path');
   if (!/^[a-f0-9]{64}$/i.test(manifest.adapterDigest || '')) throw new Error('adapter_load_denied_invalid_digest');
