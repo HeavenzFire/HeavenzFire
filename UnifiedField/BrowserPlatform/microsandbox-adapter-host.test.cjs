@@ -60,8 +60,8 @@ function request(f) {
 
 test('generated worker runner is valid JavaScript and emits real line delimiters', () => {
   assert.doesNotThrow(() => new vm.Script(RUNNER_SOURCE));
-  assert.match(RUNNER_SOURCE, /String\\.fromCharCode\\(10\\)/);
-  assert.doesNotMatch(RUNNER_SOURCE, /process\\.stdout\\.write\\([^;]*\\+ '\\n'\\);/);
+  assert.match(RUNNER_SOURCE, /String\.fromCharCode\(10\)/);
+  assert.doesNotMatch(RUNNER_SOURCE, /process\.stdout\.write\([^;]*\+ '\n'\);/);
 });
 
 test('adapter host preflights the pinned MicroSandbox and signs the exact tool artifact attestation', async t => {
