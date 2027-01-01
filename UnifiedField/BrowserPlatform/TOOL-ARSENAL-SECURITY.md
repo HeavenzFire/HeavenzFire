@@ -39,7 +39,9 @@ Invocation is denied when the manifest is absent, stale, malformed, unapproved, 
 
 `meta-router.cjs` exposes exactly `discover_tools` and `invoke_tool`. It accepts a finite manifest registry and a separately supplied adapter registry. Invocation requires an approved, enabled, unexpired manifest, `free_or_owned` cost policy, deny-by-default egress declaration, matching immutable adapter digest, and adapter declarations for pinning and sandbox isolation. The router validates the manifest input schema before calling the adapter.
 
-The router does not itself create an OS/container sandbox or prove that an adapter's declared digest matches its executable bytes. The adapter loader and deployment boundary must verify the digest and enforce the declared sandbox/network policy before supplying an adapter. Until that verifier exists, only test fixtures may be wired to the router; production adapters remain unregistered.
+`adapter-loader.cjs` now verifies the adapter artifact SHA-256 from bytes under a canonical adapter root, rejects path escapes, symlinks and hard-linked artifacts, checks an Ed25519-signed approval over the manifest's security-critical fields, and requires bounded timeout/output limits. It then delegates execution to an injected sandbox host and verifies that host's Ed25519-signed, short-lived attestation for the exact artifact digest, sandbox profile, read-only filesystem, network isolation and deny-egress mode. `createVerifiedMetaRouter` is the intended production construction path and loads only enabled, approved manifests through this loader.
+
+The loader does **not** create an OS/container sandbox itself. A trusted sandbox host is still an external dependency and its public key must be pinned through a controlled deployment configuration. A fake sandbox host in unit tests verifies the contract only; it is not evidence of actual OS isolation. The default 18-tool catalog remains disabled, and no production sandbox host or approval key is configured by this branch.
 
 ## Current disabled catalog
 
