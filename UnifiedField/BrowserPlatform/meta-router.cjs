@@ -1,6 +1,7 @@
 'use strict';
 
 // The meta-router is the only public tool surface for future aggregated adapters.
+const { TOOL_CATALOG } = require('./tool-catalog.cjs');
 // It deliberately exposes two operations and never discovers arbitrary MCP servers.
 const META_TOOLS = Object.freeze([
   {
@@ -45,10 +46,16 @@ function validateArguments(schema, args) {
     if (rule.type === 'string' && typeof value !== 'string') throw Object.assign(new Error(key + ' must be a string.'), { code: 'invalid_arguments' });
     if (rule.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) throw Object.assign(new Error(key + ' must be a finite number.'), { code: 'invalid_arguments' });
     if (rule.type === 'object' && (!value || typeof value !== 'object' || Array.isArray(value))) throw Object.assign(new Error(key + ' must be an object.'), { code: 'invalid_arguments' });
+    if (rule.type === 'array' && (!Array.isArray(value) ||
+        (rule.minItems !== undefined && value.length < rule.minItems) ||
+        (rule.maxItems !== undefined && value.length > rule.maxItems) ||
+        (rule.items?.type === 'string' && value.some(item => typeof item !== 'string')))) {
+      throw Object.assign(new Error(key + ' must match the manifest array schema.'), { code: 'invalid_arguments' });
+    }
   }
 }
 
-function createMetaRouter({ manifests = [], adapters = new Map(), now = () => Date.now() } = {}) {
+function createMetaRouter({ manifests = TOOL_CATALOG, adapters = new Map(), now = () => Date.now() } = {}) {
   const registry = new Map();
   for (const manifest of manifests) {
     if (!manifest || typeof manifest.toolId !== 'string' || !manifest.toolId || registry.has(manifest.toolId)) {
