@@ -113,7 +113,12 @@ function createMetaRouter({ manifests = TOOL_CATALOG, adapters = new Map(), now 
     throw new Error('meta_router_exposes_only_discover_tools_and_invoke_tool');
   }
 
-  return Object.freeze({ tools: META_TOOLS, discoverTools, invokeTool, call });
+  async function close() {
+    const values = adapters instanceof Map ? [...new Set(adapters.values())] : Object.values(adapters || {});
+    await Promise.allSettled(values.filter(adapter => adapter && typeof adapter.close === 'function').map(adapter => adapter.close()));
+  }
+
+  return Object.freeze({ tools: META_TOOLS, discoverTools, invokeTool, call, close });
 }
 
 
@@ -126,18 +131,23 @@ async function createVerifiedMetaRouter({
   now = () => Date.now()
 } = {}) {
   const adapters = new Map();
-  for (const manifest of manifests) {
-    if (manifest.enabled !== true || manifest.approved !== true) continue;
-    const adapter = await loadVerifiedAdapter({
-      manifest, adapterRoot, approvalPublicKey, sandboxPublicKey, sandboxHost, now
-    });
-    if (adapters.has(manifest.adapterId)) {
-      await adapter.close();
-      throw new Error('adapter_registry_duplicate_id');
+  try {
+    for (const manifest of manifests) {
+      if (manifest.enabled !== true || manifest.approved !== true) continue;
+      const adapter = await loadVerifiedAdapter({
+        manifest, adapterRoot, approvalPublicKey, sandboxPublicKey, sandboxHost, now
+      });
+      if (adapters.has(manifest.adapterId)) {
+        await adapter.close();
+        throw new Error('adapter_registry_duplicate_id');
+      }
+      adapters.set(manifest.adapterId, adapter);
     }
-    adapters.set(manifest.adapterId, adapter);
+    return createMetaRouter({ manifests, adapters, now });
+  } catch (error) {
+    await Promise.allSettled([...adapters.values()].map(adapter => adapter.close()));
+    throw error;
   }
-  return createMetaRouter({ manifests, adapters, now });
 }
 
 module.exports = { META_TOOLS, createMetaRouter, validateArguments, createVerifiedMetaRouter };
