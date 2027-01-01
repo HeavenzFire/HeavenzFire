@@ -58,7 +58,7 @@ async function runLiveSmoke(options = {}) {
     const adapterRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-adapter-live-smoke-'));
     let verifiedAdapter;
     try {
-      const adapterBytes = Buffer.from("module.exports = { async invoke(args) { return { echo: args.value, worker: 'microsandbox-live' }; } };\\n");
+      const adapterBytes = Buffer.from("module.exports = { async invoke(args) { return { echo: args.value, worker: 'microsandbox-live' }; } };\n");
       await fs.writeFile(path.join(adapterRoot, 'adapter.cjs'), adapterBytes, { flag: 'wx', mode: 0o444 });
       const adapterDigest = require('node:crypto').createHash('sha256').update(adapterBytes).digest('hex');
       const approvalKeys = crypto.generateKeyPairSync('ed25519');
