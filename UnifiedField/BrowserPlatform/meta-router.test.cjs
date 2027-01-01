@@ -2,8 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { META_TOOLS, createMetaRouter, createVerifiedMetaRouter } = require('./meta-router.cjs');
 const { TOOL_CATALOG } = require('./tool-catalog.cjs');
+const { approvalPayload, canonicalJson } = require('./adapter-loader.cjs');
 
 const digest = 'a'.repeat(64);
 const now = 1_800_000_000_000;
@@ -140,20 +142,23 @@ test('verified router keeps the default catalog discoverable but inactive', asyn
 });
 
 test('verified router refuses activation when an approved manifest has no sandbox host', async () => {
+  const keys = crypto.generateKeyPairSync('ed25519');
   const approved = manifest({
     adapterPath: 'adapter.bin',
-    sandboxProfile: 'strict-no-egress',
-    approvalSignature: 'signature'
+    sandboxProfile: 'strict-no-egress'
   });
+  approved.approvalSignature = crypto.sign(
+    null, Buffer.from(canonicalJson(approvalPayload(approved))), keys.privateKey
+  ).toString('base64url');
   await assert.rejects(
     createVerifiedMetaRouter({
       manifests: [approved],
       adapterRoot: '.',
-      approvalPublicKey: 'not-a-key',
+      approvalPublicKey: keys.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
       sandboxPublicKey: 'not-a-key',
       now: () => now
     }),
-    /invalid_approval_signature/
+    /sandbox_host_unavailable/
   );
 });
 
