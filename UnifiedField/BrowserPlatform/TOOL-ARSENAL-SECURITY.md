@@ -79,6 +79,16 @@ Report counts separately at each rung:
 
 A tool appearing in discovery is only listed. A manifest is not authorization. An invocation is not completion. Completion is not verification. Each verified tool must cite the exact manifest digest, adapter digest, test/run identity, terminal status, and evidence artifact. Unknown or missing evidence remains UNKNOWN / NOT RUN.
 
+## Signed adapter activation requirements
+
+- Approval signatures use Ed25519 over a canonical serialization of the tool ID, version, adapter ID and digest, scopes, risk, expiry, cost policy, sandbox profile, and egress policy.
+- Adapter bytes are SHA-256 hashed from the file under the configured adapter root before the sandbox host is asked to start them.
+- Adapter paths must remain beneath the canonical root; symlinks, hard links, non-regular files, oversized artifacts, and digest mismatches are rejected.
+- The sandbox host must return a short-lived Ed25519-signed attestation binding the exact adapter digest to a named sandbox profile, read-only filesystem, deny-egress mode, and network isolation.
+- Runtime limits are bounded by manifest timeout and output-byte ceilings.
+- The sandbox host implementation, its public-key pin, container/OS policy, and deployment-time enforcement remain external requirements. Unit tests use a fake host and do not count as real sandbox verification.
+
+
 ## Current scope
 
 This slice modifies the Browser Platform security and MCP transport only. The local HeavenzFire bridge was unavailable during this session, so workstation runtime health, local inventory, and local tests remain NOT VERIFIED. No deployment, aggregator launch, shell enablement, merge, or main-branch write is authorized by this document.
