@@ -47,6 +47,8 @@ async function fixture(t, overrides = {}) {
       const attestation = {
         adapterDigest: request.artifactDigest,
         sandboxProfile: request.sandboxProfile,
+        sandboxImage: 'sha256:' + 'a'.repeat(64),
+        isolationPolicy: 'docker-network-none-readonly-rootfs-cap-drop-all-no-new-privileges-nonroot-v1',
         egressMode: request.network.mode,
         filesystemMode: request.filesystem.mode,
         networkIsolation: true,
