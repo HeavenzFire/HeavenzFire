@@ -27,6 +27,44 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Build bounded repository evidence context
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\\0")
+          allowed_roots = ("UnifiedField/QuantumLab/",)
+          allowed_suffixes = (".cjs", ".md", ".yml", ".yaml", ".json")
+          chunks = []
+          remaining = 8000
+          for name in tracked:
+              if not name or not name.startswith(allowed_roots) or not name.endswith(allowed_suffixes):
+                  continue
+              path = Path(name)
+              if path.is_symlink() or not path.is_file():
+                  continue
+              try:
+                  body = path.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              header = f"SOURCE: {name}\\n"
+              excerpt = (header + body[:max(0, remaining - len(header))]).rstrip()
+              if len(excerpt) <= len(header):
+                  continue
+              chunks.append(excerpt)
+              remaining -= len(excerpt) + 2
+              if remaining <= 0:
+                  break
+          if not chunks:
+              raise SystemExit("repository_context_empty")
+          output = "\\n\\n".join(chunks)[:8000]
+          if not output.strip():
+              raise SystemExit("repository_context_empty")
+          Path("/tmp/heavenzfire-repo-context.txt").write_text(output, encoding="utf-8")
+          print(f"repository_context_chars={len(output)}")
+          print(f"repository_context_sources={len(chunks)}")
+          PY
       - name: Start local Ollama inference server
         run: |
           docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
@@ -54,7 +92,7 @@ jobs:
           HF_UNIFIED_FIELD_TIMEOUT_MS: "120000"
         run: |
           set +e
-          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs "Audit this repository and the live CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it." 2>&1 | tee /tmp/role-execution.log
+          node UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs --context-file=/tmp/heavenzfire-repo-context.txt "Audit this repository and the live CI run. Report repository-backed facts, exact test evidence, defects, missing proof, and safe next steps. Do not claim files changed or tests passed unless an artifact proves it." 2>&1 | tee /tmp/role-execution.log
           command_status=${PIPESTATUS[0]}
           if [ "$command_status" -eq 0 ]; then
             exit 0
@@ -63,7 +101,7 @@ jobs:
              grep -q '"roleCount": 16' /tmp/role-execution.log &&
              grep -q '"executionStarted": true' /tmp/role-execution.log &&
              grep -q '"passed": false' /tmp/role-execution.log; then
-            echo "::warning title=ABSTAIN::All 16 roles were attempted, but the quality gate did not pass. Review is required; this is not an acceptance pass."
+            echo "::warning title=ABSTAIN::The 16-role DAG started, but the quality gate did not pass. Inspect per-role statuses; blocked and not_run roles were not executed. This is not an acceptance pass."
             exit 0
           fi
           exit "$command_status"
