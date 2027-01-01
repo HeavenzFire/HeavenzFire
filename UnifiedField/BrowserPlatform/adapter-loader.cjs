@@ -87,6 +87,7 @@ async function loadVerifiedAdapter({
   const sandbox = await sandboxHost.start({
     artifactPath: real,
     artifactDigest: digest,
+    toolId: manifest.toolId,
     sandboxProfile: manifest.sandboxProfile,
     network: { mode: 'deny', dns: 'deny' },
     filesystem: { mode: 'read-only', writablePaths: [] },
