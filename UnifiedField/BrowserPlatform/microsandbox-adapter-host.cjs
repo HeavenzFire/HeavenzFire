@@ -97,6 +97,8 @@ function createMicroSandboxAdapterHost(options = {}) {
         const attestation = {
           adapterDigest: request.artifactDigest,
           sandboxProfile: request.sandboxProfile,
+          sandboxImage: image,
+          isolationPolicy: 'docker-network-none-readonly-rootfs-cap-drop-all-no-new-privileges-nonroot-v1',
           egressMode: 'deny',
           filesystemMode: 'read-only',
           networkIsolation: true,
