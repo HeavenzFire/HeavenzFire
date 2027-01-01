@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { META_TOOLS, createMetaRouter } = require('./meta-router.cjs');
+const { META_TOOLS, createMetaRouter, createVerifiedMetaRouter } = require('./meta-router.cjs');
 const { TOOL_CATALOG } = require('./tool-catalog.cjs');
 
 const digest = 'a'.repeat(64);
@@ -128,6 +128,33 @@ test('catalog array schemas enforce item types and bounds', async () => {
   });
   const router = createMetaRouter({ manifests: [m], adapters: new Map([['browser-platform', adapter()]]), now: () => now });
   await assert.rejects(router.invokeTool({ toolId: m.toolId, arguments: { origins: [] } }), /origins must match the manifest array schema/);
+});
+
+test('verified router keeps the default catalog discoverable but inactive', async () => {
+  const router = await createVerifiedMetaRouter({ now: () => now });
+  assert.equal(router.discoverTools().length, 18);
+  await assert.rejects(
+    router.invokeTool({ toolId: 'browser.browser_snapshot', arguments: { sessionId: 's1' } }),
+    /not_approved/
+  );
+});
+
+test('verified router refuses activation when an approved manifest has no sandbox host', async () => {
+  const approved = manifest({
+    adapterPath: 'adapter.bin',
+    sandboxProfile: 'strict-no-egress',
+    approvalSignature: 'signature'
+  });
+  await assert.rejects(
+    createVerifiedMetaRouter({
+      manifests: [approved],
+      adapterRoot: '.',
+      approvalPublicKey: 'not-a-key',
+      sandboxPublicKey: 'not-a-key',
+      now: () => now
+    }),
+    /invalid_approval_signature/
+  );
 });
 
 test('duplicate manifest IDs are rejected at router construction', () => {
