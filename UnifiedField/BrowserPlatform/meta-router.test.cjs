@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { META_TOOLS, createMetaRouter } = require('./meta-router.cjs');
+const { TOOL_CATALOG } = require('./tool-catalog.cjs');
 
 const digest = 'a'.repeat(64);
 const now = 1_800_000_000_000;
@@ -45,6 +46,18 @@ test('meta-router exposes exactly discover_tools and invoke_tool', () => {
   assert.deepEqual(META_TOOLS.map(tool => tool.name), ['discover_tools', 'invoke_tool']);
   const router = createMetaRouter({ manifests: [], now: () => now });
   assert.deepEqual(router.tools.map(tool => tool.name), ['discover_tools', 'invoke_tool']);
+});
+
+test('default discovery catalog lists 18 existing tools but keeps every adapter disabled', async () => {
+  const router = createMetaRouter({ now: () => now });
+  const discovered = router.discoverTools();
+  assert.equal(TOOL_CATALOG.length, 18);
+  assert.equal(discovered.length, 18);
+  assert.ok(discovered.every(tool => tool.enabled === false && tool.approved === false && tool.adapterDigest === null));
+  await assert.rejects(
+    router.invokeTool({ toolId: 'browser.browser_snapshot', arguments: { sessionId: 's1' } }),
+    /not_approved/
+  );
 });
 
 test('discovery lists manifests but does not imply invocation authorization', async () => {
@@ -102,6 +115,19 @@ test('expired approval, non-free cost, egress policy, and invalid args fail clos
     if (m === cases[3][0]) await assert.rejects(router.invokeTool({ toolId: m.toolId, arguments: args }), /must be a string/);
     else await assert.rejects(router.invokeTool({ toolId: m.toolId, arguments: args }));
   }
+});
+
+test('catalog array schemas enforce item types and bounds', async () => {
+  const m = manifest({
+    inputSchema: {
+      type: 'object',
+      properties: { origins: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'string' } } },
+      required: ['origins'],
+      additionalProperties: false
+    }
+  });
+  const router = createMetaRouter({ manifests: [m], adapters: new Map([['browser-platform', adapter()]]), now: () => now });
+  await assert.rejects(router.invokeTool({ toolId: m.toolId, arguments: { origins: [] } }), /not_approved/);
 });
 
 test('duplicate manifest IDs are rejected at router construction', () => {
