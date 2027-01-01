@@ -5,6 +5,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { createMicroSandbox } = require('./docker-sandbox.cjs');
 const { runSandboxedWorkerTask } = require('./sandboxed-worker-adapter.cjs');
+const crypto = require('node:crypto');
+const { createMicroSandboxAdapterHost } = require('../BrowserPlatform/microsandbox-adapter-host.cjs');
+const { loadVerifiedAdapter, approvalPayload, canonicalJson } = require('../BrowserPlatform/adapter-loader.cjs');
 
 async function runLiveSmoke(options = {}) {
   const image = options.image || process.env.HF_MICROSANDBOX_IMAGE;
@@ -50,9 +53,64 @@ async function runLiveSmoke(options = {}) {
       task: { schema: 'heavenzfire.worker-task.v1', taskId: 'live-smoke-001', handler: 'sha256.v1', seed: 'heavenzfire-live-smoke', iterations: 128 },
       timeoutMs: 30000
     });
-    return Object.freeze({ schema: 'heavenzfire.microsandbox-live-acceptance.v1', sandbox: result,
-      workerTaskId: worker.taskId, workerOutputSha256: worker.outputSha256,
-      workerIsolation: worker.isolation, workerPassed: worker.status === 'completed' });
+
+    // Exercise the signed adapter-loader -> real Docker MicroSandbox bridge.
+    const adapterRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-adapter-live-smoke-'));
+    let verifiedAdapter;
+    try {
+      const adapterBytes = Buffer.from("module.exports = { async invoke(args) { return { echo: args.value, worker: 'microsandbox-live' }; } };\\n");
+      await fs.writeFile(path.join(adapterRoot, 'adapter.cjs'), adapterBytes, { flag: 'wx', mode: 0o444 });
+      const adapterDigest = require('node:crypto').createHash('sha256').update(adapterBytes).digest('hex');
+      const approvalKeys = crypto.generateKeyPairSync('ed25519');
+      const sandboxKeys = crypto.generateKeyPairSync('ed25519');
+      const manifest = {
+        toolId: 'live-smoke.echo',
+        version: '1.0.0',
+        adapterId: 'live-smoke-adapter',
+        adapterPath: 'adapter.cjs',
+        adapterDigest,
+        scope: ['live-smoke'],
+        risk: 'read',
+        approvalExpiresAt: Date.now() + 60000,
+        costPolicy: 'free_or_owned',
+        sandboxProfile: 'microsandbox-node-worker-v1',
+        egress: { mode: 'deny' },
+        timeoutMs: 30000,
+        maxOutputBytes: 64 * 1024,
+        enabled: true,
+        approved: true
+      };
+      manifest.approvalSignature = crypto.sign(
+        null, Buffer.from(canonicalJson(approvalPayload(manifest))), approvalKeys.privateKey
+      ).toString('base64url');
+      const sandboxHost = createMicroSandboxAdapterHost({ image, signingPrivateKey: sandboxKeys.privateKey });
+      verifiedAdapter = await loadVerifiedAdapter({
+        manifest,
+        adapterRoot,
+        approvalPublicKey: approvalKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+        sandboxPublicKey: sandboxKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+        sandboxHost
+      });
+      const adapterResult = await verifiedAdapter.invoke({ value: 'signed-adapter-live' }, { invocationId: 'live-smoke-002' });
+      if (!adapterResult || adapterResult.echo !== 'signed-adapter-live' || adapterResult.worker !== 'microsandbox-live') {
+        throw new Error('signed_adapter_live_result_mismatch');
+      }
+      return Object.freeze({
+        schema: 'heavenzfire.microsandbox-live-acceptance.v1',
+        sandbox: result,
+        workerTaskId: worker.taskId,
+        workerOutputSha256: worker.outputSha256,
+        workerIsolation: worker.isolation,
+        workerPassed: worker.status === 'completed',
+        signedAdapterToolId: manifest.toolId,
+        signedAdapterDigest: adapterDigest,
+        signedAdapterResult: adapterResult,
+        signedAdapterIsolation: verifiedAdapter.attestation
+      });
+    } finally {
+      if (verifiedAdapter) await verifiedAdapter.close();
+      await fs.rm(adapterRoot, { recursive: true, force: true });
+    }
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
   }
