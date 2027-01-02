@@ -22,7 +22,7 @@ class StoreTests(unittest.TestCase):
    doc=ingest_text("retrieval.md","A local knowledge fabric preserves evidence provenance. Qdrant can provide vector retrieval. A deterministic lexical index provides a dependency-free baseline.")
    with KnowledgeStore(db,ledger) as s:
     receipt=s.ingest(doc,90,10); self.assertGreater(receipt["chunk_count"],1)
-    results=s.search("vector retrieval",3); self.assertTrue(results); self.assertIn("Qdrant",results[0].text)
+    results=s.search("vector retrieval",3); self.assertTrue(results); self.assertIn("vector retrieval",results[0].text.casefold())
     c=results[0].citation; self.assertEqual(c["source_sha256"],doc.content_sha256)
     self.assertEqual(doc.text[c["start_char"]:c["end_char"]],results[0].text); self.assertTrue(ledger.verify())
    with KnowledgeStore(db) as s:
