@@ -2,6 +2,18 @@
 
 This is a local-first integration layer for the HeavenzFire 144A task queue and a bounded browser automation runner intended to replace selected credit-metered browser-agent workflows.
 
+## HeavenzFire Browser Intelligence
+
+Start the local inference fabric, start the DevTools snapshot bridge, verify both are healthy, and open the multi-tab Browser Intelligence UI with one command:
+
+```powershell
+& "$env:USERPROFILE\HeavenzFire\UnifiedField\BrowserBridge\Start-HeavenzFire-BrowserIntelligence.ps1"
+```
+
+The launcher requires the Inference Fabric to report both configured providers healthy. It uses the canonical loopback SSE endpoint at `http://127.0.0.1:11820/v1/chat/completions`; the browser bridge does not depend on the legacy 11800 gateway. It starts only missing services, refuses to replace an unknown process on an occupied port, and opens `http://127.0.0.1:18995/intelligence/` only after health checks pass.
+
+The browser runtime uses a SharedWorker for deduplicated cross-tab inference, BroadcastChannel for completion notices, and a Service Worker for static-shell caching/offline navigation. Inference POSTs are never cached. The browser test suite exercises two real Chromium tabs against a streaming fixture; the fabric and gateway streaming tests validate SSE adapters with local fixture providers, not a live model execution claim.
+
 ## Existing 144A task queue
 
 From Windows PowerShell 5.1:
