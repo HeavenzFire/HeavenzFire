@@ -1,5 +1,6 @@
 import {
-  DAILY_GENERATION_LIMIT, MODEL_ID, isAssetId, isJpeg,
+  DAILY_GENERATION_LIMIT, MAX_ASSET_BYTES, MAX_STORED_ASSETS,
+  MAX_TOTAL_STORAGE_BYTES, MODEL_ID, isAssetId, isJpeg,
   parseGenerateInput, safeTokenEqual,
 } from "./core.js";
 
@@ -18,9 +19,7 @@ const authorized = (request, env) => safeTokenEqual(env.STUDIO_API_TOKEN, bearer
 const unauthorized = () => jsonResponse({ error: "Unauthorized" }, 401);
 
 function decodeBase64(value) {
-  if (typeof value !== "string" || value.length > 24 * 1024 * 1024) {
-    throw new Error("Image response is missing or exceeds the size limit");
-  }
+  if (typeof value !== "string" || value.length > 8 * 1024 * 1024) throw new Error("Image response is missing or exceeds the size limit");
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
@@ -40,11 +39,19 @@ async function reserveDailySlot(env) {
   return response.json();
 }
 
+async function reserveStorage(env, bytes) {
+  const id = env.QUOTA.idFromName("image-studio:storage");
+  const response = await env.QUOTA.get(id).fetch("https://quota.internal/reserve-storage", {
+    method: "POST",
+    body: String(bytes),
+  });
+  if (!response.ok) throw new Error("Storage quota service unavailable");
+  return response.json();
+}
+
 async function generate(request, env) {
   if (!authorized(request, env)) return unauthorized();
-  if (env.ENABLE_GENERATION !== "true") {
-    return jsonResponse({ error: "Generation is disabled until the Cloudflare account's free-plan billing state is verified." }, 503);
-  }
+  if (env.ENABLE_GENERATION !== "true") return jsonResponse({ error: "Generation is disabled until the Cloudflare account's free-plan billing state is verified." }, 503);
   if (!env.STUDIO_API_TOKEN || !env.ASSETS_R2 || !env.AI || !env.QUOTA) {
     return jsonResponse({ error: "Image Studio runtime bindings are incomplete" }, 503);
   }
@@ -58,14 +65,7 @@ async function generate(request, env) {
   let quota;
   try { quota = await reserveDailySlot(env); }
   catch { return jsonResponse({ error: "Daily quota guard is unavailable; generation failed closed." }, 503); }
-  if (!quota.allowed) {
-    return jsonResponse({
-      error: "Daily Image Studio limit reached",
-      limit: DAILY_GENERATION_LIMIT,
-      used: quota.used,
-      resetsAtUtc: quota.resetsAtUtc,
-    }, 429);
-  }
+  if (!quota.allowed) return jsonResponse({ error: "Daily Image Studio limit reached", limit: DAILY_GENERATION_LIMIT, used: quota.used, resetsAtUtc: quota.resetsAtUtc }, 429);
 
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
@@ -75,7 +75,20 @@ async function generate(request, env) {
     const result = await env.AI.run(MODEL_ID, modelInput);
     const imageBytes = decodeBase64(result && result.image);
     if (!isJpeg(imageBytes)) throw new Error("Inference returned an unexpected image format");
-    if (imageBytes.byteLength > 15 * 1024 * 1024) throw new Error("Generated image exceeds the 15 MB storage limit");
+    if (imageBytes.byteLength > MAX_ASSET_BYTES) {
+      return jsonResponse({ error: "Generated image exceeds the 4 MiB per-asset storage limit. Daily slot remains reserved." }, 502);
+    }
+
+    const storage = await reserveStorage(env, imageBytes.byteLength);
+    if (!storage.allowed) {
+      return jsonResponse({
+        error: "Image Studio storage budget reached; no asset was stored.",
+        storedBytes: storage.storedBytes,
+        maxStoredBytes: MAX_TOTAL_STORAGE_BYTES,
+        storedAssets: storage.storedAssets,
+        maxStoredAssets: MAX_STORED_ASSETS,
+      }, 507);
+    }
 
     const imageSha256 = await sha256Hex(imageBytes);
     const assetKey = "assets/" + id + ".jpg";
@@ -92,19 +105,16 @@ async function generate(request, env) {
       prompt: input.prompt, steps: input.steps, seed: input.seed,
       output: { key: assetKey, contentType: "image/jpeg", bytes: imageBytes.byteLength, sha256: imageSha256 },
       quota: { usedToday: quota.used, dailyStudioLimit: DAILY_GENERATION_LIMIT },
+      storage: { storedBytes: storage.storedBytes, maxStoredBytes: MAX_TOTAL_STORAGE_BYTES, storedAssets: storage.storedAssets },
     };
     await env.ASSETS_R2.put(receiptKey, JSON.stringify(receipt, null, 2), {
       httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" },
       customMetadata: { id, status: "SUCCEEDED", sha256: imageSha256 },
     });
-    return jsonResponse({
-      id, status: "SUCCEEDED", imageUrl: "/api/assets/" + id,
-      receiptUrl: "/api/receipts/" + id, receipt,
-    }, 201);
+    return jsonResponse({ id, status: "SUCCEEDED", imageUrl: "/api/assets/" + id, receiptUrl: "/api/receipts/" + id, receipt }, 201);
   } catch {
-    // Never refund a reserved slot: conservative accounting prevents retries
-    // from exceeding the daily inference budget.
-    return jsonResponse({ error: "Image generation or durable storage failed. The reserved daily slot remains consumed." }, 502);
+    // Reserved daily and storage capacity is not refunded on failure.
+    return jsonResponse({ error: "Image generation or durable storage failed. Reserved capacity remains consumed." }, 502);
   }
 }
 
@@ -125,8 +135,7 @@ async function getReceipt(id, env) {
   const item = listed.objects.find((entry) => entry.key.endsWith("-" + id + ".json"));
   if (!item) return jsonResponse({ error: "Receipt not found" }, 404);
   const object = await env.ASSETS_R2.get(item.key);
-  return object ? new Response(object.body, { headers: JSON_HEADERS }) :
-    jsonResponse({ error: "Receipt not found" }, 404);
+  return object ? new Response(object.body, { headers: JSON_HEADERS }) : jsonResponse({ error: "Receipt not found" }, 404);
 }
 
 async function getHistory(env) {
@@ -144,19 +153,36 @@ async function getHistory(env) {
 export class DailyQuota {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(request) {
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/reserve") {
-      return new Response("Not found", { status: 404 });
+    const path = new URL(request.url).pathname;
+    if (request.method !== "POST") return new Response("Not found", { status: 404 });
+    if (path === "/reserve") {
+      const result = await this.ctx.storage.transaction(async (transaction) => {
+        const used = (await transaction.get("used")) || 0;
+        if (used >= DAILY_GENERATION_LIMIT) return { allowed: false, used, resetsAtUtc: "00:00 UTC tomorrow" };
+        const next = used + 1;
+        await transaction.put("used", next);
+        return { allowed: true, used: next, remaining: DAILY_GENERATION_LIMIT - next };
+      });
+      return Response.json(result, { headers: { "cache-control": "no-store" } });
     }
-    const result = await this.ctx.storage.transaction(async (transaction) => {
-      const used = (await transaction.get("used")) || 0;
-      if (used >= DAILY_GENERATION_LIMIT) {
-        return { allowed: false, used, resetsAtUtc: "00:00 UTC tomorrow" };
-      }
-      const next = used + 1;
-      await transaction.put("used", next);
-      return { allowed: true, used: next, remaining: DAILY_GENERATION_LIMIT - next };
-    });
-    return Response.json(result, { headers: { "cache-control": "no-store" } });
+    if (path === "/reserve-storage") {
+      const bytes = Number(await request.text());
+      if (!Number.isSafeInteger(bytes) || bytes < 1 || bytes > MAX_ASSET_BYTES) return new Response("Invalid byte reservation", { status: 400 });
+      const result = await this.ctx.storage.transaction(async (transaction) => {
+        const storedBytes = (await transaction.get("storedBytes")) || 0;
+        const storedAssets = (await transaction.get("storedAssets")) || 0;
+        if (storedAssets >= MAX_STORED_ASSETS || storedBytes + bytes > MAX_TOTAL_STORAGE_BYTES) {
+          return { allowed: false, storedBytes, storedAssets };
+        }
+        const nextBytes = storedBytes + bytes;
+        const nextAssets = storedAssets + 1;
+        await transaction.put("storedBytes", nextBytes);
+        await transaction.put("storedAssets", nextAssets);
+        return { allowed: true, storedBytes: nextBytes, storedAssets: nextAssets };
+      });
+      return Response.json(result, { headers: { "cache-control": "no-store" } });
+    }
+    return new Response("Not found", { status: 404 });
   }
 }
 
@@ -172,9 +198,7 @@ export default {
       });
     }
     if (request.method === "POST" && url.pathname === "/api/generate") {
-      if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) {
-        return jsonResponse({ error: "Cross-origin requests are not allowed" }, 403);
-      }
+      if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return jsonResponse({ error: "Cross-origin requests are not allowed" }, 403);
       return generate(request, env);
     }
     if (request.method === "GET" && url.pathname === "/api/history") {
