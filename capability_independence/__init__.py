@@ -7,7 +7,7 @@ from .runtime import RuntimeEndpoint, discover_local_backends, probe_loopback, r
 from .worker_gate import evaluate_dispatch
 from .knowledge import (ChunkRecord, RetrievedChunk, KnowledgeStore, chunk_document,
                         EmbeddingProvider, VectorIndex, OllamaEmbeddingProvider,
-                        QdrantVectorIndex)
+                        QdrantVectorIndex, index_chunks, vector_search)
 
 __all__ = [
     "Capability", "ToolRegistry", "ToolSpec", "ModelBackend", "ModelRouter",
@@ -15,5 +15,5 @@ __all__ = [
     "discover_local_backends", "probe_loopback", "runtime_snapshot",
     "evaluate_dispatch", "ChunkRecord", "RetrievedChunk", "KnowledgeStore",
     "chunk_document", "EmbeddingProvider", "VectorIndex", "OllamaEmbeddingProvider",
-    "QdrantVectorIndex",
+    "QdrantVectorIndex", "index_chunks", "vector_search",
 ]
