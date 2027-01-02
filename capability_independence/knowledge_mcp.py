@@ -8,6 +8,9 @@ def create_server():
     except ImportError as exc:
         raise RuntimeError("install requirements-knowledge.txt for FastMCP") from exc
     from .knowledge_service import KnowledgeService
+    from .knowledge_capacity import capacity_snapshot
+    from .knowledge_evaluation import duckdb_ledger_summary, evaluate_retrieval
+    from .knowledge_receipts import build_evidence_receipt
     service=KnowledgeService(os.getenv("HEAVENZFIRE_CORPUS_ROOT","./knowledge_corpus"),
       os.getenv("HEAVENZFIRE_KNOWLEDGE_DB","./data/knowledge.sqlite3"),
       os.getenv("HEAVENZFIRE_EVIDENCE_LEDGER","./data/knowledge-ledger.jsonl"),
@@ -31,8 +34,25 @@ def create_server():
         return json.dumps(service.retrieve_context(query,limit),ensure_ascii=False)
     @server.tool()
     def answer_with_citations(query:str,limit:int=5)->str:
-        """Answer from retrieved untrusted text; reject citations not matching real retrieved chunks."""
+        """Answer from retrieved untrusted text; persist linked model and citation receipts."""
         return json.dumps(service.answer_with_citations(query,limit),ensure_ascii=False)
+    @server.tool()
+    def verify_evidence_receipts()->str:
+        """Independently verify the ledger, grounded inference receipts and SQLite corpus."""
+        return json.dumps(build_evidence_receipt(service.ledger_path,service.database),ensure_ascii=False)
+    @server.tool()
+    def measure_local_capacity()->str:
+        """Measure loopback service health, local model inventory, CPU and disk; report unknowns explicitly."""
+        return json.dumps(capacity_snapshot(service.database,service.qdrant_url,service.llama_url),ensure_ascii=False)
+    @server.tool()
+    def evaluate_retrieval_metrics(rankings_json:str,relevant_json:str,k:int=10)->str:
+        """Compute deterministic MTEB/BEIR-style Recall, MRR and nDCG from supplied local rankings/qrels JSON."""
+        rankings=json.loads(rankings_json); relevant=json.loads(relevant_json)
+        return json.dumps(evaluate_retrieval(rankings,relevant,k),ensure_ascii=False)
+    @server.tool()
+    def summarize_evidence_ledger_with_duckdb()->str:
+        """Run optional in-memory DuckDB analytics over a verified local evidence ledger."""
+        return json.dumps(duckdb_ledger_summary(service.ledger_path),ensure_ascii=False)
     return server,service
 
 def main():
