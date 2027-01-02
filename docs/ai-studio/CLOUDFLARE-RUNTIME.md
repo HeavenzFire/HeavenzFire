@@ -4,10 +4,11 @@ Status: implementation added; deployment and first inference are **NOT RUN**.
 
 ## Implemented
 
-- A Cloudflare Worker calls hosted `@cf/black-forest-labs/flux-1-schnell` through the Workers AI binding.
+- A Cloudflare Worker calls hosted `@cf/black-forest-labs/flux-1-schnell` through Workers AI.
 - Generated JPEG bytes are written to a private R2 bucket.
 - Every successful generation writes a JSON receipt with prompt, model, steps, seed, byte count and SHA-256.
-- A Durable Object reserves a daily generation slot transactionally. The Studio refuses requests after 50 reservations per UTC day.
+- A Durable Object transactionally reserves daily inference slots and persistent storage capacity.
+- The Studio stops at 50 generation reservations per UTC day, 4 MiB per image, 1,000 stored assets, or 4 GiB total reserved image storage.
 - The web interface submits real inference requests, retrieves saved images, and displays recent outputs.
 - Generation is disabled by default. There is no mock inference path.
 
@@ -15,18 +16,21 @@ Status: implementation added; deployment and first inference are **NOT RUN**.
 
 Cloudflare documents a 10,000-Neuron daily free allocation for Workers AI on the Workers Free plan. Workers Paid usage above that allocation is billable. The 50-generation Studio cap is an application-level limit, **not** proof that an account is on the Free plan and not an account-wide billing cap.
 
+R2 has separate account-level storage and operation allowances. The Studio's 4 GiB cap limits this app's own image storage, but cannot account for use by other buckets or services on the same Cloudflare account.
+
 Before enabling generation, confirm in the Cloudflare dashboard:
 1. The account is on the Workers Free plan.
 2. Workers AI usage is within the free daily allocation.
-3. No paid AI Gateway or third-party provider route is configured for this Worker.
+3. R2 usage is within the free allowance, with enough remaining capacity for this Studio.
+4. No paid AI Gateway or third-party provider route is configured for this Worker.
 
-If the account is on Workers Paid, do not enable generation under the zero-spend policy. The Worker starts with `ENABLE_GENERATION = "false"` and returns HTTP 503 for generation until deliberately enabled.
+If the account is on Workers Paid or its free allowances cannot be verified, do not enable generation under the zero-spend policy. The Worker starts with `ENABLE_GENERATION = "false"` and returns HTTP 503 for generation until deliberately enabled.
 
 Cloudflare's FLUX.1 Schnell model page documents the model ID, zero-data-retention designation, prompt/steps input and base64 JPEG output. Model terms still apply. This application does not disable or bypass provider safeguards.
 
 ## Deployment prerequisites
 
-- Cloudflare account with Workers AI available and verified Workers Free billing status.
+- Cloudflare account with Workers AI available and verified no-charge billing status.
 - Wrangler authenticated to that account.
 - R2 bucket creation permission.
 - A securely generated random Studio bearer token (at least 32 characters).
@@ -43,7 +47,7 @@ npx wrangler secret put STUDIO_API_TOKEN
 npx wrangler deploy
 ```
 
-The initial deployment deliberately has generation disabled. Check `/api/health`, confirm the R2 bucket and Durable Object migration are ready, then re-check the Cloudflare billing plan and AI usage before changing `ENABLE_GENERATION` to `"true"` in `wrangler.toml` and deploying again.
+The initial deployment deliberately has generation disabled. Check `/api/health`, confirm the R2 bucket and Durable Object migration are ready, then re-check Cloudflare billing and usage before changing `ENABLE_GENERATION` to `"true"` in `wrangler.toml` and deploying again.
 
 Do not put the bearer token in browser localStorage, source code, workflow files, or logs. The UI keeps it in the active page only.
 
@@ -61,6 +65,7 @@ No CORS is enabled. Browser use is same-origin. The app has no external analytic
 
 - FLUX.1 Schnell is the first hosted backend, not an unrestricted model or an unlimited service.
 - The 50-slot daily counter is per Studio Worker and UTC day. It does not account for AI usage from other Workers on the same Cloudflare account.
-- A reserved slot is not refunded on inference/storage failure; this is deliberately conservative.
-- R2 retention, deletion/export controls, multi-user identity, and account-wide budget accounting need a later hardening pass.
+- The 4 GiB / 1,000-asset storage cap is per Studio Worker and does not include other Cloudflare R2 usage.
+- Reserved inference and storage capacity is not refunded on failure; accounting is deliberately conservative.
+- The app does not yet provide deletion/export controls or multi-user identity.
 - Deployment, live inference, output inspection, restore test, and real account billing verification remain **NOT RUN**.
