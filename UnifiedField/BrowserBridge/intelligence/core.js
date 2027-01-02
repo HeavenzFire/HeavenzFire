@@ -1,7 +1,7 @@
 const bootStarted = performance.now();
 const runtimeState = document.getElementById('runtime-state');
 const boot = { startedAt: bootStarted, firstFrameAt: 0 };
-const metrics = { cls: 0, longTasks: 0 };
+const metrics = { cls: 0, longTasks: 0, lcp: null };
 let clsSessionValue = 0;
 let clsSessionStart = 0;
 let clsLastShift = 0;
@@ -37,6 +37,17 @@ if ('PerformanceObserver' in window) {
         metrics.longTasks += list.getEntries().length;
         publishMetrics();
       }).observe({ type: 'longtask', buffered: true });
+    } catch {}
+  }
+  if (supported.includes('largest-contentful-paint')) {
+    try {
+      new PerformanceObserver(list => {
+        const last = list.getEntries().at(-1);
+        if (last) {
+          metrics.lcp = last.startTime;
+          publishMetrics();
+        }
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
     } catch {}
   }
 }
