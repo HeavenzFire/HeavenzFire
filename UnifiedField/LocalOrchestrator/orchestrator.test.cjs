@@ -1781,7 +1781,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
         submissions += 1;
         const body = JSON.parse(options.body);
         assert.equal(body.task.type, 'inference.chat');
-        assert.equal(body.task.payload.model, 'heavenzfire-qwen');
+        assert.equal(body.task.payload.model, 'qwen2.5:0.5b');
         const userText = body.task.payload.messages.find(message => message.role === 'user')?.content || '';
         const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1];
         assert.ok(roleId, 'PeerLink request must bind to one known role');
@@ -1796,7 +1796,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
           task: {
             status: 'COMPLETED',
             peer_id: 'arm64-test-node',
-            result: { model: 'heavenzfire-qwen', response: roleOutputFor(roleId) }
+            result: { model: 'qwen2.5:0.5b', response: roleOutputFor(roleId) }
           }
         });
       }
@@ -1831,7 +1831,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     assert.equal(result.results.length, 16);
     assert.ok(result.results.every(item => item.provider === 'peerlink'));
     assert.equal(result.execution.provider, 'peerlink');
-    assert.equal(result.execution.model, 'heavenzfire-qwen');
+    assert.equal(result.execution.model, 'qwen2.5:0.5b');
     assert.equal(result.execution.providerRequestIds.length, 16);
     assert.equal(result.consensus.decision, 0);
     assert.equal(result.state, 'completed');
