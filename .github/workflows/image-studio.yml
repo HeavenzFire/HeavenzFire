@@ -1,0 +1,38 @@
+name: Image Studio checks
+
+on:
+  pull_request:
+    paths:
+      - "apps/image-studio/**"
+      - "docs/ai-studio/CLOUDFLARE-RUNTIME.md"
+      - ".github/workflows/image-studio.yml"
+  push:
+    branches:
+      - "feat/heavenzfire-image-studio-cloudflare"
+    paths:
+      - "apps/image-studio/**"
+      - "docs/ai-studio/CLOUDFLARE-RUNTIME.md"
+      - ".github/workflows/image-studio.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-studio-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Syntax check
+        working-directory: apps/image-studio
+        run: npm run check
+      - name: Unit tests
+        working-directory: apps/image-studio
+        run: npm test
