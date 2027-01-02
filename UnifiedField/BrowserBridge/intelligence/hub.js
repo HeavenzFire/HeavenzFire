@@ -1,4 +1,5 @@
 const jobs = new Map();
+const activeJobs = new Set();
 const connectedPorts = new Set();
 const subscriptions = new WeakMap();
 const MAX_ACTIVE_JOBS = 2;
@@ -130,6 +131,7 @@ async function runJob(job) {
     else setTerminal(job, { t: 'E', error: String(error && error.message || error).slice(0, 240) });
   } finally {
     job.done = true;
+    activeJobs.delete(job);
     if (jobs.get(job.key) === job) jobs.delete(job.key);
   }
 }
@@ -175,12 +177,13 @@ self.onconnect = event => {
     }
     let job = jobs.get(payloadText);
     if (!job) {
-      if (jobs.size >= MAX_ACTIVE_JOBS) {
+      if (activeJobs.size >= MAX_ACTIVE_JOBS) {
         post(port, { t: 'E', id: data.id, error: 'local_capacity_full' });
         return;
       }
       job = { key: payloadText, payloadText, controller: new AbortController(), subscribers: new Set(), done: false };
       jobs.set(payloadText, job);
+      activeJobs.add(job);
     }
     const subscriber = {
       port, id: data.id, job, sequence: 0, inflight: new Map(),
