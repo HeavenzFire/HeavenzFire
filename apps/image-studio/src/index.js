@@ -139,7 +139,7 @@ async function getReceipt(id, env) {
 }
 
 async function getHistory(env) {
-  const listed = await env.ASSETS_R2.list({ prefix: "receipts/", limit: 100 });
+  const listed = await env.ASSETS_R2.list({ prefix: "receipts/", limit: 1000 });
   const keys = listed.objects.map((item) => item.key).sort().reverse().slice(0, 24);
   const receipts = [];
   for (const key of keys) {
