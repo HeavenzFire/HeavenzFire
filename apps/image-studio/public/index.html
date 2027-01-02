@@ -37,9 +37,6 @@
     <section class="layout">
       <div class="panel">
         <h2>Create an image</h2>
-        <label class="field" for="token">Studio access token</label>
-        <input id="token" type="password" autocomplete="off" placeholder="Paste the token configured by the operator">
-        <div class="hint">Kept only in this browser tab. Sent to the loopback-only local service; never committed to the repository.</div>
         <label class="field" for="prompt">Prompt</label>
         <textarea id="prompt" maxlength="2048" placeholder="Describe the image you want to create…" required></textarea>
         <div class="row">
@@ -56,16 +53,15 @@
           <div class="output"><div class="empty" id="empty"><strong>Your next image appears here</strong>Submit a prompt to run real local inference.</div><img id="result" alt="Generated image"></div>
           <div class="actions"><span id="receipt">No generation receipt yet</span><a id="download" hidden download="heavenzfire-image.jpg">Download image</a></div>
         </div>
-        <div class="panel history"><h2>Recent generations</h2><div class="history-list" id="history"><span class="hint">Connect with your access token to view saved outputs.</span></div></div>
+        <div class="panel history"><h2>Recent generations</h2><div class="history-list" id="history"><span class="hint">Your saved local images will appear here.</span></div></div>
       </div>
     </section>
   </main>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const token = $("token"), button = $("generate"), message = $("message");
+  const button = $("generate"), message = $("message");
   let imageObjectUrl = null;
-  const authHeaders = () => ({ Authorization: "Bearer " + token.value.trim() });
   async function health() {
     try {
       const response = await fetch("/api/health");
@@ -74,15 +70,14 @@
     } catch { $("service-status").textContent = "Service unavailable"; }
   }
   async function loadHistory() {
-    if (!token.value.trim()) return;
     try {
-      const response = await fetch("/api/history", { headers: authHeaders() });
+      const response = await fetch("/api/history");
       if (!response.ok) return;
       const data = await response.json();
       const host = $("history");
       host.replaceChildren();
       for (const item of data.receipts || []) {
-        const imageResponse = await fetch("/api/assets/" + encodeURIComponent(item.id), { headers: authHeaders() });
+        const imageResponse = await fetch("/api/assets/" + encodeURIComponent(item.id));
         if (!imageResponse.ok) continue;
         const url = URL.createObjectURL(await imageResponse.blob());
         const img = document.createElement("img");
@@ -94,7 +89,6 @@
   }
   button.addEventListener("click", async () => {
     const prompt = $("prompt").value.trim();
-    if (!token.value.trim()) { message.textContent = "Enter the Studio access token first."; return; }
     if (!prompt) { message.textContent = "Enter an image prompt."; return; }
     const payload = { prompt, steps: Number($("steps").value) };
     if ($("seed").value !== "") payload.seed = Number($("seed").value);
@@ -103,7 +97,7 @@
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
       const data = await response.json();
@@ -122,7 +116,6 @@
     } catch (error) { message.textContent = error.message || "Generation failed."; }
     finally { button.disabled = false; button.textContent = "Generate image"; }
   });
-  token.addEventListener("change", loadHistory);
   health();
 })();
 </script>
