@@ -7,7 +7,9 @@ import json
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from capability_independence.knowledge import OllamaEmbeddingProvider, QdrantVectorIndex
+from capability_independence.ingest import ingest_text
+from capability_independence.knowledge import (OllamaEmbeddingProvider, QdrantVectorIndex,
+    chunk_document, index_chunks, vector_search)
 
 class _State:
     collection_created=False
@@ -50,7 +52,7 @@ class AdapterTests(unittest.TestCase):
     def setUp(self):
         _State.collection_created=False; _State.last_upsert=None
     def test_ollama_embedding_request_and_model_provenance(self):
-        provider=OllamaEmbeddingProvider(self.base,"nomic-embed-text","a"*64)
+        provider=OllamaEmbeddingProvider(self.base,"nomic-embed-text:latest","a"*64)
         vectors=provider.embed(["alpha","beta"])
         self.assertEqual(vectors,((1.0,0.0),(1.0,0.0)))
         self.assertEqual(provider.model_id,"nomic-embed-text")
@@ -59,7 +61,11 @@ class AdapterTests(unittest.TestCase):
         index=QdrantVectorIndex(self.base,"hf_test",2)
         self.assertTrue(index.ensure_collection())
         self.assertFalse(index.ensure_collection())
-        index.upsert(["b"*64],[[0.25,0.75]],[{"source_sha256":"c"*64}])
+        index.upsert(["b"*64],[[0.25,0.75]],[{
+            "source_name":"source.md","source_sha256":"c"*64,"start_char":0,"end_char":12,
+            "chunker_version":"hf-char-window-v1","embedding_model_id":"nomic-embed-text:latest",
+            "embedding_model_sha256":"a"*64
+        }])
         self.assertEqual(_State.last_upsert["points"][0]["payload"]["chunk_id"],"b"*64)
         result=index.search([0.25,0.75],3)
         self.assertEqual(result[0]["score"],0.9)
@@ -70,6 +76,18 @@ class AdapterTests(unittest.TestCase):
             OllamaEmbeddingProvider(self.base,"model","not-a-digest")
         with self.assertRaises(ValueError):
             QdrantVectorIndex("https://127.0.0.1:6333","hf_test",2)
+    def test_model_manifest_digest_mismatch_fails_closed(self):
+        provider=OllamaEmbeddingProvider(self.base,"missing-model","b"*64)
+        with self.assertRaisesRegex(RuntimeError,"manifest_digest_mismatch"):
+            provider.embed(["must not proceed"])
+    def test_chunk_embedding_index_pipeline_preserves_provenance(self):
+        provider=OllamaEmbeddingProvider(self.base,"nomic-embed-text:latest","a"*64)
+        index=QdrantVectorIndex(self.base,"hf_test",2)
+        chunks=chunk_document(ingest_text("source.md","A local evidence chunk."),max_chars=100)
+        receipt=index_chunks(chunks,provider,index)
+        self.assertEqual(receipt["indexed_count"],1)
+        self.assertEqual(_State.last_upsert["points"][0]["payload"]["source_name"],"source.md")
+        self.assertEqual(len(vector_search("evidence",provider,index,limit=2)),1)
     def test_vector_dimensions_and_limits_are_checked(self):
         index=QdrantVectorIndex(self.base,"hf_test",2)
         with self.assertRaises(ValueError):index.upsert(["b"*64],[[1.0]],[{}])
