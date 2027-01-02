@@ -13,7 +13,7 @@ Status: self-hosted ComfyUI route implemented in this branch. Live workstation l
 
 ## Requirements
 
-- Node.js 20 or newer.
+- Node.js 22 or newer (native WebSocket support is used for event-driven ComfyUI completion).
 - ComfyUI running on loopback at port 8188.
 - An installed compatible checkpoint, configured by `COMFY_CHECKPOINT` (filename only).
 - `STUDIO_API_TOKEN` set to a random value of at least 32 characters.
@@ -36,7 +36,7 @@ Open `http://127.0.0.1:8787` and paste the token into the Studio. Do not save th
 ## API
 
 - `GET /` — local Studio UI.
-- `GET /api/health` — live ComfyUI reachability and selected checkpoint.
+- `GET /api/health` — live ComfyUI reachability and selected checkpoint; request has no client-imposed timeout.
 - `POST /api/generate` — bearer-authenticated real generation; prompt 1–2048 characters, steps 1–30, optional integer seed.
 - `GET /api/assets/{uuid}` — bearer-authenticated saved image.
 - `GET /api/receipts/{uuid}` — bearer-authenticated provenance receipt.
@@ -45,11 +45,11 @@ Open `http://127.0.0.1:8787` and paste the token into the Studio. Do not save th
 ## Guardrails
 
 - Localhost binding only. The ComfyUI endpoint must also resolve to a loopback host.
-- FIFO generation queue; one image job at a time.
+- FIFO generation queue; one image job at a time. Completion is delivered by ComfyUI WebSocket events (`execution_success`, `execution_error`, or `execution_interrupted`); no history polling loop or generation deadline is used.
 - 50 successful generations per UTC day, 1,000 assets, 4 GiB total image storage, 8 MiB per image.
 - UUID-only asset paths, bounded JSON request bodies, bearer authentication, no CORS.
 - SHA-256 receipts record the actual seed used, prompt, checkpoint, sampler job ID, image format and byte count.
-- No automatic online fallback. If ComfyUI is offline or its checkpoint is missing, generation fails visibly.
+- No automatic online fallback. If ComfyUI is offline or its checkpoint is missing, generation fails visibly. Once accepted, a job remains attached to its event stream until ComfyUI reports a terminal event or the connection itself fails; no arbitrary generation deadline is imposed.
 - This is a local single-user service, not a public multi-user server. Do not bind it to 0.0.0.0 or expose port 8787 to the internet.
 
 ## Provider independence
@@ -58,4 +58,4 @@ The hosted Cloudflare Worker implementation and its deployment configuration hav
 
 ## Validation status
 
-Automated unit tests cover request validation, token checks and image signatures. Local service integration against the actual workstation's ComfyUI, first image generation, disk persistence and output inspection are separate live gates and must not be marked passed until run on that workstation.
+Automated unit tests cover request validation, token checks and image signatures. Runtime requires Node.js 22+ for native WebSocket support. Local service integration against the actual workstation's ComfyUI, first image generation, disk persistence and output inspection are separate live gates and must not be marked passed until run on that workstation.
