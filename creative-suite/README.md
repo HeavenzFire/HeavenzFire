@@ -100,3 +100,9 @@ The tests use mock adapters and temporary directories; they do not invoke ComfyU
 - No live image or video generation is triggered by these tests.
 - Agent core state is persisted locally; cross-device, multi-instance quota coordination still requires a single authoritative ledger/lock or database with transactional reservations before horizontal scaling.
 - Receipts are SHA-256 integrity records, not cryptographic signatures or proof of trusted authorship.
+
+### Private ComfyUI event adapter
+
+`comfyui-adapter.mjs` adds the provider-facing execution adapter. It accepts only trusted server-side workflow builder functions, connects to ComfyUI's loopback WebSocket, submits one prompt, waits for the matching terminal execution event, retrieves that prompt's history once, and copies the selected output into the shared asset directory. It does not poll, add generation timeouts, expose ComfyUI, or accept client-supplied workflow graphs. The adapter has a 128 MiB hard maximum output bound; each workflow builder sets a lower per-operation bound and a fixed output node/type.
+
+The adapter is tested with a fake WebSocket and fake HTTP responses. This proves adapter protocol handling, not a live ComfyUI render. No production workflow builder is shipped yet; the existing Image Studio and Video Studio implementations still need to be wrapped as trusted builders and their output-node IDs verified against the installed ComfyUI node registry.
