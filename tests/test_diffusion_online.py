@@ -1,12 +1,14 @@
 import base64
 import io
 import json
+import os
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 from capability_independence.diffusion_online import (
     InvalidRemoteResponse, RemoteEndpointRequired, RemoteInferenceError,
-    RemoteSGLangDiffusionProvider, validate_remote_base_url,
+    RemoteSGLangDiffusionProvider, remote_provider_from_environment, validate_remote_base_url,
 )
 
 HOST = "inference.example.net"
@@ -33,6 +35,22 @@ class RemoteDiffusionTests(unittest.TestCase):
         ]:
             with self.subTest(url=url, hosts=hosts), self.assertRaises(RemoteEndpointRequired):
                 validate_remote_base_url(url, hosts)
+
+    def test_environment_factory_is_explicit_and_uses_runtime_values(self):
+        with patch.dict(os.environ, {
+            "HF_DIFFUSION_REMOTE_BASE_URL": "",
+            "HF_DIFFUSION_REMOTE_ALLOWED_HOSTS": "",
+            "HF_DIFFUSION_REMOTE_API_KEY": "",
+        }, clear=False):
+            with self.assertRaises(RemoteEndpointRequired):
+                remote_provider_from_environment()
+        with patch.dict(os.environ, {
+            "HF_DIFFUSION_REMOTE_BASE_URL": BASE,
+            "HF_DIFFUSION_REMOTE_ALLOWED_HOSTS": HOST,
+            "HF_DIFFUSION_REMOTE_API_KEY": TOKEN,
+        }, clear=False):
+            provider = remote_provider_from_environment()
+            self.assertEqual(provider.base_url, BASE)
 
     def test_constructor_requires_runtime_token_and_bounded_timeout(self):
         with self.assertRaises(ValueError):
