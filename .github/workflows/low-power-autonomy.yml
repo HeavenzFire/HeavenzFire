@@ -110,7 +110,7 @@ jobs:
       - name: Run worker-thread competitive baselines
         run: node benchmarks/benchmark-worker-baselines.cjs --tasks 20000 --rounds 8 --trials 3 --unique-dags 20,2000,20000 --workers 1,2,4 > worker-baseline-results.json
       - name: Upload benchmark results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fair-competitive-benchmark-results
           path: |

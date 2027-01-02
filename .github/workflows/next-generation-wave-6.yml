@@ -74,7 +74,7 @@ jobs:
           find artifacts/next-generation -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > artifacts/next-generation/SHA256SUMS
       - name: Upload immutable execution evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: next-generation-evidence-${{ github.sha }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: artifacts/next-generation/

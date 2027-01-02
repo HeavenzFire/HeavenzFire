@@ -361,7 +361,7 @@ jobs:
 
       - name: Upload per-agent receipts and dead-letter queue
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gemini-swarm-receipts-${{ github.run_id }}
           path: |

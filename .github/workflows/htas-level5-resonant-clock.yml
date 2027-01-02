@@ -32,7 +32,7 @@ jobs:
       - name: Emit default scenario artifact
         run: node UnifiedField/QuantumLab/resonant-clocking-model.cjs > resonant-clocking-scenario.json
       - name: Upload scenario
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: htas-level5-resonant-clocking-scenario
           path: resonant-clocking-scenario.json

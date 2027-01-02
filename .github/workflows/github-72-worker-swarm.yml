@@ -41,7 +41,7 @@ jobs:
         run: node tools/github-72-worker.cjs
       - name: Upload worker evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: worker-report-${{ matrix.worker }}
           path: worker-reports/worker-*.json
@@ -70,7 +70,7 @@ jobs:
         run: node tools/github-72-worker.cjs --aggregate worker-reports
       - name: Upload aggregate evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: github-72-worker-aggregate
           path: worker-reports/aggregate.json
