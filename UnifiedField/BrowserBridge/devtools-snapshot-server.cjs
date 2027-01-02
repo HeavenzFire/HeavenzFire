@@ -14,6 +14,49 @@ const LOCAL_ORIGIN = 'http://' + HOST + ':' + PORT;
 const DATA_ROOT = process.env.HF_DEVTOOLS_SNAPSHOT_ROOT ||
   path.join(process.env.USERPROFILE || os.homedir(), 'HeavenzFire', '144A', 'devtools');
 const SNAPSHOT_PATH = path.join(DATA_ROOT, 'latest-snapshot.json');
+const INFERENCE_URL = process.env.HF_BROWSER_INTELLIGENCE_INFERENCE_URL || 'http://127.0.0.1:11800/v1/chat/completions';
+const INFERENCE_MODEL = process.env.HF_BROWSER_INTELLIGENCE_MODEL || 'local';
+const STATIC_FILES = new Map([
+  ['', ['index.html', 'text/html; charset=utf-8']],
+  ['index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['styles.css', ['styles.css', 'text/css; charset=utf-8']],
+  ['core.js', ['core.js', 'text/javascript; charset=utf-8']],
+  ['hub.js', ['hub.js', 'text/javascript; charset=utf-8']],
+  ['ui.js', ['ui.js', 'text/javascript; charset=utf-8']],
+  ['sw.js', ['sw.js', 'text/javascript; charset=utf-8']]
+]);
+function validateInferenceUrl(value) {
+  const url = new URL(value);
+  const host = url.hostname.replace('[', '').replace(']', '').toLowerCase();
+  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '::1'].includes(host) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new TypeError('Browser Intelligence inference upstream must be a plain HTTP loopback URL.');
+  }
+  return url;
+}
+function validateInferencePayload(input, defaultModel = INFERENCE_MODEL) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Inference payload must be an object.');
+  if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 40) {
+    throw new TypeError('Inference requires 1 to 40 messages.');
+  }
+  let total = 0;
+  const messages = input.messages.map(message => {
+    if (!message || !['system', 'user', 'assistant'].includes(message.role) ||
+        typeof message.content !== 'string' || !message.content.trim() || message.content.length > 20000) {
+      throw new TypeError('Each message requires an allowed role and 1 to 20000 content characters.');
+    }
+    total += message.content.length;
+    return { role: message.role, content: message.content };
+  });
+  if (total > 80000) throw new RangeError('Inference content exceeds the 80000 character limit.');
+  return {
+    model: typeof input.model === 'string' && input.model.length <= 200 ? input.model : defaultModel,
+    messages,
+    stream: true,
+    ...(Number.isFinite(input.temperature) ? { temperature: Math.max(0, Math.min(2, input.temperature)) } : {}),
+    ...(Number.isInteger(input.max_tokens) ? { max_tokens: Math.max(1, Math.min(8192, input.max_tokens)) } : {})
+  };
+}
 const EVENTS_PATH = path.join(DATA_ROOT, 'events.jsonl');
 function readBody(req, maxBytes = 1500000) {
   return new Promise((resolve, reject) => {
@@ -46,6 +89,9 @@ function createDevtoolsSnapshotServer(options = {}) {
   const eventsPath = options.eventsPath || EVENTS_PATH;
   const dataRoot = path.dirname(snapshotPath);
   const snapshotStore = createDevtoolsSnapshotStore(snapshotPath);
+  const inferenceUrl = validateInferenceUrl(options.inferenceUrl || INFERENCE_URL);
+  const inferenceModel = options.inferenceModel || INFERENCE_MODEL;
+  const staticRoot = path.resolve(options.staticRoot || path.join(__dirname, 'intelligence'));
 
   function reply(res, status, payload) {
     res.writeHead(status, {
@@ -77,6 +123,72 @@ function createDevtoolsSnapshotServer(options = {}) {
     }
 
     const pathname = new URL(req.url, 'http://' + host + ':' + port).pathname;
+    if (req.method === 'GET' && (pathname === '/intelligence' || pathname.startsWith('/intelligence/'))) {
+      const relative = pathname === '/intelligence' || pathname === '/intelligence/'
+        ? '' : pathname.slice('/intelligence/'.length);
+      const asset = STATIC_FILES.get(relative);
+      if (!asset) return reply(res, 404, { ok: false, error: 'Browser Intelligence asset not found.' });
+      const filePath = path.resolve(staticRoot, asset[0]);
+      if (!filePath.startsWith(staticRoot + path.sep)) return reply(res, 403, { ok: false, error: 'Asset path is outside the application root.' });
+      try {
+        const body = fs.readFileSync(filePath);
+        res.writeHead(200, {
+          'Content-Type': asset[1],
+          'Cache-Control': relative === '' || relative === 'index.html' || relative === 'sw.js' ? 'no-cache' : 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer'
+        });
+        return res.end(body);
+      } catch {
+        return reply(res, 404, { ok: false, error: 'Browser Intelligence asset is not installed.' });
+      }
+    }
+    if (req.method === 'POST' && pathname === '/api/inf') {
+      if (origin !== 'http://' + host + ':' + port) return reply(res, 403, { ok: false, error: 'Inference requires the same-origin local Browser Intelligence UI.' });
+      let payload;
+      try {
+        const raw = await readBody(req, 120000);
+        payload = validateInferencePayload(raw, inferenceModel);
+      } catch (error) {
+        return reply(res, 400, { ok: false, error: String(error.message || error).slice(0, 220) });
+      }
+      const controller = new AbortController();
+      const abort = () => controller.abort('browser_client_disconnected');
+      req.on('aborted', abort);
+      res.on('close', () => { if (!res.writableEnded) abort(); });
+      try {
+        const upstream = await fetch(inferenceUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
+          body: JSON.stringify(payload),
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!upstream.ok || !upstream.body) {
+          const detail = (await upstream.text().catch(() => '')).slice(0, 1200);
+          return reply(res, 502, { ok: false, error: 'Local inference upstream returned HTTP ' + upstream.status, detail });
+        }
+        res.writeHead(200, {
+          'Content-Type': upstream.headers.get('content-type') || 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Accel-Buffering': 'no'
+        });
+        const reader = upstream.body.getReader();
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value && value.length && !res.write(Buffer.from(value))) {
+            await new Promise(resolve => res.once('drain', resolve));
+          }
+        }
+        return res.end();
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (!res.headersSent) return reply(res, 503, { ok: false, error: 'Local inference upstream is unavailable.', detail: String(error.message || error).slice(0, 180) });
+        return res.destroy(error);
+      }
+    }
     if (req.method === 'GET' && pathname === '/health') {
       return reply(res, 200, {
         ok: true,
