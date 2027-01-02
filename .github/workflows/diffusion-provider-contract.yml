@@ -1,0 +1,25 @@
+name: diffusion-provider-contract
+on:
+  push:
+    branches: [feat/diffusion-provider-inferencefabric-20270102]
+  pull_request:
+    branches: [main]
+    paths:
+      - "UnifiedField/InferenceFabric/diffusion-provider.*"
+      - ".github/workflows/diffusion-provider-contract.yml"
+permissions:
+  contents: read
+concurrency:
+  group: diffusion-provider-contract-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run offline provider tests
+        run: node --test UnifiedField/InferenceFabric/diffusion-provider.test.cjs
