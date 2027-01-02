@@ -38,21 +38,34 @@ def verify_brain_receipts(records: list[dict[str, Any]]) -> dict[str, Any]:
         response = responses.get(response_hash)
         start_hash = event.get("inference_start_receipt_hash")
         linked_start = by_hash.get(start_hash)
+        start_event = start.get("event", {}) if start else {}
+        response_event = response.get("event", {}) if response else {}
         citations = event.get("citations", [])
         chunk_ids = event.get("chunk_ids", [])
         source_digests = event.get("source_sha256s", [])
+        model_digest = event.get("model_identity_sha256")
         valid = bool(
             start and response and linked_start
             and start.get("record_hash") == start_hash
-            and response.get("event", {}).get("run_id") == event.get("run_id")
-            and response.get("event", {}).get("attempt_id") == event.get("attempt_id")
-            and response.get("event", {}).get("output_sha256") == event.get("output_sha256")
-            and event.get("model_id") == response.get("event", {}).get("model_id")
-            and event.get("lane") == response.get("event", {}).get("lane")
+            and response_event.get("start_receipt_hash") == start_hash
+            and start_event.get("run_id") == event.get("run_id")
+            and start_event.get("attempt_id") == event.get("attempt_id")
+            and response_event.get("run_id") == event.get("run_id")
+            and response_event.get("attempt_id") == event.get("attempt_id")
+            and start_event.get("model_id") == event.get("model_id")
+            and response_event.get("model_id") == event.get("model_id")
+            and start_event.get("model_identity_sha256") == model_digest
+            and response_event.get("model_identity_sha256") == model_digest
+            and start_event.get("lane") == event.get("lane")
+            and response_event.get("lane") == event.get("lane")
+            and response_event.get("output_sha256") == event.get("output_sha256")
+            and isinstance(model_digest, str) and _HEX.fullmatch(model_digest)
+            and isinstance(event.get("output_sha256"), str) and _HEX.fullmatch(event["output_sha256"])
             and isinstance(citations, list) and bool(citations)
             and all(isinstance(item, str) and _HEX.fullmatch(item) for item in citations)
-            and isinstance(chunk_ids, list) and set(citations).issubset(set(chunk_ids))
-            and isinstance(source_digests, list)
+            and isinstance(chunk_ids, list) and all(isinstance(item, str) and _HEX.fullmatch(item) for item in chunk_ids)
+            and set(citations).issubset(set(chunk_ids))
+            and isinstance(source_digests, list) and bool(source_digests)
             and all(isinstance(item, str) and _HEX.fullmatch(item) for item in source_digests)
             and isinstance(event.get("answer_sha256"), str) and _HEX.fullmatch(event["answer_sha256"])
         )
@@ -77,7 +90,8 @@ def verify_brain_receipts(records: list[dict[str, Any]]) -> dict[str, Any]:
         "invalid_answer_count": len(failures),
         "answers": verified_answers,
         "invalid": failures,
-        "all_verified": not failures,
+        "all_verified": bool(verified_answers) and not failures,
+        "status": "verified" if verified_answers and not failures else ("invalid" if failures else "no_verified_answers"),
     }
 
 
@@ -93,7 +107,7 @@ def build_evidence_receipt(ledger_path: str | Path, database_path: str | Path) -
 
     brain = verify_brain_receipts(records) if chain_valid else {
         "verified_answer_count": 0, "invalid_answer_count": 0,
-        "answers": [], "invalid": [], "all_verified": False,
+        "answers": [], "invalid": [], "all_verified": False, "status": "ledger_invalid",
     }
     corpus: dict[str, Any] = {"status": "unknown", "documents": None, "chunks": None}
     database = Path(database_path).expanduser()
