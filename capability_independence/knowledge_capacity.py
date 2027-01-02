@@ -16,7 +16,8 @@ from .runtime import RuntimeEndpoint, probe_loopback, runtime_snapshot
 def _loopback_endpoint(base_url: str, path: str) -> str:
     parsed = urlsplit(base_url)
     if (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
-            or not parsed.port or parsed.username or parsed.password or parsed.query or parsed.fragment):
+            or not parsed.port or parsed.username or parsed.password or parsed.query or parsed.fragment
+            or parsed.path not in {"", "/"}):
         raise ValueError("capacity_services_must_use_plain_http_loopback")
     return f"http://{parsed.netloc}{path}"
 
@@ -63,9 +64,10 @@ def capacity_snapshot(
         RuntimeEndpoint("llama_cpp", _loopback_endpoint(llama_url, "/health"), frozenset({"chat", "embeddings"})),
         RuntimeEndpoint("ollama", _loopback_endpoint(ollama_url, "/api/tags"), frozenset({"model_inventory", "embeddings"})),
     ], timeout_seconds=timeout_seconds)
+    service_by_name = {item["name"]: item for item in services["services"]}
 
     llama_inventory = probe_loopback(_loopback_endpoint(llama_url, "/v1/models"), timeout_seconds)
-    ollama_inventory = services["services"][2]
+    ollama_inventory = service_by_name["ollama"]
     model_ids: list[str] = []
     if llama_inventory.get("available") and isinstance(llama_inventory.get("data"), dict):
         data = llama_inventory["data"].get("data", [])
