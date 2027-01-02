@@ -38,4 +38,10 @@ jobs:
           node --check panel.js
           node --check devtools-snapshot-server.cjs
           node --check devtools-snapshot-store.cjs
+          node --check devtools-snapshot-server.test.cjs
+          node --check intelligence-runtime.test.cjs
+          node --input-type=module --check < intelligence/core.js
+          node --input-type=module --check < intelligence/hub.js
+          node --input-type=module --check < intelligence/ui.js
+          node --check intelligence/sw.js
         working-directory: UnifiedField/BrowserBridge
