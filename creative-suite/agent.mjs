@@ -300,13 +300,19 @@ export class CreativeAgent {
     const receipt = {
       schema: 'heavenzfire.creative.receipt.v1',
       id: randomUUID(), createdAt: nowIso(), status: 'completed',
-      engine: { adapter: job.adapter, backend, model: result.model ?? null,
-        workflowId: result.workflowId ?? null,
-        workflowSha256: result.workflowSha256 ?? null },
+      engine: {
+        adapter: job.adapter, backend,
+        ...(typeof result.model === 'string' ? { model: result.model } : {}),
+        ...(typeof result.workflowId === 'string' ? { workflowId: result.workflowId } : {}),
+        ...(typeof result.workflowSha256 === 'string' && /^[a-f0-9]{64}$/.test(result.workflowSha256)
+          ? { workflowSha256: result.workflowSha256 } : {})
+      },
       operation: job.operation, prompt: job.prompt,
       parameters: job.parameters,
-      job: { jobId: job.id, providerPromptId: result.providerPromptId ?? null,
-        startedAt: job.startedAt, completedAt: nowIso() },
+      job: {
+        jobId: job.id, startedAt: job.startedAt, completedAt: nowIso(),
+        ...(typeof result.providerPromptId === 'string' ? { providerPromptId: result.providerPromptId } : {})
+      },
       output: {
         assetId: randomUUID(), filename: path.basename(outputPath),
         mediaType: result.mediaType, bytes: bytes.length, sha256: digest
