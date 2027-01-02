@@ -201,3 +201,30 @@ test('SharedWorker rejects successful upstream responses that are not SSE', asyn
   await error;
   assert.equal(port.messages.find(item => item.t === 'E').error, 'inference_content_type_invalid');
 });
+
+
+test('Aborting work remains counted against the two-job capacity until upstream settles', async () => {
+  const signals = [];
+  const connect = loadHub((url, options) => new Promise((resolve, reject) => {
+    signals.push(options.signal);
+    options.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+  }));
+  const first = makePort(), second = makePort(), third = makePort();
+  connect({ ports: [first] });
+  connect({ ports: [second] });
+  connect({ ports: [third] });
+  first.onmessage({ data: { t: 'S', id: 'capacity-one', p: { messages: [{ role: 'user', content: 'one' }] } } });
+  second.onmessage({ data: { t: 'S', id: 'capacity-two', p: { messages: [{ role: 'user', content: 'two' }] } } });
+  assert.equal(signals.length, 2);
+  first.onmessage({ data: { t: 'X', id: 'capacity-one' } });
+  assert.equal(signals[0].aborted, true);
+  const rejected = waitFor(third, item => item.t === 'E' && item.id === 'capacity-three');
+  third.onmessage({ data: { t: 'S', id: 'capacity-three', p: { messages: [{ role: 'user', content: 'three' }] } } });
+  await rejected;
+  assert.equal(third.messages.find(item => item.id === 'capacity-three').error, 'local_capacity_full');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  third.onmessage({ data: { t: 'S', id: 'capacity-three-retry', p: { messages: [{ role: 'user', content: 'three' }] } } });
+  assert.equal(signals.length, 3);
+  second.onmessage({ data: { t: 'BYE' } });
+  third.onmessage({ data: { t: 'BYE' } });
+});
