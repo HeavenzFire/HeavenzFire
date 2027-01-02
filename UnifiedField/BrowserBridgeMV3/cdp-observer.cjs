@@ -6,6 +6,8 @@ const crypto = require('node:crypto');
 const WebSocket = require('ws');
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1']);
 const MAX_TARGETS = 40;
+const MAX_RECORD_BYTES = 65536;
+const MAX_BATCH_BYTES = 2000000;
 function originOf(value) { try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol) ? u.origin : null; } catch { return null; } }
 function assertLoopbackHttp(value) {
   const u = new URL(value);
@@ -75,20 +77,39 @@ function frameOrigins(tree, output = new Set()) {
   for (const child of tree.childFrames || []) frameOrigins(child, output);
   return output;
 }
+function boundRecord(record) {
+  if (Buffer.byteLength(JSON.stringify(record), 'utf8') <= MAX_RECORD_BYTES) return record;
+  return {
+    schema: 'heavenzfire.browser-evidence.v1',
+    observed_at: record.observed_at,
+    target_id_sha256: record.target_id_sha256,
+    origin: record.origin,
+    observation_error: 'target_snapshot_too_large'
+  };
+}
 async function collectSnapshot({ endpoint = 'http://127.0.0.1:9222/json/version', maxTargets = 20 } = {}) {
   if (!Number.isInteger(maxTargets) || maxTargets < 1 || maxTargets > MAX_TARGETS) throw new Error('maxTargets must be 1..40.');
   const version = await getJson(endpoint);
   if (typeof version.webSocketDebuggerUrl !== 'string') throw new Error('CDP websocket URL missing.');
   const cdp = await CDPClient.connect(version.webSocketDebuggerUrl), records = [];
+  let totalBytes = 0;
+  const append = input => {
+    const record = boundRecord(input);
+    const bytes = Buffer.byteLength(JSON.stringify(record), 'utf8') + 1;
+    if (totalBytes + bytes > MAX_BATCH_BYTES) throw new Error('CDP snapshot batch exceeds the 2 MB ingestion limit.');
+    records.push(record);
+    totalBytes += bytes;
+  };
   try {
     const { targetInfos = [] } = await cdp.send('Target.getTargets');
     const pages = targetInfos.filter(t => t.type === 'page' && originOf(t.url)).slice(0, maxTargets);
     const workerOrigins = [...new Set(targetInfos.filter(t => t.type === 'service_worker').map(t => originOf(t.url)).filter(Boolean))].sort();
     for (const target of pages) {
-      let sessionId;
+      let sessionId, record;
       try {
         ({ sessionId } = await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true }));
-        await cdp.send('Page.enable', {}, sessionId); await cdp.send('IndexedDB.enable', {}, sessionId);
+        await cdp.send('Page.enable', {}, sessionId);
+        await cdp.send('IndexedDB.enable', {}, sessionId);
         const frame = await cdp.send('Page.getFrameTree', {}, sessionId), origin = originOf(target.url);
         const [quota, dbNames] = await Promise.all([
           cdp.send('Storage.getUsageAndQuota', { origin }, sessionId).catch(() => ({})),
@@ -96,25 +117,44 @@ async function collectSnapshot({ endpoint = 'http://127.0.0.1:9222/json/version'
         ]);
         const databases = [];
         for (const name of (dbNames.databaseNames || []).slice(0, 50)) {
-          try { const result = await cdp.send('IndexedDB.requestDatabase', { securityOrigin: origin, databaseName: name }, sessionId);
-            if (result.databaseWithObjectStores) databases.push(schemaOnly(result.databaseWithObjectStores)); } catch { /* Database may disappear during snapshot. */ }
+          try {
+            const result = await cdp.send('IndexedDB.requestDatabase', { securityOrigin: origin, databaseName: name }, sessionId);
+            if (result.databaseWithObjectStores) databases.push(schemaOnly(result.databaseWithObjectStores));
+          } catch { /* Database may disappear during snapshot. */ }
         }
-        records.push({ schema: 'heavenzfire.browser-evidence.v1', observed_at: new Date().toISOString(),
-          target_id_sha256: crypto.createHash('sha256').update(target.targetId).digest('hex'), origin,
+        record = {
+          schema: 'heavenzfire.browser-evidence.v1',
+          observed_at: new Date().toISOString(),
+          target_id_sha256: crypto.createHash('sha256').update(target.targetId).digest('hex'),
+          origin,
           frame_origins: [...frameOrigins(frame.frameTree)].sort(),
           storage_usage_bytes: Number.isFinite(quota.usage) ? Math.max(0, Math.floor(quota.usage)) : null,
           storage_quota_bytes: Number.isFinite(quota.quota) ? Math.max(0, Math.floor(quota.quota)) : null,
-          indexeddb: databases, service_worker_origins: workerOrigins });
-      } catch (error) {
-        records.push({ schema: 'heavenzfire.browser-evidence.v1', observed_at: new Date().toISOString(),
-          target_id_sha256: crypto.createHash('sha256').update(target.targetId).digest('hex'), origin: originOf(target.url),
-          observation_error: 'target_snapshot_failed' });
-      } finally { if (sessionId) await cdp.send('Target.detachFromTarget', { sessionId }).catch(() => {}); }
+          indexeddb: databases,
+          service_worker_origins: workerOrigins
+        };
+      } catch {
+        record = {
+          schema: 'heavenzfire.browser-evidence.v1',
+          observed_at: new Date().toISOString(),
+          target_id_sha256: crypto.createHash('sha256').update(target.targetId).digest('hex'),
+          origin: originOf(target.url),
+          observation_error: 'target_snapshot_failed'
+        };
+      } finally {
+        if (sessionId) await cdp.send('Target.detachFromTarget', { sessionId }).catch(() => {});
+      }
+      append(record);
     }
   } finally { cdp.close(); }
   return records;
 }
-function serializeRecords(records) { return records.map(record => JSON.stringify(record)).join('\n') + (records.length ? '\n' : ''); }
+function serializeRecords(records) {
+  const bounded = records.map(boundRecord);
+  const output = bounded.map(record => JSON.stringify(record)).join('\n') + (bounded.length ? '\n' : '');
+  if (Buffer.byteLength(output, 'utf8') > MAX_BATCH_BYTES) throw new Error('CDP snapshot batch exceeds the 2 MB ingestion limit.');
+  return output;
+}
 async function main(argv) {
   const endpointArg = argv.indexOf('--endpoint'), outputArg = argv.indexOf('--output'), maxArg = argv.indexOf('--max-targets');
   const endpoint = endpointArg >= 0 ? argv[endpointArg + 1] : 'http://127.0.0.1:9222/json/version';
@@ -126,4 +166,4 @@ async function main(argv) {
   process.stderr.write('CDP snapshot complete: ' + records.length + ' page target(s); schema-only, no page values.\n');
 }
 if (require.main === module) main(process.argv.slice(2)).catch(error => { process.stderr.write(String(error.message || error) + '\n'); process.exitCode = 1; });
-module.exports = { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords, CDPClient };
+module.exports = { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords, CDPClient, boundRecord, MAX_RECORD_BYTES, MAX_BATCH_BYTES };

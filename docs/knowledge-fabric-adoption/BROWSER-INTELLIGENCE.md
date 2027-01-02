@@ -3,7 +3,7 @@
 ## Scope
 The first adapter is read-only and local. It records page target origin, frame origins, storage usage/quota, IndexedDB database/object-store/index schemas, and service-worker origins. It does **not** read cookies, request/response headers or bodies, localStorage/sessionStorage values, IndexedDB records, page text, form values, page globals, or authentication material.
 
-The importer accepts only the explicit heavenzfire.browser-evidence.v1 schema. Unknown fields fail closed. Evidence is normalized into the Knowledge Fabric SQLite corpus and recorded in its hash-chained ledger. This first slice does not claim request-level network tracing, WebSocket payload capture, service-worker source inspection, or a live browser run.
+The collector caps each evidence record at 64 KiB and each snapshot batch at 2 MB, matching the importer limits. Oversized per-target schemas become a bounded `target_snapshot_too_large` observation error; oversized batches fail closed. The importer accepts only the explicit heavenzfire.browser-evidence.v1 schema. Unknown fields fail closed. Evidence is normalized into the Knowledge Fabric SQLite corpus and recorded in its hash-chained ledger. This first slice does not claim request-level network tracing, WebSocket payload capture, service-worker source inspection, or a live browser run.
 
 ## Run
 Use a dedicated Chrome profile with no personal signed-in sessions. Start Chrome with remote debugging bound to loopback, for example:

@@ -51,6 +51,16 @@ class BrowserEvidenceTests(unittest.TestCase):
             with self.subTest(key_path=key_path), self.assertRaisesRegex(ValueError, "store_key_path_invalid"):
                 validate_record(bad)
 
+    def test_bounded_oversize_error_code_is_accepted(self):
+        record = {
+            "schema": "heavenzfire.browser-evidence.v1",
+            "observed_at": "2027-01-02T13:00:00.000Z",
+            "target_id_sha256": "a" * 64,
+            "origin": "https://example.test",
+            "observation_error": "target_snapshot_too_large",
+        }
+        self.assertEqual(validate_record(record)["observation_error"], "target_snapshot_too_large")
+
     def test_error_metadata_is_a_fixed_code_not_free_text(self):
         bad = fixture()
         bad["observation_error"] = "private message text or token"

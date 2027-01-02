@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
-const { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords } = require('./cdp-observer.cjs');
+const { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords, boundRecord, MAX_RECORD_BYTES, MAX_BATCH_BYTES } = require('./cdp-observer.cjs');
 test('CDP endpoint and origins are constrained to loopback and HTTP(S)', () => {
   assert.equal(assertLoopbackHttp('http://127.0.0.1:9222/json/version').port, '9222');
   assert.throws(() => assertLoopbackHttp('https://127.0.0.1:9222/json/version'));
@@ -17,6 +17,35 @@ test('IndexedDB schema projection excludes all record values', () => {
   assert.match(encoded, /messages/); assert.doesNotMatch(encoded, /secret|must never appear|records/);
   assert.equal(schema.stores[0].indexes[0].name, 'by-date');
 });
+test('oversized IndexedDB schemas collapse to a bounded observation error', () => {
+  const stores = Array.from({length: 100}, (_, store) => ({
+    name: 'store-' + store,
+    keyPath: {type: 'string', value: 'id'},
+    autoIncrement: false,
+    indexes: Array.from({length: 100}, (_, index) => ({
+      name: 'index-' + index + '-' + 'x'.repeat(100),
+      keyPath: {type: 'string', value: 'createdAt'},
+      unique: false,
+      multiEntry: false
+    }))
+  }));
+  const safe = boundRecord({
+    schema: 'heavenzfire.browser-evidence.v1',
+    observed_at: '2027-01-02T13:00:00.000Z',
+    target_id_sha256: 'a'.repeat(64),
+    origin: 'https://example.test',
+    indexeddb: [{name: 'large', version: 1, stores}]
+  });
+  assert.equal(safe.observation_error, 'target_snapshot_too_large');
+  assert.ok(Buffer.byteLength(JSON.stringify(safe), 'utf8') <= MAX_RECORD_BYTES);
+});
+
+test('JSONL serializer rejects batches larger than the importer limit', () => {
+  const records = Array.from({length: 40}, () => ({padding: 'x'.repeat(60000)}));
+  assert.throws(() => serializeRecords(records), /2 MB ingestion limit/);
+  assert.equal(MAX_BATCH_BYTES, 2000000);
+});
+
 test('frame traversal returns only normalized origins', () => {
   const origins = [...frameOrigins({ frame: { url: 'https://a.test/path' }, childFrames: [
     { frame: { url: 'https://b.test/secret' }, childFrames: [] },

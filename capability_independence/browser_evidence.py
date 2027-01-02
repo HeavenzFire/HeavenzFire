@@ -168,7 +168,7 @@ def validate_record(record: Any) -> dict[str, Any]:
         })
     error = record.get("observation_error")
     if error is not None:
-        if error != "target_snapshot_failed":
+        if error not in {"target_snapshot_failed", "target_snapshot_too_large"}:
             raise ValueError("browser_evidence_error_invalid")
         clean["observation_error"] = error
     return clean
