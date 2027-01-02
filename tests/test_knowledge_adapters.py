@@ -69,8 +69,9 @@ class AdapterTests(unittest.TestCase):
             "embedding_model_sha256":"a"*64
         }])
         self.assertEqual(_State.last_upsert["points"][0]["payload"]["chunk_id"],"b"*64)
-        result=index.search([0.25,0.75],3)
+        result=index.query_points([0.25,0.75],3)
         self.assertEqual(result[0]["score"],0.9)
+        self.assertEqual(index.search([0.25,0.75],3)[0]["score"],0.9)
     def test_external_urls_and_bad_model_digests_are_rejected(self):
         with self.assertRaises(ValueError):
             OllamaEmbeddingProvider("http://example.com:11434","model","a"*64)
