@@ -117,6 +117,13 @@ class KnowledgeStore:
     def counts(self)->dict[str,int]:
         return {"documents":int(self._db.execute("SELECT COUNT(*) FROM documents").fetchone()[0]),
                 "chunks":int(self._db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])}
+    def get_chunk(self,chunk_id:str)->RetrievedChunk|None:
+        """Resolve a Qdrant hit against the authoritative local chunk store."""
+        row=self._db.execute("""SELECT c.chunk_id,c.start_char,c.end_char,c.text,d.source_name,d.source_sha256
+          FROM chunks c JOIN documents d USING(document_id) WHERE c.chunk_id=?""",(chunk_id,)).fetchone()
+        if row is None: return None
+        return RetrievedChunk(row["chunk_id"],row["source_name"],row["source_sha256"],
+            row["start_char"],row["end_char"],row["text"],0.0)
 
 
 # Local model and vector-store adapters. These clients reject non-loopback URLs and

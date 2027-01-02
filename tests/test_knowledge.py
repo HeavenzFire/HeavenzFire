@@ -24,6 +24,8 @@ class StoreTests(unittest.TestCase):
     receipt=s.ingest(doc,90,10); self.assertGreater(receipt["chunk_count"],1)
     results=s.search("vector retrieval",3); self.assertTrue(results); self.assertIn("vector retrieval",results[0].text.casefold())
     c=results[0].citation; self.assertEqual(c["source_sha256"],doc.content_sha256)
+    self.assertEqual(s.get_chunk(results[0].chunk_id).text,results[0].text)
+    self.assertIsNone(s.get_chunk("0"*64))
     self.assertEqual(doc.text[c["start_char"]:c["end_char"]],results[0].text); self.assertTrue(ledger.verify())
    with KnowledgeStore(db) as s:
     self.assertEqual(s.counts(),{"documents":1,"chunks":receipt["chunk_count"]})

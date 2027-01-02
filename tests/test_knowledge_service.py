@@ -27,6 +27,7 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(validate_citations(f"Fact [[{good}]]",[good])["citations"],[good])
         with self.assertRaises(ValueError): validate_citations(f"Fact [[{'c'*64}]]",[good])
         with self.assertRaises(ValueError): validate_citations("No citation",[good])
+        with self.assertRaises(ValueError): validate_citations("Malformed [[not-a-chunk]]",[good])
     def test_vector_namespaces_do_not_mix(self):
         base=collection_for("local","llama-embed",768)
         self.assertNotEqual(base,collection_for("google-genai","gemini-embedding-001",768))

@@ -25,9 +25,10 @@ def resolve_corpus_file(root:str|Path,supplied:str|Path)->Path:
 def validate_citations(answer:str,allowed_chunk_ids:Sequence[str])->dict[str,Any]:
     if not isinstance(answer,str) or not answer.strip(): raise ValueError("answer_required")
     allowed=set(allowed_chunk_ids)
-    cited=re.findall(r"\[\[([0-9a-f]{64})\]\]",answer)
-    if any(cid not in allowed for cid in cited): raise ValueError("answer_contains_unknown_chunk_citation")
+    cited=re.findall(r"\[\[([^\]]+)\]\]",answer)
     if not cited: raise ValueError("answer_contains_no_chunk_citations")
+    if any(not re.fullmatch(r"[0-9a-f]{64}",cid) or cid not in allowed for cid in cited):
+        raise ValueError("answer_contains_unknown_chunk_citation")
     clean=re.sub(r"\[\[([0-9a-f]{64})\]\]",r"[\1]",answer).strip()
     return {"answer":clean,"citations":list(dict.fromkeys(cited))}
 
@@ -98,8 +99,9 @@ class KnowledgeService:
             for point in qdrant.query_points(vector,limit):
                 payload=point.get("payload") or {}; cid=payload.get("chunk_id")
                 if payload.get("embedding_model_id")!=provider.model_id or not isinstance(cid,str) or not re.fullmatch(r"[0-9a-f]{64}",cid): continue
-                citation={k:payload[k] for k in ("source_name","source_sha256","start_char","end_char","chunk_id") if k in payload}
-                items.append({"chunk_id":cid,"text":payload.get("text",""),"score":point.get("score",0),"citation":citation,"lane":"vector:"+provider_key})
+                stored=self.store.get_chunk(cid)
+                if stored is None: continue
+                items.append({"chunk_id":stored.chunk_id,"text":stored.text,"score":point.get("score",0),"citation":stored.citation,"lane":"vector:"+provider_key})
         except Exception as exc:
             self.ledger.append({"kind":"vector_retrieval_unavailable","reason":type(exc).__name__})
         unique={}
