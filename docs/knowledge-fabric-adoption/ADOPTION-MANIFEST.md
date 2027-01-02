@@ -154,3 +154,20 @@ No generated answer may manufacture a citation. A retrieval result must resolve 
 - Third-party repository metadata (license identifier, default branch, archived flag and last-push timestamp) queried on 2027-01-02.
 - Specific license text fetched for pgvector and Firecrawl; pgvector's API license field was not asserted, so the manifest records the file-based finding.
 - No dependencies installed; no application code changed; no tests or CI run; no runtime or zero-egress behavior claimed.
+
+## 11. Implementation checkpoint — 2027-01-02
+
+**Branch:** `docs/knowledge-fabric-adoption-20270102`  
+**Implementation HEAD at checkpoint:** `908966ff5523081f6b64834476a2f0eb39a8d6f5`
+
+Implemented in this branch:
+- `capability_independence/knowledge.py`: deterministic character-window chunking, stable SHA-256 chunk IDs, exact source offsets, persistent SQLite corpus, BM25 lexical retrieval, source citation metadata, optional evidence-ledger receipt, and provider-neutral embedding/vector-index protocols.
+- `tests/test_knowledge.py`: chunk determinism, exact spans, invalid settings, empty documents, digest tampering, idempotent ingestion, lexical retrieval, ledger verification and SQLite restart recovery.
+- `.github/workflows/knowledge-fabric-tests.yml`: Python 3.12 CI job for the new tests and existing capability tests.
+- `capability_independence/__init__.py`: public exports for knowledge primitives.
+
+**Observed CI:** workflow run `53298948611` executed 31 tests: 30 passed and 1 failed. The failure exposed overlap starting inside a word. The chunker was corrected to advance overlap to a whitespace boundary, and the assertion was narrowed to the actual lexical retrieval contract. A subsequent CI run for the corrected HEAD has not been observed; therefore the corrected code is **not CI-verified**.
+
+**Not implemented or verified yet:** Docling/PDF/OCR adapter, live Ollama embedding calls, concrete Qdrant HTTP adapter, DuckDB integration, MTEB execution, graph-memory selection, crawler integration, real local-service persistence/restart, and independent zero-egress testing. The current BM25 store is a working lexical baseline, not semantic vector RAG.
+
+No dependencies were installed. No main-branch writes, merges, pull requests, publication, external outreach or spending occurred.
