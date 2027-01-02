@@ -1,0 +1,2 @@
+# Optional local-only evidence analytics and benchmark scoring.
+duckdb>=1.1,<2
