@@ -84,7 +84,7 @@ The full Unified Field acceptance check passed. The dashboard's build-model API 
 
 ## Local diffusion provider mesh
 
-The InferenceFabric now has an additive loopback adapter for the dedicated [HeavenzFire Swarm Engine](https://github.com/HeavenzFire/HeavenzFire-Swarm-Engine/tree/feat/diffusion-mesh-20270102). The engine branch contains the Python diffusion mesh and a stdlib HTTP service bound only to 127.0.0.1:11830. The fabric adapter is UnifiedField/InferenceFabric/diffusion-provider.cjs.
+The InferenceFabric now has an additive loopback adapter for the dedicated [HeavenzFire Swarm Engine](https://github.com/HeavenzFire/HeavenzFire-Swarm-Engine/tree/feat/diffusion-mesh-20270102). The engine branch contains the Python diffusion mesh and a stdlib HTTP service bound only to 127.0.0.1:11830. The fabric adapter is UnifiedField/InferenceFabric/diffusion-provider.cjs. The 11800 compatibility gateway forwards the same image/video routes to the 11820 fabric.
 
 - GET /api/diffusion/models exposes the engine's provider capability list.
 - GET /health reports diffusion readiness separately from the two text providers.
