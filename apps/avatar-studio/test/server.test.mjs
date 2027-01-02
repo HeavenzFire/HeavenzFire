@@ -1,4 +1,5 @@
 import test from "node:test";
+import http from "node:http";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -42,10 +43,21 @@ test("wrong Host headers are rejected", async () => {
   const app = createAvatarStudioServer({ env: { PORT: "0", HF_AVATAR_STUDIO_DIR: directory } });
   const address = await app.listen(0);
   try {
-    const response = await fetch("http://127.0.0.1:" + address.port + "/api/health", {
-      headers: { host: "example.com:" + address.port }
+    const response = await new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: "127.0.0.1",
+        port: address.port,
+        path: "/api/health",
+        method: "GET",
+        headers: { host: "example.com:" + address.port }
+      }, result => {
+        result.resume();
+        result.once("end", () => resolve(result.statusCode));
+      });
+      request.once("error", reject);
+      request.end();
     });
-    assert.equal(response.status, 403);
+    assert.equal(response, 403);
   } finally {
     await app.close();
     await rm(directory, { recursive: true, force: true });
