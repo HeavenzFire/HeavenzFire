@@ -15,7 +15,7 @@ const DATA_ROOT = process.env.HF_DEVTOOLS_SNAPSHOT_ROOT ||
   path.join(process.env.USERPROFILE || os.homedir(), 'HeavenzFire', '144A', 'devtools');
 const SNAPSHOT_PATH = path.join(DATA_ROOT, 'latest-snapshot.json');
 const INFERENCE_URL = process.env.HF_BROWSER_INTELLIGENCE_INFERENCE_URL || 'http://127.0.0.1:11820/v1/chat/completions';
-const INFERENCE_MODEL = process.env.HF_BROWSER_INTELLIGENCE_MODEL || 'local';
+const INFERENCE_MODEL = process.env.HF_BROWSER_INTELLIGENCE_MODEL || 'heavenzfire-unified';
 const STATIC_FILES = new Map([
   ['', ['index.html', 'text/html; charset=utf-8']],
   ['index.html', ['index.html', 'text/html; charset=utf-8']],
