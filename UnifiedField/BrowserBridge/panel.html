@@ -32,6 +32,12 @@
         <article class="card"><div class="metric" id="worker-count">—</div><div>Page worker registrations</div></article>
       </div>
       <div class="card">
+        <h2>Target-page performance capture</h2>
+        <p class="muted">Opt-in, read-only PerformanceObserver sample for the inspected page. Captures layout shifts, long tasks, navigation timing and script resource timing; it does not capture page text, request bodies or headers.</p>
+        <div class="toolbar"><button id="start-performance">Start capture</button><button id="read-performance">Read metrics</button></div>
+        <pre id="performance-output" class="output">No performance sample started.</pre>
+      </div>
+      <div class="card">
         <div class="toolbar"><h2>HeavenzFire extension service worker</h2><button id="refresh-runtime">Check runtime</button></div>
         <div id="runtime-status" class="status">Checking extension service worker…</div>
         <pre id="runtime-output" class="output">Waiting for the extension background service worker.</pre>
