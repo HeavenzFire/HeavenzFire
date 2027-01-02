@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { createMicroSandboxAdapterHost } = require('./microsandbox-adapter-host.cjs');
+const vm = require('node:vm');
+const { createMicroSandboxAdapterHost, RUNNER_SOURCE } = require('./microsandbox-adapter-host.cjs');
 const { attestationPayload, canonicalJson } = require('./adapter-loader.cjs');
 
 const IMAGE = 'ghcr.io/heavenzfire/node-runner@sha256:' + 'a'.repeat(64);
@@ -55,6 +56,13 @@ function request(f) {
     limits: { timeoutMs: 5000, outputBytes: 4096 }
   };
 }
+
+
+test('generated worker runner is valid JavaScript and emits real line delimiters', () => {
+  assert.doesNotThrow(() => new vm.Script(RUNNER_SOURCE));
+  assert.match(RUNNER_SOURCE, /String\\.fromCharCode\\(10\\)/);
+  assert.doesNotMatch(RUNNER_SOURCE, /process\\.stdout\\.write\\([^;]*\\+ '\\n'\\);/);
+});
 
 test('adapter host preflights the pinned MicroSandbox and signs the exact tool artifact attestation', async t => {
   const f = await fixture(t);

@@ -20,10 +20,10 @@ async function main() {
   const result = await adapter.invoke(input.arguments, input.context);
   const output = JSON.stringify({ ok: true, result });
   if (Buffer.byteLength(output, 'utf8') > input.maxOutputBytes) throw new Error('sandbox_adapter_output_limit_exceeded');
-  process.stdout.write(output + '\\n');
+  process.stdout.write(output + String.fromCharCode(10));
 }
 main().catch(error => {
-  process.stdout.write(JSON.stringify({ ok: false, error: { name: String(error.name || 'Error'), message: String(error.message || error).slice(0, 1000) } }) + '\\n');
+  process.stdout.write(JSON.stringify({ ok: false, error: { name: String(error.name || 'Error'), message: String(error.message || error).slice(0, 1000) } }) + String.fromCharCode(10));
   process.exitCode = 1;
 });
 `;
