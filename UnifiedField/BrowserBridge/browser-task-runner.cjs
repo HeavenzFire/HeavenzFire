@@ -5,12 +5,14 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer-core');
 const net = require('node:net');
+const { execFileSync } = require('node:child_process');
 
 const ROOT = __dirname;
-const EDGE_CANDIDATES = [
-  process.env.HF_BROWSER_EXECUTABLE,
-  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-  path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe')
+const CHROME_CANDIDATES = [
+  process.env.HF_CHROME_EXECUTABLE,
+  path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe')
 ].filter(Boolean);
 
 function isValidHostname(hostname) {
@@ -69,10 +71,80 @@ function validateTask(task) {
   return { task: task, url: url, origins: origins, timeoutMs: timeoutMs };
 }
 
-function findEdge() {
-  const edge = EDGE_CANDIDATES.find(function (p) { return p && fs.existsSync(p); });
-  if (!edge) throw new Error('Microsoft Edge executable not found. Set HF_BROWSER_EXECUTABLE to its full path.');
-  return edge;
+function findChrome() {
+  const chrome = CHROME_CANDIDATES.find(function (p) {
+    return p && path.basename(p).toLowerCase() === 'chrome.exe' && fs.existsSync(p);
+  });
+  if (!chrome) throw new Error('Google Chrome executable not found. Set HF_CHROME_EXECUTABLE to its full path.');
+  return path.resolve(chrome);
+}
+
+function createChromeProfileDir() {
+  const base = path.join(os.tmpdir(), 'HeavenzFire', 'ChromeProfiles');
+  fs.mkdirSync(base, { recursive: true });
+  const workerId = String(process.env.HF_BROWSER_WORKER_ID || process.pid).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+  return fs.mkdtempSync(path.join(base, 'run-' + workerId + '-'));
+}
+
+function inspectChromeProfile(profile) {
+  const names = ['lockfile', 'SingletonLock', 'SingletonCookie', 'SingletonSocket', 'DevToolsActivePort'];
+  const lockFiles = [];
+  const lockMetadata = {};
+  for (const name of names) {
+    const target = path.join(profile, name);
+    try {
+      const stat = fs.statSync(target);
+      lockFiles.push(name);
+      lockMetadata[name] = { size: stat.size, mtimeMs: stat.mtimeMs, symbolicLink: stat.isSymbolicLink() };
+    } catch {}
+  }
+  let directoryWritable = false;
+  try { fs.accessSync(profile, fs.constants.W_OK); directoryWritable = true; } catch {}
+  let ownerPids = [];
+  let processScanAvailable = false;
+  let processScanError = null;
+  if (process.platform === 'win32') {
+    const encoded = Buffer.from(path.resolve(profile), 'utf8').toString('base64');
+    const script = "$p=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + encoded + "')); " +
+      "$ids=@(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" -ErrorAction SilentlyContinue | " +
+      "Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($p,[StringComparison]::OrdinalIgnoreCase) -ge 0 } | " +
+      "Select-Object -ExpandProperty ProcessId); ConvertTo-Json -InputObject $ids -Compress";
+    try {
+      const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+        encoding: 'utf8', timeout: 2500, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore']
+      }).trim();
+      const parsed = output ? JSON.parse(output) : [];
+      ownerPids = (Array.isArray(parsed) ? parsed : [parsed]).map(Number).filter(Number.isInteger);
+      processScanAvailable = true;
+    } catch (error) {
+      processScanError = String(error && (error.code || error.message) || 'process_scan_failed').slice(0, 100);
+    }
+  }
+  return { profilePath: profile, lockFiles, lockMetadata, ownerPids, processScanAvailable, processScanError, directoryWritable };
+}
+
+function isPidAlive(pid) {
+  try { process.kill(Number(pid), 0); return true; }
+  catch (error) { return error && error.code === 'EPERM'; }
+}
+
+async function waitForPidsToExit(pids, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (pids.some(isPidAlive)) {
+    if (Date.now() >= deadline) return false;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return true;
+}
+
+function shouldRetryChromeLaunch(diagnostics) {
+  return !!diagnostics &&
+    diagnostics.processScanAvailable === true &&
+    diagnostics.directoryWritable === true &&
+    Array.isArray(diagnostics.ownerPids) &&
+    diagnostics.ownerPids.length === 0 &&
+    Array.isArray(diagnostics.lockFiles) &&
+    diagnostics.lockFiles.includes('lockfile');
 }
 
 function getChromeCdpUrl() {
@@ -100,6 +172,9 @@ async function runTask(taskInput, options) {
   let browser;
   let page;
   let connectedToPersistentChrome = false;
+  let chromeExecutable = null;
+  let browserProcess = null;
+  let launchDiagnostics = [];
   try {
     if (browserWSEndpoint) {
       browser = await puppeteer.connect({ browserWSEndpoint, defaultViewport: null });
@@ -108,31 +183,67 @@ async function runTask(taskInput, options) {
       browser = await puppeteer.connect({ browserURL: cdpUrl, defaultViewport: null });
       connectedToPersistentChrome = true;
     } else {
-      let launchError;
+      chromeExecutable = findChrome();
+      const configuredLaunchTimeout = Number(process.env.HF_CHROME_LAUNCH_TIMEOUT_MS || 30000);
+      const launchTimeoutMs = Number.isInteger(configuredLaunchTimeout) && configuredLaunchTimeout >= 10000 && configuredLaunchTimeout <= 60000
+        ? configuredLaunchTimeout : 30000;
+      let launchError = null;
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-browser-task-'));
+        profile = createChromeProfileDir();
+        const launchStarted = Date.now();
         try {
           browser = await puppeteer.launch({
-            executablePath: findEdge(),
+            executablePath: chromeExecutable,
             headless: true,
             userDataDir: profile,
-            timeout: 10000,
-            protocolTimeout: 5000,
+            timeout: launchTimeoutMs,
+            protocolTimeout: 10000,
+            dumpio: process.env.HF_BROWSER_DIAGNOSTICS === '1',
             args: [
               '--disable-background-networking', '--disable-component-update', '--disable-sync',
               '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--no-proxy-server'
             ]
           });
+          browserProcess = browser.process();
+          launchDiagnostics.push({
+            attempt: attempt + 1, outcome: 'started', durationMs: Date.now() - launchStarted,
+            profilePath: profile, chromeExecutable, chromePid: browserProcess && browserProcess.pid || null
+          });
           launchError = null;
           break;
         } catch (error) {
           launchError = error;
-          if (attempt === 1 || !/browser is already running for/i.test(String(error && error.message || error))) throw error;
+          const message = String(error && error.message || error);
+          const diagnostics = /browser is already running for/i.test(message) ? inspectChromeProfile(profile) : null;
+          launchDiagnostics.push({
+            attempt: attempt + 1, outcome: 'failed', durationMs: Date.now() - launchStarted,
+            profilePath: profile, chromeExecutable, error: message.slice(0, 500), lockDiagnostics: diagnostics
+          });
+          if (attempt === 1 || !diagnostics || diagnostics.processScanAvailable !== true) throw error;
+          let safeToRetry = shouldRetryChromeLaunch(diagnostics);
+          if (!safeToRetry && diagnostics.ownerPids.length > 0) {
+            const ownersExited = await waitForPidsToExit(diagnostics.ownerPids, 3000);
+            const afterExit = ownersExited ? inspectChromeProfile(profile) : null;
+            safeToRetry = !!afterExit && afterExit.processScanAvailable === true &&
+              afterExit.ownerPids.length === 0 && afterExit.directoryWritable === true;
+            if (safeToRetry && afterExit.lockFiles.includes('lockfile')) {
+              try { fs.rmSync(path.join(profile, 'lockfile'), { force: true }); } catch {}
+            }
+            launchDiagnostics.push({ attempt: attempt + 1, ownerWaitCompleted: ownersExited, postWaitDiagnostics: afterExit });
+          } else if (safeToRetry) {
+            try { fs.rmSync(path.join(profile, 'lockfile'), { force: true }); } catch {}
+            launchDiagnostics.push({ attempt: attempt + 1, retryReason: 'stale_lockfile_no_matching_chrome_owner' });
+          }
+          if (!safeToRetry) {
+            const lockError = new Error('CHROME_PROFILE_LOCK_UNRESOLVED: ' + JSON.stringify(diagnostics));
+            lockError.code = 'CHROME_PROFILE_LOCK_UNRESOLVED';
+            throw lockError;
+          }
           try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
           profile = null;
         }
       }
-      if (launchError) throw launchError;
+      if (launchError && !browser) throw launchError;
     }
     page = await browser.newPage();
     await page.bringToFront();
@@ -199,7 +310,9 @@ async function runTask(taskInput, options) {
       schema: 'heavenzfire.browser-task-result.v1',
       taskId: task.id,
       status: 'PASS',
-      browser: (cdpUrl || browserWSEndpoint) ? 'Google Chrome visible, persistent automation profile' : 'Microsoft Edge headless, isolated temporary profile',
+      browser: (cdpUrl || browserWSEndpoint) ? 'Google Chrome visible, persistent automation profile' : 'Google Chrome headless, isolated per-run/per-worker profile',
+      chromeExecutable: chromeExecutable ? path.basename(chromeExecutable) : null,
+      launchDiagnostics: launchDiagnostics,
       finalUrl: page.url(),
       pageTitle: await page.title(),
       extractedText,
@@ -218,7 +331,8 @@ async function runTask(taskInput, options) {
       taskId: task.id,
       status: 'FAIL',
       durationMs: Date.now() - started,
-      error: String(error && error.message || error).slice(0, 300),
+      error: String(error && error.message || error).slice(0, 1000),
+      launchDiagnostics: launchDiagnostics,
       blockedOrigins: Array.from(blockedOrigins).sort(),
       externalCallsAllowed: false
     };
@@ -227,9 +341,27 @@ async function runTask(taskInput, options) {
   } finally {
     if (page && !keepPageOpen) { try { await page.close(); } catch {} }
     if (browser) {
-      try { if (connectedToPersistentChrome) browser.disconnect(); else await browser.close(); } catch {}
+      try {
+        if (connectedToPersistentChrome) browser.disconnect();
+        else {
+          await browser.close();
+          const exited = await waitForPidsToExit(browserProcess && browserProcess.pid ? [browserProcess.pid] : [], 5000);
+          if (!exited) launchDiagnostics.push({ cleanup: 'profile_preserved_chrome_process_still_alive', chromePid: browserProcess && browserProcess.pid || null, profilePath: profile });
+        }
+      } catch (error) {
+        launchDiagnostics.push({ cleanup: 'browser_close_error', error: String(error && error.message || error).slice(0, 200), profilePath: profile });
+      }
     }
-    if (profile) { try { fs.rmSync(profile, { recursive: true, force: true }); } catch {} }
+    if (profile) {
+      let safeToRemove = false;
+      if (browserProcess && browserProcess.exitCode !== null) safeToRemove = true;
+      if (!safeToRemove && process.platform === 'win32') {
+        const diagnostics = inspectChromeProfile(profile);
+        safeToRemove = diagnostics.processScanAvailable === true && diagnostics.ownerPids.length === 0;
+        if (!safeToRemove) launchDiagnostics.push({ cleanup: 'profile_preserved_owner_unverified', profilePath: profile, lockDiagnostics: diagnostics });
+      }
+      if (safeToRemove) { try { fs.rmSync(profile, { recursive: true, force: true }); } catch {} }
+    }
   }
 }
 
@@ -255,4 +387,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { validateTask: validateTask, runTask: runTask };
+module.exports = { validateTask: validateTask, runTask: runTask, createChromeProfileDir: createChromeProfileDir, inspectChromeProfile: inspectChromeProfile, shouldRetryChromeLaunch: shouldRetryChromeLaunch };

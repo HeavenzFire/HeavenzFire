@@ -116,8 +116,10 @@ function createPeerLinkHub(options = {}) {
     } catch (error) {
       if (originalSize !== undefined) {
         try {
-          fs.ftruncateSync(fd, originalSize);
-          fs.fsyncSync(fd);
+          fs.closeSync(fd);
+          fs.truncateSync(journalPath, originalSize);
+          const rollbackFd = fs.openSync(journalPath, 'r+');
+          try { fs.fsyncSync(rollbackFd); } finally { fs.closeSync(rollbackFd); }
         } catch (rollbackError) {
           journalWriteFault = rollbackError;
         }

@@ -49,7 +49,7 @@ const createGuardianWatch = fieldCoreModules.guardian.exports.createGuardianWatc
 const { runTask: runBrowserTask, validateTask: validateBrowserTask } = require('./browser-task-runner.cjs');
 const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
 
-const HOME = path.resolve(process.env.USERPROFILE || os.homedir(), 'HeavenzFire');
+const HOME = path.resolve(process.env.HF_BROWSER_HOME || process.env.USERPROFILE || os.homedir(), 'HeavenzFire');
 const PORT = Number(process.env.HF_BROWSER_BRIDGE_PORT || 18795);
 const INFERENCE_URL = process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11801';
 if (strictLocalOnly()) assertLoopbackUrl(INFERENCE_URL, 'browser_bridge_inference');

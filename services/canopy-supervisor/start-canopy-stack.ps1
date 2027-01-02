@@ -21,14 +21,19 @@ function Get-OrCreateDpapiSecret([string]$Name) {
     $plainBytes = [System.Security.Cryptography.ProtectedData]::Unprotect($cipher,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser)
     try { $plain = [System.Text.Encoding]::UTF8.GetString($plainBytes) }
     finally { [Array]::Clear($cipher,0,$cipher.Length); [Array]::Clear($plainBytes,0,$plainBytes.Length) }
-    if ($Name -ne 'approval-hmac') { return $plain }
-    try {
-      $decoded = [Convert]::FromBase64String($plain)
-      if ($decoded.Length -eq 32) { [Array]::Clear($decoded,0,$decoded.Length); return $plain }
-      [Array]::Clear($decoded,0,$decoded.Length)
-    } catch {}
-    Remove-Item -LiteralPath $file -Force
-    $plain = $null
+    if ($Name -eq 'approval-hmac') {
+      try {
+        $decoded = [Convert]::FromBase64String($plain)
+        $valid = ($decoded.Length -eq 32)
+        [Array]::Clear($decoded,0,$decoded.Length)
+        if ($valid) { return $plain }
+      } catch {}
+      throw 'existing_approval_hmac_dpapi_secret_invalid; preserved_without_rotation'
+    }
+    if ($plain.Length -ne 64 -or $plain -notmatch '^[a-f0-9]+$') {
+      throw ('existing_' + $Name + '_dpapi_secret_invalid; preserved_without_rotation')
+    }
+    return $plain
   }
   $bytes = New-Object byte[] 32
   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -45,7 +50,6 @@ function Get-OrCreateDpapiSecret([string]$Name) {
     $plain = $null
   }
 }
-
 function Get-Listener([int]$Port) {
   Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue | Select-Object -First 1
 }
@@ -69,9 +73,7 @@ function Start-Guardian([int]$Port,[string]$ScriptPath) {
       $health = Invoke-RestMethod ("http://127.0.0.1:{0}/health" -f $Port) -TimeoutSec 2
       if ($health.ok -eq $true) { return [int]$existing.OwningProcess }
     } catch {}
-    Stop-Process -Id ([int]$existing.OwningProcess) -Force
-    for ($i=0; $i -lt 10 -and (Get-Listener $Port); $i++) { Start-Sleep -Milliseconds 300 }
-    if (Get-Listener $Port) { throw "guardian_port_$($Port)_did_not_release" }
+    throw 'existing_guardian_unhealthy; process_preserved_without_termination'
   }
   $stdout = Join-Path $logRoot 'guardian.out.log'
   $stderr = Join-Path $logRoot 'guardian.err.log'

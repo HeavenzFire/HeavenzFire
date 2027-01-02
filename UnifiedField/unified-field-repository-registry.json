@@ -65,8 +65,9 @@
       "id": "edge-extensions",
       "repository": "HeavenzFire/MicrosoftEdge-Extensions",
       "role": "browser-integration-candidate",
-      "status": "candidate-review-required",
-      "evidence": "repository metadata"
+      "status": "excluded-owner-policy",
+      "integrationStatus": "excluded-no-runtime-use",
+      "evidence": "Historical repository reference only. Microsoft Edge is permanently excluded by owner policy; no runtime adapter, extension, or browser invocation is permitted."
     },
     {
       "id": "multimodal-root",
@@ -169,9 +170,9 @@
       "id": "edge-extensions-upstream-samples",
       "repository": "HeavenzFire/MicrosoftEdge-Extensions",
       "role": "browser-extension-community-samples",
-      "status": "dependency_only",
-      "integrationStatus": "not-a-custom-extension-adapter",
-      "evidence": "README describes the MicrosoftEdge-Extensions community repository for sample code, issues, and discussions. The inspected package.json is generic workspace metadata with a placeholder test script; no root manifest.json was found. Do not treat this repository itself as a finished HeavenzFire extension.",
+      "status": "excluded-owner-policy",
+      "integrationStatus": "excluded-no-runtime-use",
+      "evidence": "Historical community-sample reference only. Microsoft Edge is permanently excluded by owner policy; this repository is not installed or invoked as a HeavenzFire extension.",
       "sourceRefs": [
         "https://github.com/HeavenzFire/MicrosoftEdge-Extensions/blob/main/README.md",
         "https://github.com/HeavenzFire/MicrosoftEdge-Extensions/blob/main/package.json"

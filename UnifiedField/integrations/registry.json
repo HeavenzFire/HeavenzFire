@@ -1,6 +1,6 @@
 {
   "schema_version": "heavenzfire.integration-registry.v1",
-  "updated_at": "2026-11-04",
+  "updated_at": "2026-12-28",
   "source_repository": "HeavenzFire/HeavenzFire",
   "policy": {
     "default_network_access": "deny",
@@ -27,7 +27,15 @@
       "evidence": [
         "UnifiedField/TermuxAgent/README.md"
       ],
-      "notes": "Loopback inference and bounded scheduler; live runtime is device-dependent."
+      "notes": "Read-only local inference inventory verified by independent InferenceFabric /v1/models and IPv6-loopback Ollama CLI model lists; two source models, no generation or downloads.",
+      "adapter_id": "local-inference",
+      "handler": "ollama_inventory",
+      "adapter_status": "implemented",
+      "runtime_status": "live_readonly_verified",
+      "authorization": "owner_loopback_only",
+      "verification_route": "inference-fabric-models-vs-ollama-cli-list",
+      "endpoint": "http://127.0.0.1:11820/v1/models",
+      "provider_endpoint": "http://[::1]:11434"
     },
     {
       "id": "digital-brain",
@@ -38,7 +46,12 @@
       "evidence": [
         "UnifiedField/QuantumLab/HeavenzFire-DigitalBrain-Server.cjs"
       ],
-      "notes": "64 sampled gyroid-level-set nodes and recurrent/spatial graph; computational prototype, not biological neural tissue."
+      "notes": "64 sampled gyroid-level-set nodes and recurrent/spatial graph; computational prototype, not biological neural tissue.",
+      "adapter_id": "digital-brain",
+      "handler": "digital_brain",
+      "adapter_status": "mapped_pending_handler",
+      "runtime_status": "not_live",
+      "authorization": "owner_local_code_only"
     },
     {
       "id": "opencv-camera",
@@ -49,7 +62,12 @@
       "evidence": [
         "UnifiedField/QuantumLab/HeavenzFire-Avatar-Vision.py"
       ],
-      "notes": "Face/person bounding boxes and brightness only; no semantic VLM."
+      "notes": "Face/person bounding boxes and brightness only; no semantic VLM.",
+      "adapter_id": "opencv-camera",
+      "handler": "opencv_camera",
+      "adapter_status": "mapped_excluded_pending_consent",
+      "runtime_status": "excluded",
+      "authorization": "explicit_camera_consent_required"
     },
     {
       "id": "github",
@@ -60,7 +78,12 @@
       "evidence": [
         "UnifiedField/TermuxAgent/README.md"
       ],
-      "notes": "Read API plus separate opt-in branch-scoped writes."
+      "notes": "Read API plus separate opt-in branch-scoped writes.",
+      "adapter_id": "github",
+      "handler": "github_connector",
+      "adapter_status": "mapped_existing_connector",
+      "runtime_status": "live",
+      "authorization": "owner_repository_branch_only"
     },
     {
       "id": "web-observer",
@@ -71,7 +94,12 @@
       "evidence": [
         "https://github.com/HeavenzFire/HeavenzFire/pull/140"
       ],
-      "notes": "Draft PR only; text and caption observation, no visual inspection."
+      "notes": "Draft PR only; text and caption observation, no visual inspection.",
+      "adapter_id": "web-observer",
+      "handler": "web_browse",
+      "adapter_status": "mapped_existing_tool",
+      "runtime_status": "live_legacy_runtime_new_branch_fix_not_loaded",
+      "authorization": "safe_http_policy"
     },
     {
       "id": "shared-task-ledger",
@@ -82,7 +110,12 @@
       "evidence": [
         "https://github.com/HeavenzFire/UnifiedCodebase/pull/16"
       ],
-      "notes": "Merged persistence primitives; not yet canonical distributed service."
+      "notes": "Merged persistence primitives; not yet canonical distributed service.",
+      "adapter_id": "shared-task-ledger",
+      "handler": "integrity_ledger",
+      "adapter_status": "mapped_existing_tools",
+      "runtime_status": "live_verified",
+      "authorization": "owner_local_integrity"
     },
     {
       "id": "orloj",
@@ -93,7 +126,12 @@
       "evidence": [
         "https://github.com/HeavenzFire/HeavenzFire/pull/128"
       ],
-      "notes": "Approved-task gated loopback adapter; live worker path unverified."
+      "notes": "Approved-task gated loopback adapter; live worker path unverified.",
+      "adapter_id": "orloj",
+      "handler": "orchestrator_health",
+      "adapter_status": "mapped_existing_tools",
+      "runtime_status": "live_verified",
+      "authorization": "owner_loopback_only"
     },
     {
       "id": "opensource-ai-hub",
@@ -104,7 +142,12 @@
       "evidence": [
         "https://github.com/HeavenzFire/OpenSourceAIHub/pull/1"
       ],
-      "notes": "Draft proposal transport; live service unverified."
+      "notes": "Draft proposal transport; live service unverified.",
+      "adapter_id": "opensource-ai-hub",
+      "handler": "external_service_pending",
+      "adapter_status": "mapped_excluded_pending_authorization",
+      "runtime_status": "excluded",
+      "authorization": "external_service_authorization_required"
     },
     {
       "id": "browser-bridge",
@@ -115,7 +158,12 @@
       "evidence": [
         "UnifiedField/UNIFIED-FIELD-ARCHITECTURE.md"
       ],
-      "notes": "User-reviewed browser proposal prototype; install smoke test pending."
+      "notes": "User-reviewed browser proposal prototype; install smoke test pending.",
+      "adapter_id": "browser-bridge",
+      "handler": "browser_task",
+      "adapter_status": "mapped_branch_tested",
+      "runtime_status": "branch_tested_not_loaded",
+      "authorization": "owner_local_google_chrome_only"
     },
     {
       "id": "elysium-gemini",
@@ -126,7 +174,12 @@
       "evidence": [
         "UnifiedField/UNIFIED-FIELD-ARCHITECTURE.md"
       ],
-      "notes": "Review key exposure, API version, and network binding before use."
+      "notes": "Review key exposure, API version, and network binding before use.",
+      "adapter_id": "elysium-gemini",
+      "handler": "ternary_consensus",
+      "adapter_status": "mapped_pending_credentials",
+      "runtime_status": "pending_provisioning",
+      "authorization": "owner_provisioned_gemini_key_required_no_spend"
     },
     {
       "id": "gyroid-toroid-research",
@@ -138,7 +191,12 @@
         "https://github.com/HeavenzFire/EntangledMultimodalSystem-3/blob/main/neuromorphic_topology.py",
         "https://github.com/HeavenzFire/-JUDGEMENT-DAY-/blob/main/topological_kernel.py"
       ],
-      "notes": "Independent implementations; numerical and baseline comparison required."
+      "notes": "Independent implementations; numerical and baseline comparison required.",
+      "adapter_id": "gyroid-toroid-research",
+      "handler": "gyroid_research",
+      "adapter_status": "mapped_pending_handler",
+      "runtime_status": "not_live",
+      "authorization": "owner_local_code_only"
     },
     {
       "id": "biosignal-ingestion",
@@ -147,7 +205,12 @@
       "contract": "heavenzfire.biosignal.v1",
       "status": "discovered",
       "evidence": [],
-      "notes": "No connected sensor or live signal source verified."
+      "notes": "No connected sensor or live signal source verified.",
+      "adapter_id": "biosignal-ingestion",
+      "handler": "biosignal_sensor",
+      "adapter_status": "mapped_excluded_pending_authorization",
+      "runtime_status": "excluded",
+      "authorization": "consented_sensor_required"
     },
     {
       "id": "audio-video-perception",
@@ -156,7 +219,12 @@
       "contract": "heavenzfire.audio.v1 / heavenzfire.video.v1",
       "status": "discovered",
       "evidence": [],
-      "notes": "Requires capture source, timestamp alignment, and genuine audio/vision models."
+      "notes": "Requires capture source, timestamp alignment, and genuine audio/vision models.",
+      "adapter_id": "audio-video-perception",
+      "handler": "av_capture",
+      "adapter_status": "mapped_excluded_pending_consent",
+      "runtime_status": "excluded",
+      "authorization": "explicit_microphone_camera_consent_required"
     },
     {
       "id": "fpga-mesh",
@@ -167,7 +235,81 @@
       "evidence": [
         "UnifiedField/UNIFIED-FIELD-ARCHITECTURE.md"
       ],
-      "notes": "Design-level evidence only; hardware-in-loop verification required."
+      "notes": "Design-level evidence only; hardware-in-loop verification required.",
+      "adapter_id": "fpga-mesh",
+      "handler": "fpga_hardware",
+      "adapter_status": "mapped_excluded_pending_hardware",
+      "runtime_status": "excluded",
+      "authorization": "owner_hardware_provisioning_required"
+    },
+    {
+      "id": "iot-policy-core",
+      "domain": "iot-policy",
+      "component": "heavenzfire_iot/matter_thread/core.py",
+      "contract": "heavenzfire.iot-policy.v1",
+      "status": "implemented",
+      "evidence": [
+        "heavenzfire_iot/matter_thread/core.py",
+        "workers/iot-1-legion/README.md"
+      ],
+      "notes": "Owner-scoped Matter/Thread policy registry. No device instances are enrolled; no discovery, scan, enrollment, or control is performed.",
+      "adapter_id": "iot-policy-core",
+      "handler": "iot_policy_registry",
+      "adapter_status": "mapped_policy_only",
+      "runtime_status": "policy_only_no_enrolled_devices",
+      "authorization": "owner_id_and_explicit_device_enrollment_required"
+    },
+    {
+      "id": "rd-pipeline",
+      "domain": "agent-orchestration",
+      "component": "UnifiedField/PeerLink/rd-pipeline.cjs",
+      "contract": "heavenzfire.rd-pipeline.v1",
+      "status": "implemented",
+      "evidence": [
+        "UnifiedField/PeerLink/rd-pipeline.cjs",
+        "UnifiedField/PeerLink/rd-pipeline.test.cjs",
+        ".github/workflows/rd-pipeline.yml"
+      ],
+      "notes": "Finite owner-invoked local-first pipeline using the canonical ternary bridge. GitHub workflow is manual-only/read-only; no model install, provider call, artifact upload, or branch write-back.",
+      "adapter_id": "rd-pipeline",
+      "handler": "canonical_ternary_bridge",
+      "adapter_status": "mapped_branch_only_manual",
+      "runtime_status": "branch_only_manual",
+      "authorization": "owner_branch_only_no_automatic_execution"
+    },
+    {
+      "id": "local-worker-pool",
+      "domain": "local-agent-execution",
+      "component": "UnifiedField/PeerLink/seat-runner.cjs",
+      "contract": "heavenzfire.local-worker-pool.v1",
+      "status": "implemented",
+      "evidence": [
+        "UnifiedField/PeerLink/seat-runner.cjs",
+        "UnifiedField/PeerLink/seat-runner.test.cjs"
+      ],
+      "notes": "Up to 48 local execution slots, distinct from the nine-seat GPT/Gemini/Muse council and the 49 security-tool adapters. Loopback-only, external provider keys ignored, polling requires a finite duration. Branch tests use fixtures; no worker pool was started.",
+      "adapter_id": "local-worker-pool",
+      "handler": "seat_runner",
+      "adapter_status": "mapped_branch_tested",
+      "runtime_status": "branch_tested_not_loaded",
+      "authorization": "owner_loopback_only_no_remote_provider"
+    },
+    {
+      "id": "seat-autopilot-orphaned",
+      "domain": "local-agent-execution",
+      "component": "C:/Users/rucke/HeavenzFire/e2e-light/UnifiedField/SeatPipeline/seat-autopilot.cjs",
+      "contract": "heavenzfire.seat-autopilot-runtime.v1",
+      "status": "discovered",
+      "evidence": [
+        "Windows Scheduled Task: HeavenzFire-SeatPipeline-Autopilot",
+        "task action references Start-SeatAutopilot.ps1; source file not found under C:/Users/rucke/HeavenzFire"
+      ],
+      "notes": "Scheduled task reports Running but LastTaskResult=0x800710e0; referenced PowerShell and Node source files were not found in the owner workspace, and no matching Node process was present at verification. Do not stop, restart, or recreate without owner review.",
+      "adapter_id": "seat-autopilot-orphaned",
+      "handler": "seat_autopilot_source_recovery",
+      "adapter_status": "mapped_pending_source_recovery",
+      "runtime_status": "orphaned_runtime_source_missing",
+      "authorization": "owner_local_task_exists_source_missing_control_not_authorized"
     }
   ],
   "completeness_registry": {

@@ -5,10 +5,8 @@ const SEAT_DATA=[
 ["gemini","Gemini","Research organ / long-context analysis",["research-long-context","synthesis"],"cloud","unbriefed","not-measured"],
 ["qwen-local","Qwen","Sovereign local organ / private reasoning",["local-private","offline-reasoning"],"local","unbriefed","not-measured"],
 ["deepseek","DeepSeek","Adversarial organ / mathematics and counterexample reasoning",["math-adversary","adversarial-review"],"cloud","unbriefed","not-measured"],
-["microsoft-copilot","Microsoft Copilot","Windows organ / desktop and operating-system workflows",["windows","desktop"],"cloud","unbriefed","not-measured"],
 ["monica","Monica","Aggregator organ / independent synthesis and tie-break support",["tie-break","aggregation"],"cloud","unbriefed","not-measured"],
 ["merlin","Merlin","Aggregator organ / alternate synthesis and tie-break support",["tie-break","aggregation"],"cloud","unbriefed","not-measured"],
-["github-copilot","Copilot on GitHub","Repository organ / code-context and GitHub workflows",["github","build","review"],"cloud","unbriefed","not-measured"],
 ["meta-ai","Meta AI","Studio organ / creative and media work",["studio-media","creative"],"cloud","unbriefed","not-measured"],
 ["meta-facebook","Meta on Facebook","Social-surface organ / Facebook-specific context",["social","facebook"],"browser","unbriefed","not-measured"],
 ["perplexity","Perplexity","Cited research organ / source discovery and citation",["research-cited","source-audit"],"cloud","unbriefed","not-measured"]
@@ -16,10 +14,10 @@ const SEAT_DATA=[
 export const SEATS=Object.freeze(SEAT_DATA.map(([id,name,organ,capabilities,sovereignty,status,measurement])=>Object.freeze({id,name,organ,capabilities:Object.freeze(capabilities.slice()),sovereignty,status,measurement})));
 export const TASK_KINDS=Object.freeze(["build","verify","research-cited","research-long-context","math-adversary","local-private","windows","github","studio-media","social","tie-break","record"]);
 const ROUTES={
-"build":["gpt","muse","deepseek"],"verify":["muse","gpt","deepseek"],"research-cited":["perplexity","muse","deepseek"],"research-long-context":["gemini","muse","deepseek"],"math-adversary":["deepseek","muse","gpt"],"local-private":["qwen-local","muse","deepseek"],"windows":["microsoft-copilot","muse","deepseek"],"github":["github-copilot","muse","deepseek"],"studio-media":["meta-ai","muse","deepseek"],"social":["meta-facebook","muse","deepseek"],"tie-break":["monica","muse","merlin"],"record":["muse","gpt","deepseek"]
+"build":["gpt","muse","deepseek"],"verify":["muse","gpt","deepseek"],"research-cited":["perplexity","muse","deepseek"],"research-long-context":["gemini","muse","deepseek"],"math-adversary":["deepseek","muse","gpt"],"local-private":["qwen-local","muse","deepseek"],"windows":["qwen-local","muse","deepseek"],"github":["gpt","muse","deepseek"],"studio-media":["meta-ai","muse","deepseek"],"social":["meta-facebook","muse","deepseek"],"tie-break":["monica","muse","merlin"],"record":["muse","gpt","deepseek"]
 };
 const STAFFING={
-"architect":["gpt","gemini"],"planner":["gpt","monica"],"researcher":["gemini","perplexity"],"requirements":["gpt","microsoft-copilot"],"designer":["meta-ai","gpt"],"builder":["gpt","github-copilot","qwen-local"],"integrator":["gpt","github-copilot"],"test-engineer":["deepseek","gpt"],"security-reviewer":["muse","deepseek"],"adversarial-verifier":["deepseek","muse"],"reliability-engineer":["qwen-local","gpt"],"performance-analyst":["deepseek","gemini"],"documentation":["gpt","gemini"],"evidence-auditor":["muse","perplexity"],"release-manager":["muse","github-copilot"],"synthesis":["monica","merlin","gpt"]
+"architect":["gpt","gemini"],"planner":["gpt","monica"],"researcher":["gemini","perplexity"],"requirements":["gpt","muse"],"designer":["meta-ai","gpt"],"builder":["gpt","qwen-local"],"integrator":["gpt","muse"],"test-engineer":["deepseek","gpt"],"security-reviewer":["muse","deepseek"],"adversarial-verifier":["deepseek","muse"],"reliability-engineer":["qwen-local","gpt"],"performance-analyst":["deepseek","gemini"],"documentation":["gpt","gemini"],"evidence-auditor":["muse","perplexity"],"release-manager":["muse","gpt"],"synthesis":["monica","merlin","gpt"]
 };
 function assert(ok,msg){if(!ok)throw new TypeError(msg);}
 function canonical(v){if(Array.isArray(v))return"["+v.map(canonical).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";return JSON.stringify(v);}

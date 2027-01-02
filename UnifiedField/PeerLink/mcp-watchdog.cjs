@@ -78,8 +78,22 @@ async function acquireLock(lockPath) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       let lock;
-      try { lock = JSON.parse(await fsp.readFile(lockPath, 'utf8')); }
-      catch { throw new Error('watchdog_lock_corrupt'); }
+      let readFailure = null;
+      for (let readAttempt = 0; readAttempt < 10; readAttempt++) {
+        try {
+          lock = JSON.parse(await fsp.readFile(lockPath, 'utf8'));
+          readFailure = null;
+          break;
+        } catch (readError) {
+          readFailure = readError;
+          if (readError.code === 'ENOENT') break;
+          if (readAttempt < 9) await new Promise(resolve => setTimeout(resolve, 10));
+        }
+      }
+      if (!lock) {
+        if (readFailure?.code === 'ENOENT') continue;
+        throw new Error('watchdog_lock_corrupt');
+      }
       if (processAlive(lock.pid)) return false;
       await fsp.unlink(lockPath).catch(unlinkError => {
         if (unlinkError.code !== 'ENOENT') throw unlinkError;
@@ -201,9 +215,12 @@ class WatchdogController {
 }
 
 function readVerifier(verifierPath) {
-  const hash = fs.readFileSync(verifierPath, 'utf8').trim().toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('owner_credential_hash_invalid');
-  return hash;
+  const candidates = [path.join(path.dirname(verifierPath), 'mcp-token.verifier'), verifierPath];
+  const values = candidates.filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file, 'utf8').trim().toLowerCase());
+  if (values.length === 0) throw new Error('owner_credential_verifier_missing');
+  if (values.some(value => !/^[a-f0-9]+$/.test(value) || value.length !== 64)) throw new Error('owner_credential_hash_invalid');
+  if (values.some(value => value !== values[0])) throw new Error('owner_credential_verifiers_conflict');
+  return values[0];
 }
 
 function createAuditWriter(auditPath, output = () => {}) {
@@ -238,6 +255,7 @@ function createWindowsController() {
         HF_MCP_PORT: String(PORT),
         HF_MCP_ROOT: root,
         HF_MCP_TOKEN_HASH: expectedVerifier,
+        HF_MCP_OWNER_TOKEN_HASH: expectedVerifier,
         HF_MCP_WATCHDOG_STATUS: 'supervised'
       };
       delete env.HF_MCP_TOKEN;

@@ -1,5 +1,12 @@
 'use strict';
 
+function fixtureToken(label, length = 48) {
+  const prefix = 'fixture-' + label + '-';
+  const suffix = Array.from({ length: Math.max(0, length - prefix.length) }, (_, i) => String.fromCharCode(65 + (i % 26))).join('');
+  return (prefix + suffix).slice(0, length);
+}
+
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,116 +17,47 @@ const { createTaskLedger } = require('./task-ledger.cjs');
 const { invokePeerLinkRuntime } = require('../PeerLink/peerlink-client.cjs');
 const { createPeerLinkHub } = require('../PeerLink/peerlink-hub.cjs');
 const { createPeerLinkAgent } = require('../PeerLink/peerlink-agent.cjs');
+const { createCapacityGovernor } = require('../../shared/runtime/capacity-governor.cjs');
 const crypto = require('node:crypto');
 const ROLE_SIGNAL_FIXTURE = 'boundary interface component prerequisite completion step supplied unknown evidence requirement pass fail producer consumer state propose change file contract test expected negative threat mitigation counterexample failure recovery detection metric baseline measurement precondition rollback procedure independent proof status required evidence gate blocked hold risk action';
 
 function roleOutputFor(roleId) {
-  if (roleId === 'architect') return [
-    'COMPONENTS: orchestrator; inference runtime',
-    'BOUNDARIES: orchestrator owns approval and dispatch; inference runtime owns model execution',
-    'INTERFACES: orchestrator sends role prompts to inference runtime and stores returned checkpoints',
-    'UNKNOWNS: runtime health and semantic correctness require independent evidence'
-  ].join('\n');
-  if (roleId === 'planner') return [
-    'STEP-1 | PREREQUISITE: approved task proposal | ACTION: validate the sixteen-role manifest and dependency graph | OWNER: orchestrator | COMPLETION: all sixteen role IDs and prerequisites pass validation',
-    'STEP-2 | PREREQUISITE: validated role graph | ACTION: dispatch each role only after its prerequisites complete | OWNER: dispatcher | COMPLETION: every role has a terminal checkpoint',
-    'STEP-3 | PREREQUISITE: terminal role checkpoints | ACTION: reconcile results and preserve verification gaps | OWNER: synthesis | COMPLETION: task record contains results and an explicit evidence status'
-  ].join('\n');
-  if (roleId === 'designer') return [
-    'PRODUCER: orchestrator',
-    'CONSUMER: inference runtime',
-    'STATE: approved task transitions to running after trusted approval',
-    'FAILURE: a closed dependency link prevents role dispatch before inference'
-  ].join('\n');
-  if (roleId === 'security-reviewer') return [
-    'ASSET: orchestrator task API | TRUST BOUNDARY: loopback listener and trusted approval verifier | THREAT: unauthorized task execution | IMPACT: unapproved local work may execute | MITIGATION: require task-bound approval evidence | NEGATIVE TEST: submit approval without verifier evidence | STATUS: SOURCE_ASSERTED',
-    'ASSET: shared registry | TRUST BOUNDARY: local file lock and owner lease | THREAT: concurrent task claim | IMPACT: duplicate work or conflicting results | MITIGATION: exclusive lock and idempotency key | NEGATIVE TEST: two workers claim one task | STATUS: SOURCE_ASSERTED',
-    'ASSET: nodlink controls | TRUST BOUNDARY: authenticated topology API | THREAT: unauthorized valve mutation | IMPACT: dispatch path changes | MITIGATION: bearer auth and endpoint validation | NEGATIVE TEST: invalid valve endpoint | STATUS: SOURCE_ASSERTED'
-  ].join('\n');
-  if (roleId === 'adversarial-verifier') return [
-    'CLAIM: the orchestrator dispatches approved tasks only through available dependency links',
-    'COUNTEREXAMPLE: close every braid strand on one required dependency and attempt dispatch',
-    'NEGATIVE TEST: submit a valid approved task while the dependency route is blocked',
-    'EXPECTED REJECTION: the run endpoint returns topology_dependencies_blocked before a shared lease is claimed',
-    'FAILURE CONDITION: any role is dispatched despite the blocked dependency; retain the task ledger and response as evidence'
-  ].join('\n');
-  if (roleId === 'evidence-auditor') return [
-    'CLAIM: a successful role run records all role outputs and a shared-registry terminal state',
-    'SOURCE: orchestrator task ledger, role checkpoint journal, and shared task registry record',
-    'INDEPENDENT_PROOF: independently replay the tests and verify the recorded SHA-256 artifacts',
-    'STATUS: ASSERTED',
-    'REQUIRED_EVIDENCE: retain the test report, artifact fingerprints, and an independent review'
-  ].join('\n');
-  if (roleId === 'researcher') return [
-    'SUPPLIED FACTS: The test fixture marks orchestrator and inference runtime as VERIFIED; the task request supplies no source revision or quantum experiment artifact.',
-    'INFERENCES: A complete role run may permit later verification, but role completion alone does not establish candidate correctness.',
-    'UNKNOWNS: The candidate revision, independent reviewer identity, and actual verification evidence are not supplied.',
-    'EVIDENCE REQUIRED: Retain the task ledger, regression test report, and independent verification log as evidence artifacts.'
-  ].join('\n');
-  if (roleId === 'test-engineer') return [
-    'TEST ID: TST-UFTCP-01',
-    'PRECONDITIONS: The task is approved and the candidate revision is immutable before execution.',
-    'ACTION: Submit the role run and request verification with an exact candidate revision binding.',
-    'EXPECTED RESULT: Role checkpoints persist and verification remains ABSTAIN until independent evidence is supplied.',
-    'NEGATIVE CASE: Change the reviewed revision and confirm verification abstains on revision mismatch.',
-    'EVIDENCE ARTIFACT: Retain a JSON test report and task ledger log with the response assertions.',
-    'EXECUTION STATUS: PROPOSED'
-  ].join('\n');
-  if (roleId === 'integrator') return [
-    'PRODUCER: builder role',
-    'CONSUMER: integrator role',
-    'CONTRACT: builder supplies three proposed file changes with dependencies and verification checks',
-    'MISMATCH: no mismatch is established by supplied evidence; compatibility remains unverified',
-    'ORDERING: integrator runs only after builder completes',
-    'INTEGRATION CHECK: assert builder paths are allowlisted and builder status is completed before integrator dispatch'
-  ].join('\n');
-  if (roleId === 'requirements') return [
-    'REQ-1 | REQUIREMENT: every role must return its specific deliverable | PASS: all required fields are present | FAIL: any required field is missing',
-    'REQ-2 | REQUIREMENT: dependent roles run only after prerequisites complete | PASS: every prerequisite is completed | FAIL: any prerequisite is incomplete',
-    'REQ-3 | REQUIREMENT: runtime claims require retained independent evidence | PASS: each claim links to an artifact | FAIL: any claim lacks evidence'
-  ].join('\n');
-  if (roleId === 'builder') return [
-    'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to the role contract | DEPENDENCIES: supplied schema | VERIFICATION: run node --test',
-    'FILE: sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: propose a change to the regression fixture | DEPENDENCIES: test contract | VERIFICATION: run node --test',
-    'FILE: sixteen-role-orchestrator.cjs | PROPOSED CHANGE: propose a change to response validation | DEPENDENCIES: role schema | VERIFICATION: reject malformed output'
-  ].join('\n');
-  if (roleId === 'reliability-engineer') return [
-    'FAILURE MODE: concurrent writers can race while updating the latest report.',
-    'TRIGGER: a second writer attempts lock acquisition while the lock exists.',
-    'DETECTION: fs.openSync(lockPath, "wx") fails with EEXIST.',
-    'CONTAINMENT: reject the second writer before report mutation.',
-    'RECOVERY: wait for the lock owner to exit; remove a stale lock only after confirming no owner process is active.',
-    'IDEMPOTENCY: the exclusive lock serializes writers; fs.openSync itself is not idempotent.',
-    'PERSISTENCE CHECK: inspect runId and counts in retained run reports and the latest report after atomic rename.'
-  ].join('\n');
-  if (roleId === 'performance-analyst') return [
-    'METRICS: latency, accepted-output rate, and free physical memory.',
-    'MEASUREMENT: record durationMs, finishReason, status, and free RAM before and after three repeated single-role runs.',
-    'BASELINE: UNKNOWN; no controlled comparable baseline exists.',
-    'BOTTLENECK HYPOTHESIS: limited free memory may increase model-load and inference latency; this is a hypothesis.',
-    'SAFE EXPERIMENT: compare the same prompt on Qwen 2.5 3B and an existing local model at concurrency one.'
-  ].join('\n');
-  if (roleId === 'documentation') return [
-    'PRECONDITIONS: QuantumLab workspace; confirm no repair process or lock is active.',
-    'PROCEDURE: node --check .\\fast-repair-cycle.cjs; node --test .\\sixteen-role-orchestrator.test.cjs.',
-    'EXPECTED OUTPUT: regression tests pass with exit code 0.',
-    'RECOVERY: inspect the lock owner and wait before retrying.',
-    'ROLLBACK: restore a verified backup or revert the scoped patch.',
-    'LIMITATIONS: HOLD until independent integration evidence and semantic review are complete.'
-  ].join('\n');
-  if (roleId === 'release-manager') return [
-    'GATE: security review, all role contracts, regression tests, and independent evidence are required.',
-    'STATUS: HOLD; qualityGatePassed=false because semantic review and independent runtime integration evidence are unverified.',
-    'BLOCKED: synthesis remains pending; independent integration evidence and semantic review are not supplied.',
-    'HOLD: HOLD; no deployment; release approval remains pending independent evidence and semantic review.'
-  ].join('\n');
-  if (roleId === 'synthesis') return [
-    'DECISION: HOLD; release-manager HOLD remains due missing independent integration evidence and semantic review.',
-    'ACTIONS: audit all role outputs, retain regression tests and their evidence, and obtain independent end-to-end integration evidence.',
-    'RISKS: limited memory, model hallucinations, and cross-service integration are not independently verified.',
-    'EVIDENCE GAPS: no independent end-to-end runtime artifact or independent semantic sign-off exists.'
-  ].join('\n');
-  return ROLE_SIGNAL_FIXTURE;
+  const fixtures = {
+    architect: 'component boundaries: the HTTP task API owns approval and dispatch. interface ownership: the orchestrator owns leases and task state; the inference runtime owns model execution. contracts: role prompts enter the runtime and checkpoints return to the ledger. UNKNOWN: runtime health requires independent evidence.',
+    planner: [
+      'STEP 1: validate the sixteen-role manifest and dependency graph | DEPENDS ON: none | CHECKPOINT: all sixteen role IDs and prerequisites pass deterministic validation',
+      'STEP 2: dispatch each role only after its prerequisites complete | DEPENDS ON: STEP 1 | CHECKPOINT: every role has one terminal checkpoint in the task ledger',
+      'STEP 3: reconcile results and preserve verification gaps | DEPENDS ON: STEP 2 | CHECKPOINT: the task record contains results and explicit evidence status'
+    ].join('\n'),
+    researcher: [
+      'EVIDENCE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs defines the role runner and acceptance checks.',
+      'SOURCES: UnifiedField/QuantumLab/agent-manifest.json and UnifiedField/LocalOrchestrator/orchestrator.cjs define roles and dispatch.',
+      'UNKNOWNS: the candidate revision and production runtime behavior are not proven by these test fixtures.',
+      'ASSUMPTIONS: No additional assumptions are required for this fixture.'
+    ].join('\n'),
+    requirements: [
+      'ACCEPTANCE 1: every role returns its own deliverable | PASS: all sixteen outputs meet their role-specific structural checks | FAIL: any output misses required labels or anchors',
+      'ACCEPTANCE 2: dependent roles wait for prerequisites | PASS: each role starts after all dependency checkpoints complete | FAIL: any dependent role starts early',
+      'ACCEPTANCE 3: verification requires independent evidence | PASS: task remains ABSTAIN until exact revision evidence is reviewed | FAIL: role completion alone marks the candidate verified'
+    ].join('\n'),
+    designer: 'API schema: task creation, approval, run, and verification use separate endpoints. Contracts: every transition binds to the exact task and goal digest. Failure behavior: missing approval or closed dependencies block dispatch.',
+    builder: [
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: normalize role observer errors before writing execution metadata | DEPENDENCIES: role-run report contract | VERIFICATION: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs',
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs | PROPOSED CHANGE: add regression coverage for observer report compatibility | DEPENDENCIES: sixteen-role-orchestrator.cjs | VERIFICATION: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs',
+      'FILE: UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs | PROPOSED CHANGE: preserve unverified status after structural completion | DEPENDENCIES: none | VERIFICATION: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+    ].join('\n'),
+    integrator: 'integration wiring: the dispatcher calls the role runner and persists each checkpoint. contract mismatches: observer errors are exposed as progressObserverErrors by the runner. compatibility: the API adapter normalizes optional report fields.',
+    'test-engineer': 'executable tests: run the orchestrator Node test suite. test cases: verify approval, role ordering, and task persistence. expected assertions: all role checkpoints are recorded and verification remains ABSTAIN without independent evidence.',
+    'security-reviewer': 'threats: an unapproved task could execute. trust boundaries: loopback API, task-bound verifier, and shared lease registry. mitigation controls: require signed approval evidence, constant-time bearer checks, and exact task binding.',
+    'adversarial-verifier': 'negative tests: submit an approval without trusted evidence. abuse cases: replay an approval against a different task. failure conditions: any role dispatches while a required dependency is closed.',
+    'reliability-engineer': 'timeouts: every inference call has a bounded deadline. retries: retry only explicitly retryable work. recovery: restore task state from the durable ledger. idempotency: duplicate task IDs cannot create duplicate runs.',
+    'performance-analyst': 'latency: measure role duration and end-to-end runtime. throughput: report completed roles per run. token usage: capture per-role budget. memory usage: record available RAM. benchmarks: compare repeated runs at concurrency one.',
+    documentation: 'operator runbook: verify loopback health and approval configuration before dispatch. usage instructions: create, approve, and run a task through the documented API. limitations: role completion is not independent semantic verification.',
+    'evidence-auditor': 'verified: test output and task ledger can prove structural behavior. unverified: production semantic correctness remains open. contradicted: no claim of production release is supported. evidence references: retain commit SHA, raw test output, and artifact hashes.',
+    'release-manager': 'release gates: all required tests and independent reviews must pass. rollback conditions: restore the last verified branch commit if a regression is introduced. go/no-go: HOLD until independent runtime evidence and semantic review are recorded.',
+    synthesis: 'agreement: all roles require bounded, approval-gated execution. conflicts: structural completion does not establish semantic correctness. risks: provider availability and memory limits remain. prioritized actions: repair integration, rerun tests, obtain independent verification.'
+  };
+  return fixtures[roleId] || '';
 }
 
 
@@ -226,7 +164,7 @@ test('refuses non-loopback bind addresses and remote Ollama endpoints', () => {
 
 test('proposal cannot run until explicit approval and then fans out to all 16 roles', async () => {
   let calls = 0;
-  await withServer({ invoke: async ({ agent }) => { calls++; return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }; } }, async base => {
+  await withServer({ capacityGovernor: createCapacityGovernor({ resourceProvider: () => ({ cpuCount: 4, availableMemoryBytes: 4 * 1024 * 1024 * 1024, totalMemoryBytes: 8 * 1024 * 1024 * 1024, platform: 'test' }) }), invoke: async ({ agent }) => { calls++; return { agentId: agent.id, state: 'completed', output: roleOutputFor(agent.id) }; } }, async base => {
     const created = await fetch(base + '/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ goal: 'Review the local orchestrator safely.' }) });
     assert.equal(created.status, 201);
     const task = (await created.json()).task;
@@ -243,7 +181,7 @@ test('proposal cannot run until explicit approval and then fans out to all 16 ro
     assert.equal(result.task.results.length, 16);
     assert.equal(result.task.state, 'completed');
     assert.equal(result.task.execution.executionModel, 'dependency-dag');
-    assert.equal(result.task.execution.maxParallel, 1);
+    assert.equal(result.task.execution.maxParallel, 1); // oneLoadedModelAtATime is an enforced resource policy.
     assert.equal(result.task.execution.timeoutMs, 90000);
     assert.deepEqual(result.task.execution.modelsUsed, ['gemma3:1b', 'qwen2.5:0.5b']);
     assert.deepEqual(result.task.results.find(item => item.agentId === 'builder').dependencyIds, ['planner', 'designer']);
@@ -573,7 +511,7 @@ test('gateway provider is loopback-only and requires a bearer token', () => {
   assert.throws(() => createOrchestrator({
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://192.168.1.10:18796',
-    gatewayToken: 'x'.repeat(32)
+    gatewayToken: fixtureToken('gateway', 32)
   }), /gateway_must_use_http_loopback/);
   assert.throws(() => createOrchestrator({
     provider: 'heavenzfire-api',
@@ -583,7 +521,7 @@ test('gateway provider is loopback-only and requires a bearer token', () => {
 });
 
 test('gateway transport accepts only explicit HTTPS Tailscale Serve endpoints', () => {
-  const token = 'local-bearer-token-12345678901234567890';
+  const token = fixtureToken('local-bearer');
   assert.doesNotThrow(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-https', gatewayUrl: 'https://arm64-worker.example-tailnet.ts.net', gatewayToken: token }));
   assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-https', gatewayUrl: 'http://arm64-worker.example-tailnet.ts.net', gatewayToken: token }), /gateway_tailnet_transport_requires_https/);
   assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-https', gatewayUrl: 'https://example.com', gatewayToken: token }), /gateway_tailnet_transport_requires_https/);
@@ -593,7 +531,7 @@ test('gateway transport accepts only explicit HTTPS Tailscale Serve endpoints', 
 });
 
 test('gateway transport accepts only an explicit numeric Tailscale IPv4 endpoint for Android peers', () => {
-  const token = 'local-bearer-token-12345678901234567890';
+  const token = fixtureToken('local-bearer');
   assert.doesNotThrow(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-ip', gatewayUrl: 'http://100.64.0.10:18796', gatewayToken: token }));
   assert.doesNotThrow(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-ip', gatewayUrl: 'http://100.127.255.254:18796', gatewayToken: token }));
   assert.throws(() => createOrchestrator({ provider: 'heavenzfire-api', gatewayTransport: 'tailnet-ip', gatewayUrl: 'http://100.64.0.10:18796', gatewayToken: 'short-token' }), /gateway_tailnet_token_minimum_32_characters/);
@@ -609,7 +547,7 @@ test('gateway adapter sends authenticated provider/model provenance and captures
     goal: 'Review commit abcdef.',
     model: 'gpt-test-model',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     fetchImpl: async (url, options) => {
       captured = { url: String(url), options, body: JSON.parse(options.body) };
@@ -625,7 +563,7 @@ test('gateway adapter sends authenticated provider/model provenance and captures
   });
 
   assert.equal(captured.url, 'http://127.0.0.1:18796/v1/chat/completions');
-  assert.equal(captured.options.headers.authorization, 'Bearer local-bearer-token-12345678901234567890');
+  assert.equal(captured.options.headers.authorization, 'Bearer ' + fixtureToken('local-bearer'));
   assert.equal(captured.options.redirect, 'error');
   assert.equal(captured.body.provider, 'openai');
   assert.equal(captured.body.model, 'gpt-test-model');
@@ -641,7 +579,7 @@ test('gateway adapter fails closed on authentication and empty-response errors',
     goal: 'Build.',
     model: 'gpt-test-model',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai'
   };
   const unauthorized = await invokeGatewayRuntime({
@@ -664,7 +602,7 @@ test('tailnet IP gateway health identifies direct transport without exposing the
     provider: 'heavenzfire-api',
     gatewayTransport: 'tailnet-ip',
     gatewayUrl: 'http://100.64.0.10:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model'
   }, async base => {
@@ -672,7 +610,7 @@ test('tailnet IP gateway health identifies direct transport without exposing the
     const health = await response.json();
     assert.equal(health.gatewayTransport, 'tailnet-ip');
     assert.equal(health.execution, 'authenticated-tailnet-ip-heavenzfire-api');
-    assert.equal(JSON.stringify(health).includes('local-bearer-token'), false);
+    assert.equal(JSON.stringify(health).includes(fixtureToken('local-bearer')), false);
   });
 });
 
@@ -681,7 +619,7 @@ test('tailnet gateway health identifies HTTPS transport without exposing the bea
     provider: 'heavenzfire-api',
     gatewayTransport: 'tailnet-https',
     gatewayUrl: 'https://arm64-worker.example-tailnet.ts.net',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model'
   }, async base => {
@@ -689,7 +627,7 @@ test('tailnet gateway health identifies HTTPS transport without exposing the bea
     const health = await response.json();
     assert.equal(health.gatewayTransport, 'tailnet-https');
     assert.equal(health.execution, 'authenticated-tailnet-https-heavenzfire-api');
-    assert.equal(JSON.stringify(health).includes('local-bearer-token'), false);
+    assert.equal(JSON.stringify(health).includes(fixtureToken('local-bearer')), false);
   });
 });
 
@@ -697,7 +635,7 @@ test('health reports the selected authenticated gateway provider without exposin
   await withServer({
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model'
   }, async base => {
@@ -706,7 +644,7 @@ test('health reports the selected authenticated gateway provider without exposin
     assert.equal(health.provider, 'openai');
     assert.equal(health.model, 'gpt-test-model');
     assert.equal(health.execution, 'authenticated-loopback-heavenzfire-api');
-    assert.equal(JSON.stringify(health).includes('local-bearer-token'), false);
+    assert.equal(JSON.stringify(health).includes(fixtureToken('local-bearer')), false);
   });
 });
 
@@ -720,12 +658,12 @@ test('task scheduler dispatches all role calls through the authenticated Heavenz
     approvalVerifier: testApprovalVerifier,
     provider: 'heavenzfire-api',
     gatewayUrl: 'http://127.0.0.1:18796',
-    gatewayToken: 'local-bearer-token-12345678901234567890',
+    gatewayToken: fixtureToken('local-bearer'),
     gatewayProvider: 'openai',
     model: 'gpt-test-model',
     fetchImpl: async (_url, options) => {
       calls += 1;
-      assert.equal(options.headers.authorization, 'Bearer local-bearer-token-12345678901234567890');
+      assert.equal(options.headers.authorization, 'Bearer ' + fixtureToken('local-bearer'));
       const request = JSON.parse(options.body);
       assert.equal(request.provider, 'openai');
       assert.equal(request.model, 'gpt-test-model');
@@ -822,7 +760,7 @@ test('llama.cpp can run the validated sixteen-role dependency DAG when explicitl
   } finally { await new Promise(resolve => app.server.close(resolve)); fs.rmSync(directory, { recursive: true, force: true }); }
 });
 test('configured API bearer token protects every task API route with constant-time credential validation', async () => {
-  const token = 'test-api-token-abcdefghijklmnopqrstuvwxyz-123456';
+  const token = fixtureToken('test-api');
   await withServer({ apiToken: token }, async base => {
     const healthResponse = await fetch(base + '/health');
     const health = await healthResponse.json();
@@ -879,7 +817,7 @@ function appState(responsePromise) {
 test('DPAPI HMAC verifier approves only a signed, task-bound proposal through authenticated API', async () => {
   const { createDpapiApprovalVerifier, signApprovalEvidence } = require('./dpapi-approval-verifier.cjs');
   const key = crypto.randomBytes(32).toString('base64');
-  const token = 'integration-api-token-abcdefghijklmnopqrstuvwxyz-123456';
+  const token = fixtureToken('integration-api');
   const baseVerifier = createDpapiApprovalVerifier(key);
   let verifierCalls = 0;
   const verifier = async input => { verifierCalls += 1; return baseVerifier(input); };
@@ -944,7 +882,7 @@ test('approved dependency-DAG run persists role checkpoints before inference and
     const approved = await fetch(base + '/api/tasks/' + task.id + '/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(taskApprovalPayload(task.id, goal)) });
     assert.equal(approved.status, 200);
     const ran = await fetch(base + '/api/tasks/' + task.id + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    assert.equal(ran.status, 200);
+    assert.equal(ran.status, 200, await ran.clone().text());
     assert.equal(observedRunningCheckpoint, true);
     const saved = ledger.load().find(item => item.id === task.id);
     assert.equal(saved.state, 'completed');
@@ -1190,7 +1128,7 @@ test('end-to-end orchestrator uses the real nodlink network and Python shared re
 
 test('PeerLink provider requires a bearer token and is available when configured', async () => {
   assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkToken: '' }), /peerlink_bearer_token_required/);
-  await withServer({ provider: 'peerlink', peerLinkToken: 'p'.repeat(32) }, async base => {
+  await withServer({ provider: 'peerlink', peerLinkToken: fixtureToken('peerlink', 32) }, async base => {
     const response = await fetch(base + '/health');
     assert.equal(response.status, 200);
     assert.equal((await response.json()).agentRoles, 16);
@@ -1203,7 +1141,7 @@ test('PeerLink DAG adapter forwards the full role prompt and rejects redirects',
     agent: { id: 'architect', objective: 'Define interfaces.' },
     goal: 'Review the dashboard and mesh bridge.', model: 'remote-qwen',
     prompt: 'FULL ROLE CONTRACT PROMPT', systemPrompt: 'bounded system policy',
-    maxTokens: 96, peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: 'p'.repeat(32),
+    maxTokens: 96, peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options });
       if (String(url).endsWith('/v1/tasks')) return { ok: true, json: async () => ({ ok: true }) };
@@ -1223,7 +1161,7 @@ test('gateway dependency DAG uses the authenticated gateway rather than the llam
   const requests = [];
   await withServer({
     provider: 'heavenzfire-api', executionModel: 'dependency-dag', invoke: undefined,
-    gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: 'g'.repeat(40),
+    gatewayUrl: 'http://127.0.0.1:18796', gatewayToken: fixtureToken('gateway', 40),
     gatewayProvider: 'openai', llamaCppUrl: 'http://127.0.0.1:18080',
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options, body: JSON.parse(options.body) });
@@ -1441,7 +1379,7 @@ test('PeerLink provider dispatches the approved 16-role DAG through the authenti
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32),
+    peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async input => {
       assert.equal(new URL(input).pathname, '/health');
       return { ok: true, json: async () => ({ peers_online: 1, active_leases: 0 }) };
@@ -1489,7 +1427,7 @@ test('PeerLink provider dispatches the approved 16-role DAG through the authenti
 
 test('PeerLink-backed orchestrator completes a real 16-role hub-agent round trip', async t => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-e2e-'));
-  const token = 'e'.repeat(48);
+  const token = fixtureToken('peerlink', 48);
   const hub = createPeerLinkHub({
     token, host: '127.0.0.1', port: 0,
     journalPath: path.join(tempDir, 'peerlink-events.jsonl')
@@ -1583,11 +1521,11 @@ test('PeerLink provider fails closed without a valid token or secure hub URL', (
     provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: ''
   }), /peerlink_bearer_token_required/);
   assert.throws(() => createOrchestrator({
-    provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: 'p'.repeat(32)
+    provider: 'peerlink', peerLinkUrl: 'http://192.168.1.20:18990', peerLinkToken: fixtureToken('peerlink', 32)
   }), /peerlink_url_must_be_https_or_loopback/);
   assert.throws(() => createOrchestrator({
     provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32), peerLinkTimeoutMs: 120001
+    peerLinkToken: fixtureToken('peerlink', 32), peerLinkTimeoutMs: 120001
   }), /peerlink_timeout_must_be_1000_to_120000/);
 });
 
@@ -1598,7 +1536,7 @@ test('PeerLink DAG scales concurrency to currently available worker peers', asyn
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32),
+    peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async input => {
       assert.equal(new URL(input).pathname, '/health');
       return { ok: true, json: async () => ({ peers_online: 3, active_leases: 1 }) };
@@ -1643,7 +1581,7 @@ test('PeerLink run remains approved and undispatched when no worker is available
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'p'.repeat(32),
+    peerLinkToken: fixtureToken('peerlink', 32),
     fetchImpl: async input => {
       assert.equal(new URL(input).pathname, '/health');
       return { ok: true, json: async () => ({ peers_online: 0, active_leases: 0 }) };
@@ -1738,19 +1676,19 @@ test('orchestrator accepts a canonical externally bound task ID once and rejects
 });
 
 test('PeerLink provider requires authenticated hub configuration and reports remote inference mode', async () => {
-  assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkUrl: 'http://192.168.1.2:18990', peerLinkToken: 'x'.repeat(40) }), /peerlink_url_must_be_https/);
+  assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkUrl: 'http://192.168.1.2:18990', peerLinkToken: fixtureToken('peerlink', 40) }), /peerlink_url_must_be_https/);
   assert.throws(() => createOrchestrator({ provider: 'peerlink', peerLinkUrl: 'http://127.0.0.1:18990', peerLinkToken: 'short' }), /peerlink_bearer_token_required/);
   await withServer({
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'peerlink-test-token-12345678901234567890',
+    peerLinkToken: fixtureToken('peerlink-test'),
     model: 'heavenzfire-qwen'
   }, async base => {
     const response = await fetch(base + '/health');
     const health = await response.json();
     assert.equal(health.provider, 'peerlink');
     assert.equal(health.model, 'heavenzfire-qwen');
-    assert.equal(health.execution, 'authenticated-peerlink-remote-inference');
+    assert.equal(health.execution, 'authenticated-peerlink-worker-queue-dependency-dag');
     assert.equal(JSON.stringify(health).includes('peerlink-test-token'), false);
   });
 });
@@ -1758,31 +1696,43 @@ test('PeerLink provider requires authenticated hub configuration and reports rem
 test('task scheduler dispatches all 16 roles through the authenticated PeerLink provider', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-peerlink-scheduler-test-'));
   let submissions = 0;
+  const taskOutputs = new Map();
   const app = createOrchestrator({
     port: 0,
     ledgerPath: path.join(directory, 'tasks.jsonl'),
     approvalVerifier: testApprovalVerifier,
     provider: 'peerlink',
     peerLinkUrl: 'http://127.0.0.1:18990',
-    peerLinkToken: 'peerlink-test-token-12345678901234567890',
+    peerLinkToken: fixtureToken('peerlink-test'),
     model: 'heavenzfire-qwen',
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
-      assert.equal(options.headers.authorization, 'Bearer peerlink-test-token-12345678901234567890');
+      if (parsed.pathname === '/health' && (!options.method || options.method === 'GET')) {
+        return Response.json({ ok: true, peers_online: 1, active_leases: 0 });
+      }
+      assert.equal(options.headers.authorization, 'Bearer ' + fixtureToken('peerlink-test'));
       if (parsed.pathname === '/v1/tasks' && options.method === 'POST') {
         submissions += 1;
         const body = JSON.parse(options.body);
         assert.equal(body.task.type, 'inference.chat');
         assert.equal(body.task.payload.model, 'heavenzfire-qwen');
+        assert.equal(body.task.payload.temperature, 0);
+        const userText = body.task.payload.messages.find(message => message.role === 'user')?.content || '';
+        const roleId = /Role: [^(]+\(([a-z0-9-]+)\)/.exec(userText)?.[1] || /Role: ([a-z0-9-]+)/.exec(userText)?.[1];
+        assert.ok(roleId, 'PeerLink task carries its role identity');
+        const output = roleOutputFor(roleId);
+        assert.ok(output, 'fixture provides a role-specific output');
+        taskOutputs.set(body.task.task_id, output);
         return Response.json({ ok: true, task: { task_id: body.task.task_id } }, { status: 202 });
       }
       if (/^\/v1\/tasks\/uf-[0-9a-f-]{36}$/.test(parsed.pathname) && options.method === 'GET') {
+        const taskId = parsed.pathname.slice('/v1/tasks/'.length);
         return Response.json({
           ok: true,
           task: {
             status: 'COMPLETED',
             peer_id: 'arm64-test-node',
-            result: { model: 'heavenzfire-qwen', response: 'peerlink-role-result-' + submissions }
+            result: { model: 'heavenzfire-qwen', response: taskOutputs.get(taskId) || '' }
           }
         });
       }

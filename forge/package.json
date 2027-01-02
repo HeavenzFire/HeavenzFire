@@ -1,0 +1,15 @@
+{
+  "name": "@heavenzfire/forge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hostable, local-first browser development workspace",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "AGPL-3.0-or-later"
+}

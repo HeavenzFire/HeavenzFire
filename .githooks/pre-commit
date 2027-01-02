@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+ROOT="$(git rev-parse --show-toplevel)"
+exec node "$ROOT/.githooks/verify-staged-security.cjs"

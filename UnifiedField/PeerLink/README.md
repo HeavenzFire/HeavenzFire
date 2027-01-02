@@ -12,33 +12,46 @@ PeerLink connects a Unified Field control node to one or more compute nodes with
 
 Node.js 18+; no npm dependencies.
 
-## HeavenzFire workstation MCP and browser tools
+## HeavenzFire workstation MCP
 
-The separate `heavenzfire-mcp.cjs` service exposes authenticated workstation tools to the ChatGPT desktop plugin. It now also exposes the HeavenzFire Browser Platform tools:
+The separate heavenzfire-mcp.cjs service exposes an authenticated workstation MCP with 22 bounded tools: five core workstation operations, three web/browser operations, twelve read-only diagnostics, and two runtime-integrity operations (integrity_status, integrity_verify). The five core operations are heavenzfire_status, list_files, read_file, write_file, and run_command (run_command is disabled unless the local launcher is explicitly started with -EnableShell).
 
-- `browser_create_session`, `browser_list_sessions`, `browser_close_session`
-- `browser_navigate`, `browser_click`, `browser_fill`, `browser_press`, `browser_scroll`
-- `browser_back`, `browser_forward`, `browser_reload`, `browser_snapshot`, `browser_screenshot`
+The current MCP bridge does not expose the broader directory-inspection/search helpers or Browser Platform controls. The Browser Platform is a separate service and must not be described as wired into this MCP until its bounded adapters and tests are present.
 
-Install the browser runtime once from Windows PowerShell:
+The launcher stores its primary workstation bearer in a Windows DPAPI-protected file under `%LOCALAPPDATA%\\HeavenzFire\\state`. Its verifier is SHA-256 computed with .NET `SHA256`; it accepts legacy `mcp-token.sha256` or current `mcp-token.verifier` and refuses conflicting verifier files. `Initialize-HeavenzFire-MCPKey.ps1` validates an existing DPAPI credential without rotating it and can migrate a missing verifier. Creating a first credential requires the separate explicit `-InitializeNewCredential` switch; an existing verifier without its DPAPI credential is never replaced. The bearer itself is not passed to the Node server; only its hash is passed. OAuth access and refresh grants are retained across MCP restarts in `mcp-oauth-state.json` in that same per-user state directory. This OAuth file contains only SHA-256 token hashes and expiry timestamps, never bearer or refresh-token plaintext. Refresh-token rotation is persisted atomically; expired grants are pruned, and malformed or linked state files prevent startup rather than silently discarding approvals. The launcher passes the state directory explicitly to the server.
 
-```powershell
-cd .\UnifiedField\BrowserPlatform
-.\Install-HeavenzFire-Browser.ps1
-```
+### Runtime integrity and tamper evidence
 
-The MCP bridge starts the browser service automatically on the first browser-tool call. It binds only to `127.0.0.1:18889`; the workstation MCP service remains on `127.0.0.1:18888`. Each browser session requires an explicit exact-origin allowlist and receives a separate isolated context. Browser tools are part of the MCP workstation bridge; they are not tasks supported by the PeerLink inference protocol described below.
+The MCP initializes an authenticated append-only runtime event chain in the per-user state directory, outside the repository. First-time enrollment requires the separate explicit -InitializeIntegrity switch; it must not be used to repair an existing installation. -RebaselineIntegrity only appends a new runtime-source baseline to an already authenticated chain and must never create a missing chain or anchor. For a one-file recovery, use -RecoverIntegrity only after the DPAPI credential and verifier have passed local validation. If both chain and anchor are missing, or the surviving evidence cannot authenticate, startup fails closed and requires restoration from an independently authenticated backup. A missing chain is reconstructed only from a surviving HMAC-authenticated anchor checkpoint at its existing sequence and head hash; the anchor file is preserved byte-for-byte. A missing anchor is reconstructed only after every surviving chain record authenticates. Both files missing, an invalid surviving anchor, or any authentication mismatch fails closed. If chain history was lost, pair recovery can be followed by an explicitly requested -RebaselineIntegrity to enroll the current runtime baseline; neither switch silently initializes or overwrites the anchor. A valid existing anchor is not rewritten during verification. Each event carries a monotonic sequence, timestamp, previous-record SHA-256, record SHA-256, and HMAC. A separately authenticated anchor records the latest sequence and head hash. The HMAC key is derived in memory from the SHA-256 owner-credential hash; the bearer plaintext is not written to the ledger.
 
-The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than `main`/`master`; `.git` and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with `-EnableShell`. The default MCP launcher starts loopback only; `-ExposeTunnel` is an explicit, optional third-party Cloudflare relay for remote MCP clients.
+Every authorized MCP request and tool invocation is recorded without tool arguments, file contents, command output, or bearer values. The public health response exposes only the verified sequence and chain head. The integrity_status and integrity_verify tools return the current verified head. A malformed record, altered payload, wrong key, missing chain/anchor pair, or rollback causes the authenticated service boundary to fail closed.
 
-For durable Windows operation, enroll the 384-bit owner bearer once with `Initialize-HeavenzFire-MCPKey.ps1`; it is stored DPAPI-CurrentUser encrypted, while `mcp-token.sha256` stores only its SHA-256 verifier. Startup never generates, expires, or rotates this credential. `Revoke-HeavenzFire-MCPKey.ps1 -RevokeCurrent` is the explicit supervised revoke-and-replace path; clients keep working across routine upgrades, and a deliberate revocation requires updating their stored bearer secret. The server retains only the verifier and reports a 16-hex-character fingerprint prefix, never the token. See [WINDOWS-BRIDGE.md](WINDOWS-BRIDGE.md) for scheduled watchdog deployment and kill-recovery steps.
+At startup, the runtime also compares hashes of its MCP entrypoint, integrity module, launcher, credential helper, and watchdog/installer scripts against an HMAC-authenticated baseline in the same protected state directory. The baseline includes the Git branch and HEAD. Normal startup refuses a missing or mismatched baseline. After reviewing and version-controlling an intentional runtime change, explicitly enroll the new baseline using the local launcher switch -RebaselineIntegrity; do not use that switch for routine restarts. Use -RecoverIntegrity only for authenticated one-file recovery after DPAPI/verifier validation. The watchdog task is reflected in MCP health as `supervised` or `unavailable`.
 
-The MCP health contract is `GET http://127.0.0.1:18888/health`: `ok`, `service`, `protocol`, `version`, `host`, `port`, `listener`, `credential { configured, fingerprint }`, `watchdog { status }`, and `uptimeSeconds`. It deliberately omits the filesystem root. The PowerShell launcher validates this same field set.
+This protects against offline modification of the chain and accidental or unauthorized runtime-file drift when the owner credential remains protected. It does not defend against compromise of the logged-in Windows account, an administrator who can execute as that account, or a malicious change that is deliberately re-enrolled by the owner. Keep an independent backup of the state directory and compare its signed chain head from a separate trusted environment for stronger rollback resistance.
 
-This bridge currently has no OAuth token-cache loader. For an OAuth adapter that supplies `HF_MCP_OAUTH_STATE_FILE`, the startup migration prunes expired entries in an `{ "accessTokens": [...] }` state document, preserves valid entries, and emits separate `expired_pruned` versus `corrupt_*` diagnostics. Corrupt JSON/schema/expiry fails closed rather than being mislabeled as expiration. Existing bearer clients remain compatible while the DPAPI owner key is unchanged; a legacy installation lacking the verifier file needs an explicit one-time credential replacement before it can use watchdog supervision.
+The workstation MCP defaults to the repository root. Writes require a checked-out Git branch other than main/master; .git and credential/key/token/DPAPI files are blocked. PowerShell is disabled unless the local launcher is explicitly started with -EnableShell. The default MCP launcher starts loopback only; -ExposeTunnel is an explicit, optional third-party Cloudflare relay for remote MCP clients.
 
-For the self-hosted online browser worker, see [UnifiedField/BrowserPlatform](../BrowserPlatform/README.md). Do not expose either local workstation port directly to the public internet.
+A separately authorized application root can be added with the launcher's -HumanForgeRoot parameter. It is restricted to the exact Human Forge application directory and is addressed using the @human-forge/ path prefix (for example, @human-forge/src). The scope does not include the user's profile or sibling projects. Extra-root writes are accepted only when that root resolves inside a Git worktree on hardbake/local-orchestrator-dots; traversal and symlink escapes remain blocked. -Restart restarts only the verified Node process running this exact MCP entrypoint so the new scope takes effect. Do not use -FullProfile for this workflow.
 
+When the local shell is available, run `powershell -NoProfile -File .\\UnifiedField\\PeerLink\\Reconcile-HardbakeBranch.ps1` from the repository root to reconcile local and GitHub history. The script operates only on `hardbake/local-orchestrator-dots`, fetches that exact remote branch, and refuses staged or unrelated tracked changes. It only restores a changed tracked file when its content hash exactly matches the fetched branch, never touches untracked files, merges without force, pushes only the hardbake branch, and verifies that local and remote HEADs match. Conflicts abort the attempted merge.
+
+## Branch validation evidence
+
+Historical validation snapshot on the hardbake development branch at commit `cc7de638ab1de3864b6e4bd85b9f9321be837b67`:
+- MCP scope and OAuth restart regression suite: 15/15 passed.
+- PeerLink hub/agent suite: 39/39 passed.
+- LocalOrchestrator suite: 60/60 passed.
+- Sixteen-role scheduler suite: 35/35 passed.
+
+These results are historical and do not validate the current feature branch. The last independently inspected pre-repair CI at PR #435 head `88320112ca31a56e3379e22ce7ce00a0879b3711` showed six failing LocalOrchestrator tests and a queued PeerLink test job. The feature-branch repairs that followed have not yet received a new CI result through the available GitHub connection, and no local Windows PowerShell or runtime test has been executed. The Windows PowerShell parser acceptance of `Reconcile-HardbakeBranch.ps1` is also historical; it does not establish that the current MCP launcher parses or starts.
+
+These are separate test suites and runs; none establish that the workstation has multiple live inference peers or that the Human Forge app is launched.
+
+Do not expose either local workstation port directly to the public internet.
+## Separate Browser Platform
+
+The standalone Browser Platform remains available through its own loopback HTTP and Streamable HTTP MCP service. It is not currently proxied by the workstation MCP bridge and its browser tools are not advertised by heavenzfire-mcp.cjs. For local Windows installation, direct MCP connection details, and self-hosted online deployment, see the [Browser Platform README](../BrowserPlatform/README.md). The local service defaults to 127.0.0.1:18889; connect to its own /mcp endpoint from the same machine.
 ## Network modes
 
 ### Loopback development
