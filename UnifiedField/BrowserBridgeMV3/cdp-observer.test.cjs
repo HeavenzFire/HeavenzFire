@@ -75,5 +75,5 @@ test('snapshot traverses CDP targets and exports only IndexedDB schema metadata'
   assert.equal(records[0].indexeddb[0].stores[0].indexes[0].name, 'by-created');
   assert.doesNotMatch(JSON.stringify(records), /private-message|private=1|records/);
   assert.ok(methods.includes('IndexedDB.requestDatabase'));
-  assert.ok(!methods.some(method => /requestData|DOMStorage|getResponseBody|Runtime\.evaluate/.test(method)));
+  assert.ok(!methods.some(method => ['IndexedDB.requestData', 'DOMStorage.getDOMStorageItems', 'Network.getResponseBody', 'Runtime.evaluate'].includes(method)));
 });
