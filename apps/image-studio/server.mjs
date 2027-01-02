@@ -3,7 +3,7 @@ import { randomUUID, randomInt, createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseGenerateInput, safeTokenEqual, isAssetId, isJpeg } from "./src/core.js";
+import { parseGenerateInput, safeTokenEqual, isJpeg } from "./src/core.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 12_000;
@@ -13,7 +13,7 @@ const MAX_STORAGE = 4 * 1024 * 1024 * 1024;
 const DAY_LIMIT = 50;
 const MIME = { png: "image/png", jpg: "image/jpeg" };
 
-function loopbackUrl(raw) {
+export function loopbackUrl(raw) {
   const url = new URL(raw || "http://127.0.0.1:8188");
   if (url.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(url.hostname)) {
     throw new Error("ComfyUI endpoint must be HTTP on loopback only");
@@ -44,7 +44,7 @@ async function readBody(req) {
   }
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
-function makeWorkflow(input, env) {
+export function makeWorkflow(input, env) {
   const checkpoint = String(env.COMFY_CHECKPOINT || "").trim();
   if (!checkpoint || checkpoint.includes("/") || checkpoint.includes("\\") || checkpoint.includes("..")) {
     throw new Error("COMFY_CHECKPOINT must name an installed checkpoint file");
@@ -144,15 +144,13 @@ export function createImageStudioServer({ env = process.env } = {}) {
     }
     const asset = url.pathname.match(/^\/api\/assets\/([0-9a-f-]{36})$/i);
     if (req.method === "GET" && asset) {
-      const receipts = await listReceipts(), receipt = receipts.find(r => r.id === asset[1]);
-      if (!receipt) return send(res, 404, { error: "Asset not found" });
+      let receipt; try { receipt = JSON.parse(await readFile(path.join(receiptsDir, asset[1] + ".json"), "utf8")); } catch { return send(res, 404, { error: "Asset not found" }); }
       try { const bytes = await readFile(path.join(assetsDir, receipt.output.filename)); res.writeHead(200, { "content-type": MIME[receipt.output.format], "cache-control": "private, no-store", "x-content-type-options": "nosniff" }); return res.end(bytes); }
       catch { return send(res, 404, { error: "Asset bytes missing" }); }
     }
     const receiptMatch = url.pathname.match(/^\/api\/receipts\/([0-9a-f-]{36})$/i);
     if (req.method === "GET" && receiptMatch) {
-      const receipts = await listReceipts(), receipt = receipts.find(r => r.id === receiptMatch[1]);
-      return receipt ? send(res, 200, receipt) : send(res, 404, { error: "Receipt not found" });
+      try { const receipt = JSON.parse(await readFile(path.join(receiptsDir, receiptMatch[1] + ".json"), "utf8")); return send(res, 200, receipt); } catch { return send(res, 404, { error: "Receipt not found" }); }
     }
     if (req.method === "GET" && url.pathname === "/api/history") return send(res, 200, { receipts: await listReceipts() });
     return send(res, 404, { error: "Not found" });
