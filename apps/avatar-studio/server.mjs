@@ -116,7 +116,7 @@ export function createAvatarStudioServer(options = {}) {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
-        "content-security-policy": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; media-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        "content-security-policy": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-KY2EvpduDgytX0286rUS3C3ILjDRskkNkpALBs7WJK4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; media-src 'self' blob:; worker-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
       });
       return res.end(await readFile(path.join(ROOT, "public", "index.html")));
     }

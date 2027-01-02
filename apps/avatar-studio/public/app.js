@@ -1,11 +1,12 @@
 const $=id=>document.getElementById(id);
 const state={assets:[],providers:[],task:null,plan:null,painting:false,last:null};
+let editor=null;
 const toast=s=>{const e=$("toast");e.textContent=s;e.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove("show"),2500)};
 async function api(url,options={}){const r=await fetch(url,{cache:"no-store",...options}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed: "+r.status);return d}
 function b64(buffer){const u=new Uint8Array(buffer);let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)}
 function size(n){return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB"}
-function selectAsset(a){if(a.extension==="glb"){$("viewer").src=a.fileUrl;$("model-name").textContent=a.name}else{$("viewer").removeAttribute("src");$("model-name").textContent=a.name+" · stored; preview not available for this format"}$("digest").textContent="SHA-256 "+a.sha256.slice(0,16)+"…"}
-function renderAssets(){const host=$("asset-list");host.replaceChildren();$("asset-count").textContent=state.assets.length;if(!state.assets.length){host.textContent="Your project assets will appear here.";return}for(const a of state.assets){const b=document.createElement("button");b.className="asset";b.type="button";const icon=document.createElement("b");icon.className="asset-icon";icon.textContent=a.extension.toUpperCase();const text=document.createElement("span"),name=document.createElement("b"),meta=document.createElement("small");name.textContent=a.name;meta.textContent=size(a.bytes)+" · "+new Date(a.createdAt).toLocaleDateString();text.append(name,meta);b.append(icon,text);b.addEventListener("click",()=>selectAsset(a));host.append(b)}}
+async function selectAsset(a){$("digest").textContent="SHA-256 "+a.sha256.slice(0,16)+"…";if(a.extension==="glb"){if(!editor)throw Error("The 3D editor is not ready yet.");await editor.loadGlb(a.fileUrl,a.name)}else{$("scene-status").textContent=a.name+" · stored; browser editor preview supports GLB. Open this file in its native desktop tool."}}
+function renderAssets(){const host=$("asset-list");host.replaceChildren();$("asset-count").textContent=state.assets.length;if(!state.assets.length){host.textContent="Your project assets will appear here.";return}for(const a of state.assets){const b=document.createElement("button");b.className="asset";b.type="button";const icon=document.createElement("b");icon.className="asset-icon";icon.textContent=a.extension.toUpperCase();const text=document.createElement("span"),name=document.createElement("b"),meta=document.createElement("small");name.textContent=a.name;meta.textContent=size(a.bytes)+" · "+new Date(a.createdAt).toLocaleDateString();text.append(name,meta);b.append(icon,text);b.addEventListener("click",()=>selectAsset(a).catch(error=>toast(error.message)));host.append(b)}}
 async function refreshAssets(){state.assets=(await api("/api/assets")).assets||[];renderAssets()}
 async function importFile(file){if(!file)return;if(file.size>48*1024*1024)throw Error("Maximum import size is 48 MB");const d=await api("/api/assets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:file.name,contentBase64:b64(await file.arrayBuffer())})});await refreshAssets();selectAsset(d.asset);toast("Imported "+d.asset.name)}
 $("asset-input").addEventListener("change",async e=>{try{await importFile(e.target.files?.[0])}catch(x){toast(x.message)}e.target.value=""});
@@ -27,4 +28,33 @@ const end=()=>{state.painting=false;state.last=null};canvas.addEventListener("po
 $("clear").addEventListener("click",()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#f1eee8";ctx.fillRect(0,0,canvas.width,canvas.height)});
 $("base").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;const img=new Image();img.onload=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(img.src);toast("Base texture loaded")};img.src=URL.createObjectURL(file);e.target.value=""});
 $("save-paint").addEventListener("click",async()=>{const b=$("save-paint");b.disabled=true;try{const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw Error("PNG export failed");const stamp=new Date().toISOString().replace(/[:.]/g,"-");const d=await api("/api/assets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"avatar-texture-"+stamp+".png",contentBase64:b64(await blob.arrayBuffer())})});await refreshAssets();toast("Texture saved · "+d.asset.sha256.slice(0,12))}catch(e){toast(e.message)}finally{b.disabled=false}});
-Promise.all([health(),refreshAssets()]).catch(e=>{$("service").textContent="Studio unavailable";toast(e.message)});
+async function initializeEditor(){
+  const {createAvatarEditor}=await import("./editor.js");
+  editor=createAvatarEditor({
+    canvas:$("three-canvas"),
+    ui:{
+      "add-box":$("add-box"),"add-sphere":$("add-sphere"),"add-cylinder":$("add-cylinder"),
+      "transform-mode":$("transform-mode"),"show-skeleton":$("show-skeleton"),"bone-select":$("bone-select"),
+      "export-glb":$("export-glb"),"scene-objects":$("scene-objects"),"object-name":$("object-name"),
+      "transform-x":$("transform-x"),"transform-y":$("transform-y"),"transform-z":$("transform-z"),
+      "transform-rx":$("transform-rx"),"transform-ry":$("transform-ry"),"transform-rz":$("transform-rz"),
+      "transform-sx":$("transform-sx"),"transform-sy":$("transform-sy"),"transform-sz":$("transform-sz"),
+      "material-color":$("material-color"),"material-roughness":$("material-roughness"),"material-metalness":$("material-metalness")
+    },
+    onStatus:message=>{$("scene-status").textContent=message},
+    onExport:async buffer=>{
+      if(buffer.byteLength>48*1024*1024)throw Error("Exported GLB exceeds the 48 MB local asset limit.");
+      const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+      const name="avatar-scene-"+stamp+".glb";
+      const data=await api("/api/assets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,contentBase64:b64(buffer)})});
+      await refreshAssets();
+      $("digest").textContent="Saved SHA-256 "+data.asset.sha256.slice(0,16)+"…";
+      toast("Saved "+data.asset.name+" to the local asset vault.");
+    }
+  });
+  $("scene-status").textContent="3D editor ready · Three.js r"+editor.getState().threeRevision;
+}
+initializeEditor()
+  .then(()=>Promise.all([health(),refreshAssets()]))
+  .catch(error=>{$("scene-status").textContent="3D editor unavailable: "+error.message;$("service").textContent="Studio online · editor unavailable";Promise.all([health(),refreshAssets()]).catch(failure=>toast(failure.message));});
+
