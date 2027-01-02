@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test *.test.mjs",
-    "check": "node --check agent.mjs"
+    "check": "node --check agent.mjs && node --check comfyui-adapter.mjs"
   },
   "engines": {
     "node": ">=22"
