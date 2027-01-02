@@ -82,6 +82,21 @@ The full Unified Field acceptance check passed. The dashboard's build-model API 
 - Gateway compatibility: an OpenAI JSON-mode request through port 11800 reached the fabric and returned valid JSON.
 - Unified Field startup: `UNIFIED_FIELD_ACCEPTANCE=PASS`.
 
+## Local diffusion provider mesh
+
+The InferenceFabric now has an additive loopback adapter for the dedicated [HeavenzFire Swarm Engine](https://github.com/HeavenzFire/HeavenzFire-Swarm-Engine/tree/feat/diffusion-mesh-20270102). The engine branch contains the Python diffusion mesh and a stdlib HTTP service bound only to 127.0.0.1:11830. The fabric adapter is UnifiedField/InferenceFabric/diffusion-provider.cjs.
+
+- GET /api/diffusion/models exposes the engine's provider capability list.
+- GET /health reports diffusion readiness separately from the two text providers.
+- POST /v1/images/generations and POST /v1/videos/generations forward to the local mesh.
+- Requests are plan-only by default. A request must set execute=true to invoke an installed local engine.
+- Model/component paths are relative to the engine's configured model root; outputs are confined to its configured output root.
+- No hosted fallback, automatic weight download, or non-loopback endpoint is permitted by the adapter.
+
+The first callable adapters target stable-diffusion.cpp and gguf-org/diffusion. The Rust diffusion-rs entry is a library reference to stable-diffusion.cpp, not an independent engine. MNN, ONNX Runtime/ADI, OpenVINO, TensorRT, MLX and stable-diffusion.rs remain deferred until their APIs and licenses are independently audited.
+
+This is code-level integration, not a claim of a running diffusion daemon, installed binaries, generated images, hardware coverage, or zero egress. A hard zero-egress guarantee still requires OS-level firewall/sandbox enforcement. See DIFFUSION-MESH-INTEGRATION.md for configuration and test boundaries.
+
 ## Known limits
 
 - The 16-role run is **16 role tasks handled sequentially by one PeerLink inference worker**, not 16 independent model processes.
