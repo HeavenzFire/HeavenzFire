@@ -308,7 +308,6 @@
       "tests_failed": 0,
       "job_conclusion": "success"
     },
-    "latest_head": "78a6490050c11377b3ea5e8611bb6719e5d606e2",
     "latest_head_ci_verified": false,
     "later_changes_after_successful_ci": [
       "Ollama local model-manifest digest verification",
@@ -323,7 +322,6 @@
     "duckdb_integration_implemented": false,
     "mteb_executed": false,
     "zero_egress_independently_verified": false,
-    "branch_head": "89d18a2f75b81f9022ce6b165bc4e168e5d24f9f",
     "latest_code_and_test_change_commit": "78a6490050c11377b3ea5e8611bb6719e5d606e2",
     "expected_tests_after_latest_additions": 37,
     "latest_code_and_test_change_ci_verified": false,
