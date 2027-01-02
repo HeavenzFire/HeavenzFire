@@ -1,5 +1,5 @@
 import http from "node:http";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID, randomInt, createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,16 +51,17 @@ function makeWorkflow(input, env) {
   }
   const width = Number(env.COMFY_WIDTH || 512), height = Number(env.COMFY_HEIGHT || 512);
   if (![width, height].every(n => Number.isInteger(n) && n >= 256 && n <= 768 && n % 64 === 0)) throw new Error("Image dimensions must be multiples of 64 between 256 and 768");
+  const seed = input.seed ?? randomInt(0, 2147483647);
   const workflow = {
     "1": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: checkpoint } },
     "2": { class_type: "CLIPTextEncode", inputs: { text: input.prompt, clip: ["1", 1] } },
     "3": { class_type: "CLIPTextEncode", inputs: { text: "low quality, blurry, distorted, malformed anatomy, extra fingers, watermark, text", clip: ["1", 1] } },
     "4": { class_type: "EmptyLatentImage", inputs: { width, height, batch_size: 1 } },
-    "5": { class_type: "KSampler", inputs: { seed: input.seed ?? Math.floor(Math.random() * 2147483647), steps: input.steps, cfg: 7, sampler_name: "euler", scheduler: "normal", denoise: 1, model: ["1", 0], positive: ["2", 0], negative: ["3", 0], latent_image: ["4", 0] } },
+    "5": { class_type: "KSampler", inputs: { seed, steps: input.steps, cfg: 7, sampler_name: "euler", scheduler: "normal", denoise: 1, model: ["1", 0], positive: ["2", 0], negative: ["3", 0], latent_image: ["4", 0] } },
     "6": { class_type: "VAEDecode", inputs: { samples: ["5", 0], vae: ["1", 2] } },
     "7": { class_type: "SaveImage", inputs: { filename_prefix: "heavenzfire_image_studio", images: ["6", 0] } }
   };
-  return workflow;
+  return { workflow, seed };
 }
 async function comfyRequest(base, route, options = {}) {
   const response = await fetch(base + route, { ...options, signal: AbortSignal.timeout(options.timeout || 30_000) });
@@ -89,8 +90,7 @@ async function runComfy(base, workflow) {
   }
   throw new Error("ComfyUI generation timed out after 180 seconds");
 }
-export function createImageStudioServer({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
-  if (fetchImpl !== globalThis.fetch) globalThis.fetch = fetchImpl;
+export function createImageStudioServer({ env = process.env } = {}) {
   const token = String(env.STUDIO_API_TOKEN || "");
   if (token.length < 32) throw new Error("STUDIO_API_TOKEN must be configured with at least 32 characters");
   const comfy = loopbackUrl(env.COMFY_URL);
@@ -107,6 +107,7 @@ export function createImageStudioServer({ env = process.env, fetchImpl = globalT
   }
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
+    if (req.method === "GET" && url.pathname === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(await readFile(path.join(ROOT, "public", "index.html"))); }
     if (req.method === "GET" && url.pathname === "/api/health") {
       try {
         await comfyRequest(comfy, "/system_stats", { timeout: 3000 });
@@ -128,12 +129,13 @@ export function createImageStudioServer({ env = process.env, fetchImpl = globalT
           let used = 0;
           for (const name of files) { try { used += (await stat(path.join(assetsDir, name))).size; } catch {} }
           if (used >= MAX_STORAGE) throw Object.assign(new Error("Local image storage budget reached"), { status: 507 });
-          const generated = await runComfy(comfy, makeWorkflow(input, env));
+          const prepared = makeWorkflow(input, env);
+          const generated = await runComfy(comfy, prepared.workflow);
           const ext = imageExt(generated.bytes);
           if (!ext || generated.bytes.length + used > MAX_STORAGE) throw Object.assign(new Error("Image exceeds local storage budget"), { status: 507 });
           const id = randomUUID(), createdAt = new Date().toISOString(), digest = sha256(generated.bytes);
           await writeFile(path.join(assetsDir, id + "." + ext), generated.bytes, { flag: "wx" });
-          const receipt = { schema: "heavenzfire.image.receipt.v1", id, createdAt, backend: "LOCAL_COMFYUI", model: env.COMFY_CHECKPOINT, prompt: input.prompt, seed: input.seed, steps: input.steps, promptId: generated.promptId, output: { filename: id + "." + ext, format: ext, bytes: generated.bytes.length, sha256: digest } };
+          const receipt = { schema: "heavenzfire.image.receipt.v1", id, createdAt, backend: "LOCAL_COMFYUI", model: env.COMFY_CHECKPOINT, prompt: input.prompt, seed: prepared.seed, steps: input.steps, promptId: generated.promptId, output: { filename: id + "." + ext, format: ext, bytes: generated.bytes.length, sha256: digest } };
           await writeFile(path.join(receiptsDir, id + ".json"), JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
           return { id, imageUrl: "/api/assets/" + id, receipt };
         });
@@ -153,7 +155,6 @@ export function createImageStudioServer({ env = process.env, fetchImpl = globalT
       return receipt ? send(res, 200, receipt) : send(res, 404, { error: "Receipt not found" });
     }
     if (req.method === "GET" && url.pathname === "/api/history") return send(res, 200, { receipts: await listReceipts() });
-    if (req.method === "GET" && url.pathname === "/") return res.end(await readFile(path.join(ROOT, "public", "index.html")));
     return send(res, 404, { error: "Not found" });
   });
   return { server, listen(port = Number(env.PORT || 8787)) { return new Promise((resolve, reject) => { server.once("error", reject); server.listen(port, "127.0.0.1", () => resolve(server.address())); }); }, close() { return new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); } };
