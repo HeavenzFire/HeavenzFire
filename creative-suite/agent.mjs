@@ -237,9 +237,6 @@ export class CreativeAgent {
       engine: { adapter: job.adapter, backend: job.adapter },
       operation: job.operation, prompt: job.prompt,
       parameters: job.parameters, job: { jobId: job.id },
-      output: { assetId: randomUUID(), filename: 'NO_OUTPUT',
-        mediaType: 'application/x-unavailable', bytes: 1,
-        sha256: '0'.repeat(64) },
       error: job.error
     };
     await this.#atomicJson(path.join(this.#receipts, receipt.id + '.json'), receipt);
