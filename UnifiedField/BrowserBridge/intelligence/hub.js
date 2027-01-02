@@ -93,6 +93,7 @@ async function runJob(job) {
     });
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 1200);
+      job.done = true;
       setTerminal(job, { t: 'E', error: 'inference_http_' + response.status, detail });
       return;
     }
@@ -102,6 +103,7 @@ async function runJob(job) {
       return;
     }
     if (!response.body) {
+      job.done = true;
       setTerminal(job, { t: 'E', error: 'inference_stream_unavailable' });
       return;
     }
@@ -125,8 +127,10 @@ async function runJob(job) {
       if (totalChars > MAX_STREAM_CHARS) throw new Error('inference_stream_limit_exceeded');
       queueText(job, tail);
     }
+    job.done = true;
     setTerminal(job, { t: 'C' });
   } catch (error) {
+    job.done = true;
     if (job.controller.signal.aborted) setTerminal(job, { t: 'A', error: 'cancelled' });
     else setTerminal(job, { t: 'E', error: String(error && error.message || error).slice(0, 240) });
   } finally {
