@@ -117,3 +117,79 @@ test('UI and service worker never cache inference API responses', () => {
   assert.match(ui, /port\.postMessage\(\{ t: 'D', id: activeId, seq: data\.seq \}\)/);
   assert.match(ui, /window\.addEventListener\('pagehide'/);
 });
+
+
+test('SharedWorker cancellation of one deduplicated subscriber preserves the other subscriber', async () => {
+  let resolveFetch;
+  let signal;
+  const connect = loadHub((url, options) => {
+    signal = options.signal;
+    return new Promise(resolve => { resolveFetch = resolve; });
+  });
+  const first = makePort(), second = makePort();
+  connect({ ports: [first] });
+  connect({ ports: [second] });
+  const firstChunk = waitFor(first, item => item.t === 'K');
+  const secondChunk = waitFor(second, item => item.t === 'K');
+  first.onmessage({ data: { t: 'S', id: 'cancel-tab', p: { messages: [{ role: 'user', content: 'shared' }] } } });
+  second.onmessage({ data: { t: 'S', id: 'keep-tab', p: { messages: [{ role: 'user', content: 'shared' }] } } });
+  const cancelled = waitFor(first, item => item.t === 'A' && item.id === 'cancel-tab');
+  first.onmessage({ data: { t: 'X', id: 'cancel-tab' } });
+  await cancelled;
+  assert.equal(signal.aborted, false);
+  resolveFetch(new Response('data: {"choices":[{"delta":{"content":"survives"}}]}\n\n', {
+    status: 200, headers: { 'Content-Type': 'text/event-stream' }
+  }));
+  const [a, b] = await Promise.all([firstChunk, secondChunk]);
+  assert.equal(a, undefined);
+  assert.equal(b.id, 'keep-tab');
+  const completed = waitFor(second, item => item.t === 'C' && item.id === 'keep-tab');
+  second.onmessage({ data: { t: 'D', id: b.id, seq: b.seq } });
+  await completed;
+  assert.equal(signal.aborted, false);
+});
+
+test('SharedWorker caps each subscriber at four in-flight chunks until ACK', async () => {
+  let resolveFetch;
+  const connect = loadHub(() => new Promise(resolve => { resolveFetch = resolve; }));
+  const port = makePort();
+  connect({ ports: [port] });
+  const chunks = Array.from({ length: 6 }, (_, index) => waitFor(port, item => item.t === 'K' && item.seq === index + 1));
+  port.onmessage({ data: { t: 'S', id: 'bounded-reader', p: { messages: [{ role: 'user', content: 'stream' }] } } });
+  resolveFetch(new Response('x'.repeat(6 * 16 * 1024), {
+    status: 200, headers: { 'Content-Type': 'text/event-stream' }
+  }));
+  const firstFour = await Promise.all(chunks.slice(0, 4));
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(port.messages.filter(item => item.t === 'K').length, 4);
+  assert.ok(!port.messages.some(item => item.t === 'C'));
+  const finalTwo = Promise.all(chunks.slice(4));
+  for (const chunk of firstFour) port.onmessage({ data: { t: 'D', id: chunk.id, seq: chunk.seq } });
+  const last = await finalTwo;
+  const completed = waitFor(port, item => item.t === 'C' && item.id === 'bounded-reader');
+  for (const chunk of last) port.onmessage({ data: { t: 'D', id: chunk.id, seq: chunk.seq } });
+  await completed;
+});
+
+test('SharedWorker BYE disconnect aborts an unshared request', async () => {
+  let signal;
+  const connect = loadHub((url, options) => new Promise((resolve, reject) => {
+    signal = options.signal;
+    options.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+  }));
+  const port = makePort();
+  connect({ ports: [port] });
+  port.onmessage({ data: { t: 'S', id: 'leaving-page', p: { messages: [{ role: 'user', content: 'leave' }] } } });
+  port.onmessage({ data: { t: 'BYE' } });
+  assert.equal(signal.aborted, true);
+});
+
+test('SharedWorker rejects successful upstream responses that are not SSE', async () => {
+  const connect = loadHub(async () => new Response('plain text', { status: 200 }));
+  const port = makePort();
+  connect({ ports: [port] });
+  const error = waitFor(port, item => item.t === 'E' && item.id === 'wrong-media-type');
+  port.onmessage({ data: { t: 'S', id: 'wrong-media-type', p: { messages: [{ role: 'user', content: 'hello' }] } } });
+  await error;
+  assert.equal(port.messages.find(item => item.t === 'E').error, 'inference_content_type_invalid');
+});
