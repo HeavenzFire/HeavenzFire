@@ -366,7 +366,7 @@ export function createAvatarEditor(options = {}) {
   setStatus("3D editor ready · add primitives or import a GLB.");
   return Object.freeze({
     addPrimitive, loadGlb, exportGlb,
-    getState: () => ({ objectCount: contentRoot.children.length, hasSelection: Boolean(selected), hasRiggedMesh: Boolean(skinnedMesh), animationCount: animations.length, threeRevision: THREE.REVISION }),
+    getState: () => ({ objectCount: contentRoot.children.length, hasSelection: Boolean(selected), selectedName: selected ? objectDisplayName(selected) : null, hasRiggedMesh: Boolean(skinnedMesh), boneCount: skinnedMesh?.skeleton.bones.length || 0, animationCount: animations.length, threeRevision: THREE.REVISION }),
     dispose() {
       destroyed = true;
       renderer.setAnimationLoop(null);
