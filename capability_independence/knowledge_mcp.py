@@ -29,6 +29,10 @@ def create_server():
         """Ingest schema-only CDP evidence JSONL beneath the corpus root; rejects private or unknown fields."""
         return json.dumps(service.ingest_browser_evidence(relative_path),ensure_ascii=False)
     @server.tool()
+    def ingest_browser_evidence_records(records:list[dict])->str:
+        """Ingest schema-only CDP records returned by BrowserBridge; rejects private or unknown fields."""
+        return json.dumps(service.ingest_browser_evidence_records(records),ensure_ascii=False)
+    @server.tool()
     def retrieve_context(query:str,limit:int=5)->str:
         """Return lexical and available vector context with source spans and chunk IDs."""
         return json.dumps(service.retrieve_context(query,limit),ensure_ascii=False)

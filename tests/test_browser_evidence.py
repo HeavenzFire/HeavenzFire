@@ -32,6 +32,16 @@ class BrowserEvidenceTests(unittest.TestCase):
             with KnowledgeStore(db) as store:
                 hits = store.search("IndexedDB records by-date", 5)
                 self.assertTrue(hits); self.assertIn("by-date", hits[0].text)
+    def test_knowledge_service_ingests_browser_records_directly(self):
+        from capability_independence.knowledge_service import KnowledgeService
+        with tempfile.TemporaryDirectory() as d:
+            service = KnowledgeService(Path(d)/"corpus", Path(d)/"knowledge.db", Path(d)/"ledger.jsonl")
+            try:
+                result = service.ingest_browser_evidence_records([fixture()])
+                self.assertEqual(result["ingested_records"], 1)
+                self.assertTrue(result["ledger_verified"])
+            finally:
+                service.close()
     def test_jsonl_import_rejects_malformed_records(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)/"evidence.jsonl"; p.write_text('{"schema":"wrong"}' + chr(10), encoding="utf-8")

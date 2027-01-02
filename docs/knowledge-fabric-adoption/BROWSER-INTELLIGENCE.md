@@ -19,7 +19,7 @@ Open only sites you are authorized to inspect. From the repository root:
 
 The output file is created with exclusive-create semantics; an existing file is never overwritten. The observer only connects to a loopback HTTP discovery endpoint and loopback ws:// CDP endpoint. CDP itself is a privileged browser-control interface: do not expose port 9222 to a LAN or the internet.
 
-Then place the JSONL file beneath the configured Knowledge Fabric corpus root and call the ingest_browser_evidence MCP tool with its relative path. The tool validates the exact schema, rejects extra/private fields, persists deterministic chunks, and appends hash receipts to the local evidence ledger.
+The existing BrowserBridge MCP server also exposes capture_browser_evidence (maxTargets 1..40), which calls this same CDP adapter. Pass its returned records directly to Knowledge Fabric's ingest_browser_evidence_records MCP tool; alternatively, use the CLI JSONL output and ingest_browser_evidence file tool. Both ingestion paths validate the exact schema, reject extra/private fields, persist deterministic chunks, and append hash receipts to the local evidence ledger.
 
 ## Evidence boundaries
 - CDP snapshot + mocked protocol tests are not a live Chrome validation.

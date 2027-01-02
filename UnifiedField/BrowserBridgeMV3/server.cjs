@@ -3,8 +3,10 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 const readline = require('node:readline');
 const { WebSocketServer, WebSocket } = require('ws');
+const { collectSnapshot } = require('./cdp-observer.cjs');
 const MAX_FRAME = 65536, TIMEOUT = 15000;
 const TOOLS = [
+  { name: 'capture_browser_evidence', description: 'Capture a read-only loopback CDP snapshot: origins, storage quota and IndexedDB schema only; no record values or credentials.', inputSchema: { type: 'object', properties: { maxTargets: { type: 'integer', minimum: 1, maximum: 40 } }, additionalProperties: false } },
   { name: 'list_tabs', description: 'List existing HTTP(S) tabs. All domains are owner-approved; internal browser pages are excluded.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'get_metrics', description: 'Return local browser bridge counters without page content.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'read_tab', description: 'Read visible body text from an existing HTTP(S) tab; no cookies, credentials, form values, or web storage.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 } }, required: ['tabId'], additionalProperties: false } },
@@ -44,11 +46,18 @@ function createBridge({ token, extensionId, port=18796 }) {
 }
 function result(value){return{content:[{type:'text',text:JSON.stringify(value)}]};}
 function error(code,message){return{content:[{type:'text',text:JSON.stringify({ok:false,error:{code,message}})}],isError:true};}
-function createToolApi(bridge) {
+function createToolApi(bridge, snapshot=collectSnapshot) {
  return async(name,args)=>{
   if(!TOOLS.some(t=>t.name===name))return error('UNKNOWN_TOOL','Unknown tool.');
   if(!args||typeof args!=='object'||Array.isArray(args))return error('INVALID_ARGUMENTS','Arguments must be an object.');
   if((name==='list_tabs'||name==='get_metrics')&&Object.keys(args).length)return error('INVALID_ARGUMENTS',name+' accepts no arguments.');
+  if(name==='capture_browser_evidence'){
+   if(Object.keys(args).some(key=>key!=='maxTargets'))return error('INVALID_ARGUMENTS','capture_browser_evidence accepts only maxTargets.');
+   const maxTargets=args.maxTargets===undefined?20:args.maxTargets;
+   if(!Number.isInteger(maxTargets)||maxTargets<1||maxTargets>40)return error('INVALID_ARGUMENTS','maxTargets must be an integer from 1 to 40.');
+   try{const records=await snapshot({endpoint:process.env.HF_CDP_ENDPOINT||'http://127.0.0.1:9222/json/version',maxTargets});return result({schema:'heavenzfire.browser-evidence.v1',record_count:records.length,records});}
+   catch(e){return error(e.code||'CDP_SNAPSHOT_FAILED',e.message||'CDP snapshot failed.');}
+  }
   if(name==='read_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0))return error('INVALID_TAB_ID','tabId must be a non-negative integer.');
   if(name==='navigate_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0||typeof args.url!=='string'||args.url.length>4096))return error('INVALID_ARGUMENTS','navigate_tab requires tabId and a URL up to 4096 characters.');
   try{const r=await bridge.request(name,args);return r&&r.ok?result(r.data):error(r?.error?.code||'BRIDGE_FAILURE',r?.error?.message||'Browser operation failed.');}

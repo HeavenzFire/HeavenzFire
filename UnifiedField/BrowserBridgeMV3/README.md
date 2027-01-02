@@ -14,7 +14,7 @@ MCP client stdio -> local Node MCP server -> loopback-only WebSocket with exact 
 - background.js: list/read/navigate, HTTP(S) checks, redirect checks, local counters, reconnect.
 - content.js: reads only document.body.innerText and document.title.
 - options.html/js: local bridge secret pairing.
-- server.cjs: stdio MCP and loopback WebSocket server; list_tabs/read_tab/navigate_tab.
+- server.cjs: stdio MCP and loopback WebSocket server; list_tabs/read_tab/navigate_tab plus capture_browser_evidence (loopback CDP, schema-only).
 - fleet.cjs: deterministic 64-shard registry, stable worker-role assignment, 10k online registry cap, and local 8/4 caps.
 - online-coordinator.cjs: authenticated registration, heartbeat, task claim/ack, cross-check/grading, metrics, and local cap endpoints.
 - swarm-coordinator.cjs: fail-closed ternary admission and hash-chained append-only evidence using the shared FieldCore modules.
@@ -53,7 +53,8 @@ Task admission returns HTTP 503 unless `HF_ONLINE_FLEET_EVIDENCE_PATH` names a w
 - get_metrics {} -> browser-local read/navigation/denial counters.
 - read_tab {tabId} -> visible body text, max 50,000 characters.
 - navigate_tab {tabId,url} -> navigates an existing tab and returns final URL / redirect flag.
-All failures return structured error codes.
+- capture_browser_evidence {maxTargets?} -> read-only CDP snapshot; endpoint defaults to http://127.0.0.1:9222/json/version and can be overridden with HF_CDP_ENDPOINT. It captures origins, quota and IndexedDB schema only.
+All failures return structured error codes. Feed the returned records to Knowledge Fabric's ingest_browser_evidence_records MCP tool; its strict schema gate rejects private or unknown fields.
 
 ## Online fleet API
 Every request requires Authorization: Bearer <online fleet token>.

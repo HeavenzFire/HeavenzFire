@@ -106,6 +106,10 @@ class KnowledgeService:
         from .browser_evidence import ingest_browser_evidence_file
         path=resolve_corpus_file(self.root,relative_path)
         return ingest_browser_evidence_file(path,self.database,self.ledger_path)
+    def ingest_browser_evidence_records(self,records):
+        """Import already-captured schema-only CDP records after strict validation."""
+        from .browser_evidence import ingest_browser_evidence
+        return ingest_browser_evidence(records,self.database,self.ledger_path)
     def retrieve_context(self,query,limit=5):
         lexical=self.store.search(query,limit)
         items=[{"chunk_id":x.chunk_id,"text":x.text,"score":x.score,"citation":x.citation,"lane":"lexical"} for x in lexical]
