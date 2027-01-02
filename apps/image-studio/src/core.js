@@ -1,9 +1,3 @@
-export const MODEL_ID = "@cf/black-forest-labs/flux-1-schnell";
-export const DAILY_GENERATION_LIMIT = 50;
-export const MAX_ASSET_BYTES = 4 * 1024 * 1024;
-export const MAX_TOTAL_STORAGE_BYTES = 4 * 1024 * 1024 * 1024;
-export const MAX_STORED_ASSETS = 1000;
-
 export function parseGenerateInput(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Request body must be a JSON object");
   const prompt = typeof value.prompt === "string" ? value.prompt.trim() : "";
