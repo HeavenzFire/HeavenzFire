@@ -23,6 +23,7 @@ class KnowledgeMcpLaunchTests(unittest.TestCase):
                 "HEAVENZFIRE_KNOWLEDGE_DB": str(data / "knowledge.sqlite3"),
                 "HEAVENZFIRE_EVIDENCE_LEDGER": str(data / "knowledge-ledger.jsonl"),
                 "HEAVENZFIRE_CLOUD_FALLBACK": "0",
+                "HF_PYTHON_COMMAND": sys.executable,
                 "QDRANT_URL": "http://127.0.0.1:6333",
                 "LLAMA_BASE_URL": "http://127.0.0.1:8080",
                 "LLAMA_MODEL": "test-local-model",
@@ -41,7 +42,7 @@ class KnowledgeMcpLaunchTests(unittest.TestCase):
                 {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
             ]
             completed = subprocess.run(
-                [sys.executable, "-m", "capability_independence.knowledge_mcp"],
+                ["node", "tools/mcp-launcher.cjs", "knowledge"],
                 cwd=ROOT, env=env,
                 input="".join(json.dumps(message) + "\n" for message in requests),
                 capture_output=True, text=True, timeout=25, check=False,
