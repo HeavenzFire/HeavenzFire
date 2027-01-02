@@ -281,6 +281,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/v1/models') {
       const inventory = await providerInventory();
       const diffusionModels = await DIFFUSION.models().catch(error => ({ status: 0, data: { error: String(error) } }));
+      const diffusionRows = diffusionModels.status === 200 && Array.isArray(diffusionModels.data.data) ? diffusionModels.data.data : [];
+      const diffusionAvailable = diffusionRows.some(model => model.available === true);
       return send(res, 200, {
         object: 'list',
         data: inventory.models,
@@ -289,8 +291,8 @@ const server = http.createServer(async (req, res) => {
           providers: inventory.providers,
           aliases: Object.keys(aliases),
           diffusion_provider_url: DIFFUSION.url,
-          diffusion_models: diffusionModels.status === 200 ? (diffusionModels.data.data || []) : [],
-          diffusion_status: diffusionModels.status === 200 ? 'available' : 'unavailable'
+          diffusion_models: diffusionRows,
+          diffusion_status: diffusionAvailable ? 'available' : 'unavailable'
         }
       });
     }
