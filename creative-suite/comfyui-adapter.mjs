@@ -45,7 +45,8 @@ export function createComfyUIAdapter({
       const spec = await builder({ prompt, parameters });
       if (!spec || !spec.workflow || typeof spec.workflow !== 'object' ||
           typeof spec.outputNodeId !== 'string' || !/^[0-9]+$/.test(spec.outputNodeId) ||
-          typeof spec.mediaType !== 'string') {
+          typeof spec.mediaType !== 'string' || !Number.isInteger(spec.maxBytes) ||
+          spec.maxBytes < 1 || spec.maxBytes > 128 * 1024 * 1024) {
         throw new Error('Trusted workflow builder returned an invalid specification');
       }
 
