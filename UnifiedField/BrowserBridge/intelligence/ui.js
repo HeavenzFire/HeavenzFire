@@ -131,8 +131,8 @@ export function init(port, boot) {
   };
 
   window.addEventListener('hf:cross-tab', event => {
-    if (!activeId && event.detail?.type === 'GENERATION_COMPLETE') {
-      $('request-state').textContent = 'Another tab completed a generation';
+    if (event.detail?.type === 'GENERATION_COMPLETE' && event.detail.id !== activeId) {
+      $('result-metrics').textContent = 'Another tab completed a generation';
     }
   });
   window.addEventListener('hf:runtime-error', event => {
