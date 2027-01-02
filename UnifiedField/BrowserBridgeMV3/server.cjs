@@ -96,5 +96,17 @@ function startStdio(api) {
     if (response) process.stdout.write(JSON.stringify(response) + '\n');
   });
 }
+
+async function main(){
+ const bridge=createBridge({
+  token:process.env.HF_BRIDGE_TOKEN||'',
+  extensionId:process.env.HF_EXTENSION_ID||'',
+  port:Number(process.env.HF_BRIDGE_PORT||18796)
+ });
+ const address=await bridge.listen();
+ process.stderr.write('Browser bridge on '+address.address+':'+address.port+' (loopback only)\\n');
+ startStdio(createToolApi(bridge));
+}
+
 if(require.main===module)main().catch(e=>{process.stderr.write(String(e.stack||e)+'\n');process.exitCode=1;});
 module.exports={createBridge,createToolApi,handleRpcMessage,TOOLS};
