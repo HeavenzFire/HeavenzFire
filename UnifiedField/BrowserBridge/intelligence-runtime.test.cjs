@@ -64,7 +64,6 @@ test('SharedWorker deduplicates identical payloads and streams to independent su
   connect({ ports: [first] });
   connect({ ports: [second] });
   const payload = { messages: [{ role: 'user', content: 'hello' }] };
-  const firstChunk = waitFor(first, item => item.t === 'K');
   const secondChunk = waitFor(second, item => item.t === 'K');
   first.onmessage({ data: { t: 'S', id: 'request-one', p: payload } });
   second.onmessage({ data: { t: 'S', id: 'request-two', p: payload } });
@@ -140,9 +139,9 @@ test('SharedWorker cancellation of one deduplicated subscriber preserves the oth
   resolveFetch(new Response('data: {"choices":[{"delta":{"content":"survives"}}]}\n\n', {
     status: 200, headers: { 'Content-Type': 'text/event-stream' }
   }));
-  const [a, b] = await Promise.all([firstChunk, secondChunk]);
-  assert.equal(a, undefined);
+  const b = await secondChunk;
   assert.equal(b.id, 'keep-tab');
+  assert.equal(first.messages.some(item => item.t === 'K'), false);
   const completed = waitFor(second, item => item.t === 'C' && item.id === 'keep-tab');
   second.onmessage({ data: { t: 'D', id: b.id, seq: b.seq } });
   await completed;
