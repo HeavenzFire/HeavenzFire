@@ -85,7 +85,7 @@ class AdapterTests(unittest.TestCase):
     def test_chunk_embedding_index_pipeline_preserves_provenance(self):
         provider=OllamaEmbeddingProvider(self.base,"nomic-embed-text:latest","a"*64)
         index=QdrantVectorIndex(self.base,"hf_test",2)
-        chunks=chunk_document(ingest_text("source.md","A local evidence chunk."),max_chars=100)
+        chunks=chunk_document(ingest_text("source.md","A local evidence chunk."),max_chars=100,overlap_chars=10)
         receipt=index_chunks(chunks,provider,index)
         self.assertEqual(receipt["indexed_count"],1)
         self.assertEqual(_State.last_upsert["points"][0]["payload"]["source_name"],"source.md")

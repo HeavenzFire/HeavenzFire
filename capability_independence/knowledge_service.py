@@ -13,9 +13,13 @@ from .qdrant_store import QdrantStore
 
 def resolve_corpus_file(root:str|Path,supplied:str|Path)->Path:
     base=Path(root).expanduser().resolve(strict=True)
-    candidate=(base/Path(supplied)).resolve(strict=True)
-    if not candidate.is_file() or not candidate.is_relative_to(base):
-        raise ValueError("corpus_path_escapes_root_or_is_not_a_file")
+    try:
+        candidate=(base/Path(supplied)).resolve(strict=False)
+        candidate.relative_to(base)
+    except (OSError,RuntimeError,ValueError):
+        raise ValueError("corpus_path_escapes_root_or_is_not_a_file") from None
+    if not candidate.is_file():
+        raise FileNotFoundError("corpus_file_not_found")
     return candidate
 
 def validate_citations(answer:str,allowed_chunk_ids:Sequence[str])->dict[str,Any]:
