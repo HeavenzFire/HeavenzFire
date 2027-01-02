@@ -35,7 +35,7 @@ Omitting execute or setting execute=false returns a command plan. Only execute=t
 - No native diffusion binary has been installed or invoked by this integration.
 - No model weights have been downloaded.
 - No image/video generation has been claimed.
-- The current local workstation MCP reported PeerLink unreachable and insufficient memory headroom (120,537,088 bytes available; zero worker capacity). Heavy local builds/inference are therefore blocked at this measurement.
+- No native diffusion binary or model was installed/verified as part of this integration turn; no hardware build or real generation was run.
 - GitHub Actions runs for the new branch workflows have not yet been observed; no CI pass is claimed.
 - Common offline environment variables are not a firewall. Zero egress remains unverified without OS-level enforcement and independent traffic measurement.
 - Upstream repositories are referenced, not yet forked or vendored. Fork creation is not exposed by the connected GitHub repository actions; no fake fork/submodule claim is made.
