@@ -45,6 +45,7 @@ test('Browser Intelligence shell reserves result geometry and defers UI module c
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const core = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(ROOT, 'ui.js'), 'utf8');
   assert.match(css, /\.hf-stage\s*\{[^}]*aspect-ratio:16\/7/s);
   assert.match(html, /id="result-stage"/);
   assert.match(core, /requestAnimationFrame/);
