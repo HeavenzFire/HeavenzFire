@@ -149,6 +149,9 @@ test('routes roles across configured local models and emits live progress events
   assert.equal(researcherRecord.model, roleModels.researcher);
   assert.equal(researcherRecord.providerModel, 'provider-reported-alias');
   assert.deepEqual(result.modelsUsed.sort(), [
+    'heavenzfire-runtime:latest',
+    'heavenzfire:latest',
+    'llama3.2:1b',
     'qwen2.5:0.5b'
   ]);
   assert.ok(events.some(event => event.type === 'run_started'));
@@ -299,9 +302,19 @@ test('empty and refusal outputs do not trigger a repair attempt', async () => {
       }
     });
     assert.equal(calls, 1);
-    assert.equal(result.counts.reviewRequired, 1);
     assert.equal(result.counts.blocked, 15);
-    assert.equal(result.roleRecords[0].repair.attempted, false);
+    if (!response) {
+      assert.equal(result.counts.failed, 1);
+      assert.equal(result.counts.reviewRequired, 0);
+      assert.equal(result.roleRecords[0].status, 'failed');
+      assert.equal(result.inferenceCounts.failedInvocations, 1);
+    } else {
+      assert.equal(result.counts.failed, 0);
+      assert.equal(result.counts.reviewRequired, 1);
+      assert.equal(result.roleRecords[0].status, 'review_required');
+      assert.equal(result.roleRecords[0].refusal, true);
+      assert.equal(result.roleRecords[0].repair.attempted, false);
+    }
   }
 });
 
