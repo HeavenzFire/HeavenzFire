@@ -73,6 +73,7 @@ test('SharedWorker deduplicates identical payloads and streams to independent su
   connect({ ports: [first] });
   connect({ ports: [second] });
   const payload = { messages: [{ role: 'user', content: 'hello' }] };
+  const firstChunk = waitFor(first, item => item.t === 'K');
   const secondChunk = waitFor(second, item => item.t === 'K');
   first.onmessage({ data: { t: 'S', id: 'request-one', p: payload } });
   second.onmessage({ data: { t: 'S', id: 'request-two', p: payload } });
