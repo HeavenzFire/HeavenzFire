@@ -89,6 +89,9 @@ test('rejects output outside the shared asset root', async t => {
   const done = await waitFor(rogue, job.id);
   assert.equal(done.status, 'failed');
   assert.match(done.error, /outside the suite asset directory/);
+  const receipt = await rogue.readReceipt(done.receiptId);
+  assert.equal(receipt.status, 'failed');
+  assert.equal(Object.hasOwn(receipt, 'output'), false);
 });
 
 test('serializes work to a single active adapter execution', async t => {
@@ -112,4 +115,30 @@ test('serializes work to a single active adapter execution', async t => {
   const b = await agent.submit({ userId: 'u', operation: 'text-to-image', prompt: 'b', parameters: {}, idempotencyKey: 'serial-0002' });
   await Promise.all([waitFor(agent, a.id), waitFor(agent, b.id)]);
   assert.equal(peak, 1);
+});
+
+test('rejects arbitrary workflow graph injection and unknown parameters', async t => {
+  const { agent } = await fixture(t);
+  await assert.rejects(agent.submit({ userId: 'u', operation: 'text-to-image',
+    prompt: '', parameters: { workflow: { nodes: [] } }, idempotencyKey: 'request-0006' }),
+    /Parameter is not allowlisted/);
+  await assert.rejects(agent.submit({ userId: 'u', operation: 'comfy-workflow',
+    prompt: '', parameters: { workflowId: 'untrusted-workflow' }, idempotencyKey: 'request-0007' }),
+    /Workflow is not in the server-side allowlist/);
+});
+
+test('failed execution still consumes quota and cannot be retried for free', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'psi-quota-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const agent = new CreativeAgent({ storageRoot: root, quota: { dailyUnits: 1 },
+    measureResources: async () => ({ freeRamBytes: 4e9, freeVramBytes: 2e9 }),
+    adapters: { image: { async execute() { throw new Error('provider failed'); } } }
+  });
+  await agent.initialize();
+  const job = await agent.submit({ userId: 'u', operation: 'text-to-image',
+    prompt: '', parameters: {}, idempotencyKey: 'quota-00001' });
+  const done = await waitFor(agent, job.id);
+  assert.equal(done.status, 'failed');
+  await assert.rejects(agent.submit({ userId: 'u', operation: 'text-to-image',
+    prompt: '', parameters: {}, idempotencyKey: 'quota-00002' }), e => e.code === 'DAILY_QUOTA');
 });
