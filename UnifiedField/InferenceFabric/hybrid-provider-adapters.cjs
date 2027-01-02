@@ -319,5 +319,8 @@ function createVllmAdapter(options) {
 function createSGLangAdapter(options) {
   return createLocalOpenAICompatibleAdapter(options);
 }
+function createLemonadeAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
 
-module.exports = { createOllamaAdapter, createOllamaEmbeddingsAdapter, createWhisperTranscriptionAdapter, createLlamaCppAdapter, createOpenAICompatibleLocalAdapter, createLocalOpenAICompatibleAdapter, createLocalOpenAICompatibleEmbeddingsAdapter, createOpenAICompatibleAdapter, createLMStudioAdapter, createLocalAIAdapter, createVllmAdapter, createSGLangAdapter };
+module.exports = { createOllamaAdapter, createOllamaEmbeddingsAdapter, createWhisperTranscriptionAdapter, createLlamaCppAdapter, createOpenAICompatibleLocalAdapter, createLocalOpenAICompatibleAdapter, createLocalOpenAICompatibleEmbeddingsAdapter, createOpenAICompatibleAdapter, createLMStudioAdapter, createLocalAIAdapter, createVllmAdapter, createSGLangAdapter, createLemonadeAdapter };
