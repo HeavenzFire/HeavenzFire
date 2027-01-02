@@ -1,5 +1,6 @@
 """Strict privacy and provenance tests for schema-only browser evidence."""
 from __future__ import annotations
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,18 @@ def fixture():
             "indexes": [{"name": "by-date", "keyPath": {"type": "string", "value": "createdAt"}, "unique": False, "multiEntry": False}]}]}],
         "service_worker_origins": ["https://example.test"]}
 class BrowserEvidenceTests(unittest.TestCase):
+    def test_gemini_cli_registers_both_browser_and_knowledge_mcp_servers(self):
+        settings_path = Path(".gemini/settings.json")
+        settings = json.loads(settings_path.read_text(encoding="utf-8"))
+        servers = settings["mcpServers"]
+        browser = servers["heavenzfire-browser"]
+        self.assertEqual(browser["command"], "node")
+        self.assertEqual(browser["args"], ["UnifiedField/BrowserBridgeMV3/server.cjs"])
+        self.assertEqual(browser["env"]["HF_EXTENSION_ID"], "${HF_EXTENSION_ID}")
+        self.assertEqual(browser["env"]["HF_BRIDGE_TOKEN"], "${HF_BRIDGE_TOKEN}")
+        self.assertIn("heavenzfire-browser", settings["mcp"]["allowed"])
+        self.assertIn("heavenzfire-knowledge", settings["mcp"]["allowed"])
+
     def test_valid_record_is_normalized(self):
         clean = validate_record(fixture()); self.assertEqual(clean["origin"], "https://example.test")
         self.assertEqual(clean["indexeddb"][0]["stores"][0]["name"], "records")

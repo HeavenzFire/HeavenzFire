@@ -39,6 +39,7 @@ $env:HF_BRIDGE_TOKEN = "<same-random-32+-character-secret>"
 node server.cjs
 ```
 4. Configure the MCP client to launch this as a stdio server. Do not proxy stdio onto a network socket.
+5. For Gemini CLI, the project `.gemini/settings.json` registers both `heavenzfire-browser` and `heavenzfire-knowledge`. Set `HF_EXTENSION_ID` to the exact unpacked extension ID and `HF_BRIDGE_TOKEN` to the same random 32+ character pairing secret in the Gemini CLI process environment. `HF_CDP_ENDPOINT` is optional and defaults to loopback Chrome CDP at port 9222. The actual secret belongs only in the local process environment, never in `.env.example` or Git.
 5. Optional online coordinator:
 ```powershell
 $env:HF_ONLINE_FLEET_TOKEN = "<separate-32+-character-secret>"
