@@ -67,6 +67,8 @@ test('real Chromium coordinates two tabs through one SharedWorker and streams to
     await page.waitForFunction(() => window.__HF_INTELLIGENCE_UI_READY__ === true, null, { timeout: 10000 });
     const aspect = await page.locator('#result-stage').evaluate(element => getComputedStyle(element).aspectRatio);
     assert.equal(aspect, '16 / 7');
+    const initialCls = Number(await page.locator('#cls-value').textContent());
+    assert.ok(Number.isFinite(initialCls) && initialCls <= 0.01, 'reserved app shell should remain at effectively zero CLS');
     const registration = await page.evaluate(() => navigator.serviceWorker.getRegistration().then(value => Boolean(value)));
     assert.equal(registration, true);
   }
@@ -82,6 +84,8 @@ test('real Chromium coordinates two tabs through one SharedWorker and streams to
   )));
   assert.equal(inferenceRequests, 1, 'identical payloads across tabs must share one inference fetch');
   assert.deepEqual(await Promise.all(pages.map(page => page.locator('#result').textContent())), ['hello world', 'hello world']);
+  const finalCls = await Promise.all(pages.map(page => page.locator('#cls-value').textContent()));
+  assert.ok(finalCls.every(value => Number(value) <= 0.01), 'streaming output must not introduce layout shift');
   await pages[1].waitForFunction(() => window.__hfCrossTab.some(event => event?.type === 'GENERATION_COMPLETE'), null, { timeout: 5000 });
   const cacheNames = await pages[0].evaluate(() => caches.keys());
   assert.ok(cacheNames.some(name => name === 'heavenzfire-browser-intelligence-v2'));
