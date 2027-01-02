@@ -41,6 +41,12 @@ Other models appear in the inventory but have not all been individually load-tes
 - Model output is untrusted. It is not executed automatically.
 - PeerLink orchestration is configured for one active role request at a time because one inference peer services the queue.
 
+## Streaming chat contract
+
+`POST /v1/chat/completions` accepts `"stream": true` and emits OpenAI-compatible Server-Sent Events. Ollama's streamed NDJSON is normalized into incremental `choices[].delta.content` chunks; llama.cpp's OpenAI-compatible SSE is normalized through the same response contract. The adapter applies provider timeouts, an 8 MiB response ceiling, client-disconnect cancellation, and HTTP response backpressure. Omitting `stream` preserves the existing JSON response.
+
+The Browser Intelligence bridge proxies to this loopback-only fabric endpoint. It does not cache inference requests or responses. The streaming integration test uses a local fixture Ollama server to verify framing and chunk delivery; it is not evidence of a live model/GPU generation on the developer's workstation.
+
 ## Start and verify
 
 Start the Studio and inference stack:
