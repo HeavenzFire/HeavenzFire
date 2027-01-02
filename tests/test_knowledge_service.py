@@ -1,10 +1,12 @@
 """Security, citation, namespace and fallback tests; no external services."""
 from __future__ import annotations
 import tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 from capability_independence.knowledge_service import resolve_corpus_file,validate_citations,LocalFirstEmbeddingRouter
 from capability_independence.ledger import EvidenceLedger
 from capability_independence.qdrant_store import collection_for
+from capability_independence.ollama_client import OllamaChatClient
 class FakeProvider:
     model_id="local/test"; model_sha256="a"*64
     def __init__(self,fail=False): self.fail=fail
@@ -69,6 +71,7 @@ class BrainReceiptTests(unittest.TestCase):
                    "citation": {"source_name": "fixture.md", "source_sha256": source_sha256,
                                 "start_char": 0, "end_char": 26, "chunk_id": chunk_id},
                    "lane": "lexical"}
+        service.ollama_model = ""  # Keep deterministic tests independent of workstation services.
         service.retrieve_context = lambda query, limit: [context]
         service._llama = lambda: brain
         return service, chunk_id
@@ -119,6 +122,56 @@ class BrainReceiptTests(unittest.TestCase):
                 self.assertIn("brain_inference_response", kinds)
                 self.assertEqual(kinds[-1], "brain_answer_rejected")
                 self.assertTrue(service.ledger.verify())
+            finally:
+                service.close()
+
+
+class OllamaChatTests(unittest.TestCase):
+    def test_chat_pins_live_manifest_digest_and_uses_non_streaming_api(self):
+        digest = "f" * 64
+        tags = {"models": [{"name": "qwen2.5:0.5b", "digest": "sha256:" + digest}]}
+        with patch("capability_independence.ollama_client._local_json_request") as request:
+            request.side_effect = [
+                (200, tags),
+                (200, tags),
+                (200, {"message": {"content": "local answer"}, "done": True}),
+            ]
+            client = OllamaChatClient(model="qwen2.5:0.5b")
+            self.assertTrue(client.health()["available"])
+            self.assertEqual(client.model_sha256, digest)
+            self.assertEqual(client.chat([{"role": "user", "content": "answer briefly"}]), "local answer")
+            self.assertEqual(request.call_count, 3)
+            method, url, payload = request.call_args_list[2].args[:3]
+            self.assertEqual(method, "POST")
+            self.assertEqual(url, "http://127.0.0.1:11434/api/chat")
+            self.assertFalse(payload["stream"])
+            self.assertEqual(payload["options"]["temperature"], 0.0)
+
+    def test_expected_model_digest_mismatch_fails_closed(self):
+        tags = {"models": [{"name": "qwen2.5:0.5b", "digest": "sha256:" + "e" * 64}]}
+        with patch("capability_independence.ollama_client._local_json_request", return_value=(200, tags)):
+            client = OllamaChatClient(model="qwen2.5:0.5b", model_sha256="f" * 64)
+            self.assertFalse(client.health()["available"])
+            with self.assertRaisesRegex(RuntimeError, "digest_mismatch"):
+                client.verify_model_digest()
+
+    def test_non_loopback_and_malformed_messages_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "loopback"):
+            OllamaChatClient(base_url="http://example.com:11434")
+        client = OllamaChatClient()
+        with self.assertRaisesRegex(ValueError, "messages"):
+            client.chat([{"role": "user", "content": ""}])
+
+    def test_knowledge_service_selects_qwen_ollama_before_llama_cpp(self):
+        with tempfile.TemporaryDirectory() as folder:
+            service = __import__("capability_independence.knowledge_service", fromlist=["KnowledgeService"]).KnowledgeService(
+                Path(folder) / "corpus", Path(folder) / "knowledge.sqlite3",
+                Path(folder) / "evidence.jsonl", llama_model_sha256="a" * 64)
+            try:
+                candidates = service._local_brain_candidates()
+                self.assertEqual(candidates[0][0], "local_ollama")
+                self.assertEqual(candidates[0][1]().model_id, "ollama/qwen2.5:0.5b")
+                self.assertEqual(candidates[1][0], "local_llama_cpp")
             finally:
                 service.close()
 
