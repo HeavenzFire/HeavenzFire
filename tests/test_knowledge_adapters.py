@@ -21,7 +21,9 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(status); self.send_header("Content-Type","application/json")
         self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
-        if self.path=="/collections/hf_test" and _State.collection_created:
+        if self.path=="/api/tags":
+            self._send(200,{"models":[{"name":"nomic-embed-text:latest","digest":"sha256:"+"a"*64}]})
+        elif self.path=="/collections/hf_test" and _State.collection_created:
             self._send(200,{"result":{"status":"green"}})
         else:self._send(404,{"status":{"error":"not found"}})
     def do_PUT(self):
@@ -55,7 +57,7 @@ class AdapterTests(unittest.TestCase):
         provider=OllamaEmbeddingProvider(self.base,"nomic-embed-text:latest","a"*64)
         vectors=provider.embed(["alpha","beta"])
         self.assertEqual(vectors,((1.0,0.0),(1.0,0.0)))
-        self.assertEqual(provider.model_id,"nomic-embed-text")
+        self.assertEqual(provider.model_id,"nomic-embed-text:latest")
         self.assertEqual(provider.model_sha256,"a"*64)
     def test_qdrant_collection_upsert_and_search(self):
         index=QdrantVectorIndex(self.base,"hf_test",2)
