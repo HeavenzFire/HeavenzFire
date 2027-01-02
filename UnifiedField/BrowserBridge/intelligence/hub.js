@@ -196,4 +196,5 @@ self.onconnect = event => {
   port.onmessageerror = () => disconnectPort(port);
   if (typeof port.addEventListener === 'function') port.addEventListener('close', () => disconnectPort(port), { once: true });
   port.start();
+  post(port, { t: 'R', protocol: 1 });
 };
