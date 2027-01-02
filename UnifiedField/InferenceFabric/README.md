@@ -110,8 +110,9 @@ A loopback-only OpenAI-compatible adapter is also available for the local Digita
 
 ## Additional inference-engine adapters (opt-in)
 
-The provider layer now exposes named loopback adapters for **LM Studio**, **LocalAI**, **vLLM**, and **SGLang** in addition to the existing Ollama and llama.cpp paths. The four additions use each runtime's OpenAI-compatible `/v1/chat/completions` API; they are transport adapters, not bundled runtimes.
+The provider layer now exposes named loopback adapters for **Lemonade**, **LM Studio**, **LocalAI**, **vLLM**, and **SGLang** in addition to the existing Ollama and llama.cpp paths. The four additions use each runtime's OpenAI-compatible `/v1/chat/completions` API; they are transport adapters, not bundled runtimes.
 
+- Lemonade: Windows ONNX-based local server at `http://127.0.0.1:8000/api/v1` (adapter added; runtime not yet installed or verified). This is the next Windows-specific evaluation candidate.
 - LM Studio: default local API port `1234`.
 - LocalAI: default local API port `8080`.
 - vLLM: default local API port `8000`; intended for a separate GPU-capable host, not the 8 GB ZDH workstation by default.
