@@ -42,15 +42,15 @@ def create_server():
         return json.dumps(service.answer_with_citations(query,limit),ensure_ascii=False)
     @server.tool()
     def verify_evidence_receipts()->str:
-        """Independently verify the ledger, grounded inference receipts and SQLite corpus."""
+        """Independently verify the ledger, grounded inference receipts and SQLite citations."""
         return json.dumps(build_evidence_receipt(service.ledger_path,service.database),ensure_ascii=False)
     @server.tool()
     def measure_local_capacity()->str:
-        """Measure loopback service health, local model inventory, CPU and disk; report unknowns explicitly."""
-        return json.dumps(capacity_snapshot(service.database,service.qdrant_url,service.llama_url),ensure_ascii=False)
+        """Measure loopback Qdrant, llama.cpp and configured Ollama services plus host capacity."""
+        return json.dumps(capacity_snapshot(service.database,service.qdrant_url,service.llama_url,service.ollama_url),ensure_ascii=False)
     @server.tool()
     def evaluate_retrieval_metrics(rankings_json:str,relevant_json:str,k:int=10)->str:
-        """Compute deterministic MTEB/BEIR-style Recall, MRR and nDCG from supplied local rankings/qrels JSON."""
+        """Compute deterministic Precision/Recall, MRR and graded nDCG from supplied MTEB/BEIR-style rankings/qrels."""
         rankings=json.loads(rankings_json); relevant=json.loads(relevant_json)
         return json.dumps(evaluate_retrieval(rankings,relevant,k),ensure_ascii=False)
     @server.tool()
