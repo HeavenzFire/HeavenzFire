@@ -157,6 +157,17 @@ class OllamaChatTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "digest_mismatch"):
                 client.verify_model_digest()
 
+    def test_discovered_model_digest_is_pinned_between_health_and_chat(self):
+        first = {"models": [{"name": "qwen2.5:0.5b", "digest": "sha256:" + "f" * 64}]}
+        changed = {"models": [{"name": "qwen2.5:0.5b", "digest": "sha256:" + "e" * 64}]}
+        with patch("capability_independence.ollama_client._local_json_request") as request:
+            request.side_effect = [(200, first), (200, changed)]
+            client = OllamaChatClient(model="qwen2.5:0.5b")
+            self.assertTrue(client.health()["available"])
+            with self.assertRaisesRegex(RuntimeError, "digest_mismatch"):
+                client.chat([{"role": "user", "content": "must not run on changed model"}])
+            self.assertEqual(request.call_count, 2)
+
     def test_non_loopback_and_malformed_messages_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "loopback"):
             OllamaChatClient(base_url="http://example.com:11434")
