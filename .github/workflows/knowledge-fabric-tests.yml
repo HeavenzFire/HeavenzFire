@@ -3,14 +3,6 @@ on:
   push:
     branches:
       - docs/knowledge-fabric-adoption-20270102
-    paths:
-      - 'capability_independence/**'
-      - 'tests/test_knowledge*.py'
-      - '.gemini/settings.json'
-      - 'docker-compose.knowledge.yml'
-      - 'requirements-knowledge*.txt'
-      - 'scripts/knowledge-fabric-live-smoke.py'
-      - '.github/workflows/knowledge-fabric-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
