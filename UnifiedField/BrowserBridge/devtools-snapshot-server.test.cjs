@@ -141,6 +141,8 @@ test('Browser Intelligence static shell is served with reserved layout and cache
   });
   try {
     await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+    const health = await request(port, 'GET', '/health');
+    assert.equal(health.body.inference_upstream, 'http://127.0.0.1:11820/v1/chat/completions');
     const page = await requestText(port, 'GET', '/intelligence/');
     assert.equal(page.status, 200);
     assert.match(page.headers['content-type'], /text\/html/);
