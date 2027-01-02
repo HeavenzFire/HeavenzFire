@@ -76,8 +76,8 @@ test('SharedWorker deduplicates identical payloads across distinct per-tab reque
 });
 
 test('SharedWorker scopes request IDs to a port and rejects reuse while pending', async () => {
-  let resolveFetch;
-  const connect = loadHub(() => new Promise(resolve => { resolveFetch = resolve; }));
+  const resolvers = [];
+  const connect = loadHub(() => new Promise(resolve => { resolvers.push(resolve); }));
   const first = makePort(true), second = makePort(true);
   connectPort(connect, first);
   connectPort(connect, second);
@@ -86,7 +86,9 @@ test('SharedWorker scopes request IDs to a port and rejects reuse while pending'
   assert.ok(!second.messages.some(item => item.t === 'E'));
   await first.onmessage({ data: request('same-id', 'first payload') });
   assert.ok(first.messages.some(item => item.t === 'E' && item.error === 'request_id_in_use'));
-  resolveFetch(sse('first complete'));
+  assert.equal(resolvers.length, 2);
+  resolvers[0](sse('first complete'));
+  resolvers[1](sse('second complete'));
   await one;
   await tick();
   assert.ok(first.messages.some(item => item.t === 'C'));
@@ -128,14 +130,17 @@ test('SharedWorker applies bounded chunk backpressure and delays completion unti
   await tick();
   assert.equal(port.messages.filter(item => item.t === 'K').length, 4);
   assert.ok(!port.messages.some(item => item.t === 'C'));
-  for (const item of [...port.messages].filter(item => item.t === 'K')) {
-    port.onmessage({ data: { t: 'D', id: item.id, seq: item.seq } });
-  }
+  const acknowledged = new Set();
+  const acknowledgePending = () => {
+    for (const item of port.messages.filter(item => item.t === 'K' && !acknowledged.has(item.seq))) {
+      acknowledged.add(item.seq);
+      port.onmessage({ data: { t: 'D', id: item.id, seq: item.seq } });
+    }
+  };
+  acknowledgePending();
   await tick();
   assert.equal(port.messages.filter(item => item.t === 'K').length, 6);
-  for (const item of [...port.messages].filter(item => item.t === 'K')) {
-    port.onmessage({ data: { t: 'D', id: item.id, seq: item.seq } });
-  }
+  acknowledgePending();
   assert.ok(port.messages.some(item => item.t === 'C'));
 });
 
