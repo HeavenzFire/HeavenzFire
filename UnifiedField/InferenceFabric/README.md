@@ -107,3 +107,22 @@ The adapter contract and tests are in hybrid-provider-adapters.cjs and hybrid-pr
     node --test .\\UnifiedField\\InferenceFabric\\hybrid-bridge-policy.test.cjs .\\UnifiedField\\InferenceFabric\\hybrid-provider-adapters.test.cjs
 
 A loopback-only OpenAI-compatible adapter is also available for the local Digital Brain gateway at a configured local base endpoint (for example, http://127.0.0.1:11800/v1). It sends no credential header and refuses non-loopback hosts. Its tests use a mock transport and do not imply that the live local model server is currently running.
+
+## Additional inference-engine adapters (opt-in)
+
+The provider layer now exposes named loopback adapters for **LM Studio**, **LocalAI**, **vLLM**, and **SGLang** in addition to the existing Ollama and llama.cpp paths. The four additions use each runtime's OpenAI-compatible `/v1/chat/completions` API; they are transport adapters, not bundled runtimes.
+
+- LM Studio: default local API port `1234`.
+- LocalAI: default local API port `8080`.
+- vLLM: default local API port `8000`; intended for a separate GPU-capable host, not the 8 GB ZDH workstation by default.
+- SGLang: default local API port `30000`; intended for a separate GPU-capable host, not the 8 GB ZDH workstation by default.
+
+All adapters require an explicit endpoint and model, bind only to loopback destinations, send no credential header, disable redirects, bound timeouts and response sizes, and remain opt-in. A passing mock adapter test proves request shaping and policy enforcement only; it does not prove that the runtime is installed, healthy, or has a model loaded.
+
+**Resource guidance:** keep the existing small Qwen/Ollama or llama.cpp route as the ZDH baseline. Do not install or download models automatically. Evaluate LM Studio/LocalAI only after checking actual free RAM; place vLLM/SGLang on a separately provisioned GPU node with explicit owner approval. No hosted provider or paid endpoint is selected automatically.
+
+Run the expanded adapter suite:
+
+```powershell
+node --test .\\UnifiedField\\InferenceFabric\\hybrid-provider-adapters.test.cjs
+```
