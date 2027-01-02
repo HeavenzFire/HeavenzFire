@@ -64,7 +64,7 @@ test('real Chromium coordinates two tabs through one SharedWorker and streams to
     });
     await page.goto(base);
     await page.waitForFunction(() => document.getElementById('runtime-state')?.textContent.includes('Coordinator ready'), null, { timeout: 10000 });
-    await page.waitForFunction(() => typeof document.getElementById('submit-query')?.disabled === 'boolean');
+    await page.waitForFunction(() => window.__HF_INTELLIGENCE_UI_READY__ === true, null, { timeout: 10000 });
     const aspect = await page.locator('#result-stage').evaluate(element => getComputedStyle(element).aspectRatio);
     assert.equal(aspect, '16 / 7');
     const registration = await page.evaluate(() => navigator.serviceWorker.getRegistration().then(value => Boolean(value)));
