@@ -17,6 +17,7 @@ from .knowledge_service import KnowledgeService, LocalFirstEmbeddingRouter, reso
 from .knowledge_capacity import capacity_snapshot
 from .knowledge_evaluation import evaluate_retrieval, duckdb_ledger_summary
 from .knowledge_receipts import build_evidence_receipt, verify_brain_receipts
+from .diffusion_online import RemoteSGLangDiffusionProvider, remote_provider_from_environment
 
 __all__ = [
     "Capability", "ToolRegistry", "ToolSpec", "ModelBackend", "ModelRouter",
@@ -29,4 +30,5 @@ __all__ = [
     "LocalFirstEmbeddingRouter", "resolve_corpus_file", "validate_citations",
     "capacity_snapshot", "evaluate_retrieval", "duckdb_ledger_summary",
     "build_evidence_receipt", "verify_brain_receipts",
+    "RemoteSGLangDiffusionProvider", "remote_provider_from_environment",
 ]
