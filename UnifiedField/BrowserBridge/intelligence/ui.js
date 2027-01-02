@@ -36,12 +36,11 @@ export function init(port, boot) {
   let pendingOutput = '';
   let renderScheduled = false;
   let inferenceStarted = 0;
-  let clsSessionValue = 0;
-  let clsSessionStart = 0;
-  let clsLastShift = 0;
-  let clsMax = 0;
-  let longTasks = 0;
-  const supportsPerf = typeof PerformanceObserver !== 'undefined';
+  const metrics = window.__HF_INTELLIGENCE_METRICS__ || { cls: 0, longTasks: 0 };
+  const renderPerformanceMetrics = () => {
+    $('cls-value').textContent = Number(metrics.cls || 0).toFixed(3);
+    $('long-task-value').textContent = String(metrics.longTasks || 0);
+  };
 
   function flushOutput() {
     renderScheduled = false;
@@ -85,36 +84,9 @@ export function init(port, boot) {
     activeId = null;
   }
 
-  if (supportsPerf) {
-    try {
-      const shifts = new PerformanceObserver(list => {
-        for (const entry of list.getEntries()) {
-          if (entry.hadRecentInput) continue;
-          const startsNewSession = !clsLastShift ||
-            entry.startTime - clsLastShift >= 1000 ||
-            entry.startTime - clsSessionStart >= 5000;
-          if (startsNewSession) {
-            clsSessionValue = entry.value;
-            clsSessionStart = entry.startTime;
-          } else clsSessionValue += entry.value;
-          clsLastShift = entry.startTime;
-          clsMax = Math.max(clsMax, clsSessionValue);
-        }
-        $('cls-value').textContent = clsMax.toFixed(3);
-      });
-      shifts.observe({ type: 'layout-shift', buffered: true });
-    } catch {}
-    try {
-      const tasks = new PerformanceObserver(list => {
-        longTasks += list.getEntries().length;
-        $('long-task-value').textContent = String(longTasks);
-      });
-      tasks.observe({ type: 'longtask', buffered: true });
-    } catch {}
-  }
+  window.addEventListener('hf:metrics', renderPerformanceMetrics);
+  renderPerformanceMetrics();
   $('boot-value').textContent = Math.max(0, Math.round(performance.now() - boot.startedAt)) + ' ms';
-  $('cls-value').textContent = supportsPerf ? clsMax.toFixed(3) : 'unsupported';
-  $('long-task-value').textContent = supportsPerf ? '0' : 'unsupported';
 
   port.onmessage = ({ data }) => {
     if (!data || data.id !== activeId) return;
