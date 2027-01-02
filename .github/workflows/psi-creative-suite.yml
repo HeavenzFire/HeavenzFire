@@ -1,0 +1,37 @@
+name: Ψ Creative Suite Core
+
+on:
+  pull_request:
+    paths:
+      - 'creative-suite/**'
+      - '.github/workflows/psi-creative-suite.yml'
+  push:
+    branches:
+      - 'feat/psi-unified-creative-suite-online'
+    paths:
+      - 'creative-suite/**'
+      - '.github/workflows/psi-creative-suite.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psi-creative-suite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check creative-suite/agent.mjs
+      - name: Adapter syntax check
+        run: node --check creative-suite/comfyui-adapter.mjs
+      - name: Agent contract tests
+        run: node --test creative-suite/agent.test.mjs
+      - name: Receipt schema JSON parse
+        run: node -e "JSON.parse(require('node:fs').readFileSync('creative-suite/receipt.schema.json','utf8'))"
