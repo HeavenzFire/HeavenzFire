@@ -3,11 +3,13 @@
 const http = require('node:http');
 const os = require('node:os');
 const { assertLoopbackUrl, strictLocalOnly } = require('../EgressGateway/strict-local-policy.cjs');
+const { createDiffusionProvider } = require('./diffusion-provider.cjs');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.HEAVENZFIRE_FABRIC_PORT || 11820);
 const OLLAMA = String(process.env.HEAVENZFIRE_OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
 const LLAMACPP = String(process.env.HEAVENZFIRE_LLAMACPP_URL || 'http://127.0.0.1:11801').replace(/\/$/, '');
+const DIFFUSION = createDiffusionProvider();
 const MAX_BODY = 1024 * 1024;
 const PROVIDER_TIMEOUT_MS = Math.max(5000, Math.min(Number(process.env.HEAVENZFIRE_FABRIC_TIMEOUT_MS || 240000), 300000));
 if (strictLocalOnly()) {
@@ -238,35 +240,71 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/health') {
       const inventory = await providerInventory();
       const readyCount = Object.values(inventory.providers).filter(p => p.ok).length;
+      const diffusionHealth = await DIFFUSION.health().catch(error => ({ status: 0, data: { error: String(error) } }));
+      const diffusionOk = diffusionHealth.status === 200 && diffusionHealth.data.ok === true;
       return send(res, readyCount ? 200 : 503, {
         ok: readyCount === 2,
         service: 'heavenzfire-inference-fabric',
         host: HOST,
         port: PORT,
         providers_ready: readyCount,
-        providers: inventory.providers,
+        providers: {
+          ...inventory.providers,
+          diffusion: {
+            ok: diffusionOk,
+            url: DIFFUSION.url,
+            providers_available: diffusionHealth.data.providers_available || 0,
+            error: diffusionOk ? null : (diffusionHealth.data.error || diffusionHealth.data.message || 'diffusion mesh unavailable')
+          }
+        },
+        diffusion_ready: diffusionOk,
         models_available: inventory.models.length,
-        policy: 'loopback-only; explicit model routing; FIFO-serialized provider inference requests; CPU-only Ollama by default with bounded context; no model-generated code execution',
+        policy: 'loopback-only; explicit model routing; FIFO-serialized provider inference requests; CPU-only Ollama by default with bounded context; diffusion generation requires explicit execute=true; no model-generated code execution',
         memory_policy: 'provider calls are serialized by a process-wide FIFO queue; Ollama keep_alive is zero to release model memory after each request'
       });
     }
 
     if (req.method === 'GET' && path === '/api/providers') {
       const inventory = await providerInventory();
-      return send(res, 200, inventory.providers);
+      const diffusionHealth = await DIFFUSION.health().catch(error => ({ status: 0, data: { error: String(error) } }));
+      return send(res, 200, {
+        ...inventory.providers,
+        diffusion: {
+          ok: diffusionHealth.status === 200 && diffusionHealth.data.ok === true,
+          url: DIFFUSION.url,
+          providers_available: diffusionHealth.data.providers_available || 0,
+          error: diffusionHealth.status === 200 ? null : (diffusionHealth.data.error || 'diffusion mesh unavailable')
+        }
+      });
     }
 
     if (req.method === 'GET' && path === '/v1/models') {
       const inventory = await providerInventory();
+      const diffusionModels = await DIFFUSION.models().catch(error => ({ status: 0, data: { error: String(error) } }));
       return send(res, 200, {
         object: 'list',
         data: inventory.models,
         heavenzfire: {
           service: 'heavenzfire-inference-fabric',
           providers: inventory.providers,
-          aliases: Object.keys(aliases)
+          aliases: Object.keys(aliases),
+          diffusion_provider_url: DIFFUSION.url,
+          diffusion_models: diffusionModels.status === 200 ? (diffusionModels.data.data || []) : [],
+          diffusion_status: diffusionModels.status === 200 ? 'available' : 'unavailable'
         }
       });
+    }
+
+    if (req.method === 'GET' && path === '/api/diffusion/models') {
+      const result = await DIFFUSION.models();
+      return send(res, result.status, result.data);
+    }
+
+    if (req.method === 'POST' && (path === '/v1/images/generations' || path === '/v1/videos/generations')) {
+      const body = await readBody(req);
+      const modality = path === '/v1/images/generations' ? 'image' : 'video';
+      const result = await DIFFUSION.generate(modality, body);
+      return send(res, result.status, result.data);
     }
 
     if (req.method === 'POST' && path === '/v1/chat/completions') {
@@ -335,7 +373,7 @@ server.listen(PORT, HOST, () => {
     service: 'heavenzfire-inference-fabric',
     host: HOST,
     port: PORT,
-    providers: ['ollama', 'llamacpp'],
+    providers: ['ollama', 'llamacpp', 'diffusion'],
     aliases
   }));
 });
