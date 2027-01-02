@@ -41,12 +41,15 @@ export class CreativeAgent {
   #idempotency = new Map();
   #active = null;
   #draining = false;
+  #stateFile;
+  #persistChain = Promise.resolve();
 
   constructor({ storageRoot, adapters, measureResources, quota = {}, limits = {}, allowedWorkflows = [] }) {
     if (!storageRoot || !adapters || typeof measureResources !== 'function') {
       throw new TypeError('storageRoot, adapters and measureResources are required');
     }
     this.#root = path.resolve(storageRoot);
+    this.#stateFile = path.join(this.#root, 'agent-state.json');
     this.#assets = path.join(this.#root, 'assets');
     this.#receipts = path.join(this.#root, 'receipts');
     this.#adapters = new Map(Object.entries(adapters));
@@ -69,6 +72,24 @@ export class CreativeAgent {
     this.#root = await realpath(this.#root);
     this.#assets = await realpath(this.#assets);
     this.#receipts = await realpath(this.#receipts);
+    try {
+      const saved = JSON.parse(await readFile(this.#stateFile, 'utf8'));
+      for (const job of saved.jobs ?? []) {
+        if (!job || typeof job.id !== 'string' || typeof job.userId !== 'string') continue;
+        this.#jobs.set(job.id, job);
+        this.#idempotency.set(job.userId + ':' + job.idempotencyKey, job.id);
+        if (['queued', 'running'].includes(job.status)) {
+          job.status = 'failed';
+          job.error = 'Interrupted by agent restart; not automatically replayed.';
+          job.completedAt = nowIso();
+          job.updatedAt = job.completedAt;
+          await this.#writeFailureReceipt(job);
+        }
+      }
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw new Error('Persisted agent state is invalid; refusing startup');
+    }
+    await this.#persistState();
     return this.capabilities();
   }
 
@@ -151,6 +172,7 @@ export class CreativeAgent {
     this.#jobs.set(job.id, job);
     this.#idempotency.set(idem, job.id);
     this.#queue.push(job.id);
+    await this.#persistState();
     queueMicrotask(() => this.#drain());
     return this.getJob(job.id, userId);
   }
@@ -208,6 +230,7 @@ export class CreativeAgent {
         job.startedAt = nowIso();
         job.updatedAt = job.startedAt;
         try {
+          await this.#persistState();
           const adapter = this.#adapters.get(job.adapter);
           if (!adapter || typeof adapter.execute !== 'function') {
             throw new Error('Required adapter is not installed');
@@ -230,6 +253,7 @@ export class CreativeAgent {
         } finally {
           job.updatedAt = nowIso();
           this.#active = null;
+          await this.#persistState();
         }
       }
     } finally {
@@ -284,6 +308,20 @@ export class CreativeAgent {
     };
     await this.#atomicJson(path.join(this.#receipts, receipt.id + '.json'), receipt);
     job.receiptId = receipt.id;
+  }
+
+  #persistState() {
+    const snapshot = JSON.stringify({
+      schema: 'heavenzfire.creative.agent-state.v1',
+      savedAt: nowIso(),
+      jobs: [...this.#jobs.values()]
+    }, null, 2) + '\\n';
+    this.#persistChain = this.#persistChain.then(async () => {
+      const temp = this.#stateFile + '.' + randomUUID() + '.tmp';
+      await writeFile(temp, snapshot, { flag: 'wx' });
+      await rename(temp, this.#stateFile);
+    });
+    return this.#persistChain;
   }
 
   async #atomicJson(destination, value) {
