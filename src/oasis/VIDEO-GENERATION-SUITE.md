@@ -1,6 +1,6 @@
 # HeavenzFire OASIS AI Video Generation Suite
 
-The video suite adds a real, pluggable MP4 generation path alongside the existing OASIS native media code. It does **not** replace `native_media.py` or the synthetic-trained 16×16 DDPM experiment. Those older tools remain procedural/synthetic and export GIF/PNG assets; this suite uses an actual installed video model or an explicitly configured remote inference service.
+The video suite adds a real, pluggable MP4 generation path alongside the existing OASIS native media code. For online-first use, it includes an explicit Hugging Face ZeroGPU adapter backed by the live Lightricks LTX Video 0.9.8 Distilled Space for both text-to-video and image-to-video. It does **not** replace `native_media.py` or the synthetic-trained 16×16 DDPM experiment. Those older tools remain procedural/synthetic and export GIF/PNG assets; this suite uses an actual installed video model or an explicitly configured remote inference service.
 
 ## Honest capability boundary
 
@@ -9,7 +9,8 @@ The video suite adds a real, pluggable MP4 generation path alongside the existin
 - **Output:** verified MP4, poster PNG, metadata JSON, and SHA-256 receipt JSON.
 - **Jobs:** durable SQLite queue with idempotency, queued/running/succeeded/failed/cancelled states, progress updates, retry, and cancellation of queued jobs.
 - **Local-first:** local model paths only. The suite does not download weights, contact a model hub, or silently fall back to procedural output.
-- **Cloud:** a synchronous HTTPS adapter is disabled by default and requires explicit opt-in plus explicit engine selection. The operator remains responsible for provider privacy, retention, and billing terms. No cloud provider is selected by `auto` routing.
+- **Hosted online:** `hf-ltx-video-zero` calls the public `Lightricks/ltx-video-distilled` Space through its Gradio API. It supports both tasks, uses an xlarge ZeroGPU allocation, and is disabled by default. Selecting it explicitly and enabling `HEAVENZFIRE_VIDEO_ALLOW_HOSTED=1` sends the prompt and optional image to that Space. The adapter uses anonymous access only; it does not read `HF_TOKEN`, paid inference-provider credentials, or billing credentials.
+- **Cloud:** the separate generic synchronous HTTPS adapter remains disabled by default and requires explicit opt-in plus explicit engine selection. No cloud provider is selected by `auto` routing.
 
 An available engine is not the same thing as a downloaded model. Hardware checks are capability gates, not a guarantee of quality or speed. The detector reports missing packages, model paths, codecs, CUDA, RAM, and VRAM. Inference fails the job with a concrete blocker when requirements are not met.
 
@@ -17,7 +18,7 @@ An available engine is not the same thing as a downloaded model. Hardware checks
 
 - Python 3.10 or later (Python 3.11/3.12 recommended).
 - FFmpeg and FFprobe available on `PATH`, or configured with `FFMPEG_PATH` and `FFPROBE_PATH`.
-- For local Diffusers engines: a compatible PyTorch CUDA build, `diffusers`, `transformers`, `accelerate`, and Pillow.
+- For local Diffusers engines: a compatible PyTorch CUDA build, `diffusers`, `transformers`, `accelerate`, and Pillow. For the hosted ZeroGPU engine: `httpx[http2]>=0.27` and internet access; local CUDA, local model weights, and a hosted API token are not required.
 - The model weights must already exist at a local directory path. No model files or credentials belong in Git.
 
 ### Install runtime dependencies (PowerShell)
@@ -83,11 +84,36 @@ Copy the new keys from the repository `.env.example` into your local environment
 | `HEAVENZFIRE_VIDEO_MODEL_WAN21_I2V_14B` | unset | Existing Wan 2.1 14B I2V model directory. |
 | `FFMPEG_PATH`, `FFPROBE_PATH` | discovered on `PATH` | Explicit codec executable overrides. |
 | `HEAVENZFIRE_VIDEO_ALLOW_CLOUD` | `0` | Must be `1` to permit the optional remote engine. |
+| `HEAVENZFIRE_VIDEO_ALLOW_HOSTED` | `0` | Must be `1` before the explicit `hf-ltx-video-zero` engine can send prompts/images to the public Space. |
+| `HEAVENZFIRE_VIDEO_HOSTED_SPACE` | `Lightricks/ltx-video-distilled` | Hugging Face Space owner/name; defaults to the verified LTX Video 0.9.8 Distilled Space. |
 | `HEAVENZFIRE_VIDEO_CLOUD_ENDPOINT` | unset | HTTPS endpoint accepting the documented synchronous request contract. |
 | `HEAVENZFIRE_VIDEO_CLOUD_TOKEN` | unset | Optional bearer token; never committed or written to the job database/receipts. |
 | `HEAVENZFIRE_VIDEO_REQUEST_TIMEOUT` | `900` | Remote request timeout, 1–1,800 seconds. |
 | `HEAVENZFIRE_VIDEO_MAX_OUTPUT_MIB` | `1024` | Maximum MP4 output size, 1–4,096 MiB. |
 | `HEAVENZFIRE_VIDEO_STORE_PROMPTS` | `0` | Include original prompt in metadata; the local job DB still stores the prompt for retries. |
+
+Online-first launch (no local GPU or model weights required):
+
+```powershell
+python -m pip install "httpx[http2]>=0.27"
+$env:HEAVENZFIRE_VIDEO_ALLOW_HOSTED = "1"
+$env:HEAVENZFIRE_VIDEO_HOSTED_SPACE = "Lightricks/ltx-video-distilled"
+python -m src.oasis.video_suite_cli detect --task text-to-video
+```
+
+The hosted engine is still selected explicitly for every generation; `auto` remains local-only and never sends data online. One short preview clip is the safe anonymous test profile:
+
+```powershell
+python -m src.oasis.video_suite_cli generate --task text-to-video --prompt "A red paper kite glides slowly above a green field on a clear spring day, gentle cinematic camera movement" --engine hf-ltx-video-zero --preset preview --seed 42
+```
+
+Image-to-video uses the same online model and a local starting image:
+
+```powershell
+python -m src.oasis.video_suite_cli generate --task image-to-video --image .\\assets\\starting-frame.png --prompt "The camera slowly moves forward as the trees sway in a light breeze" --engine hf-ltx-video-zero --preset preview --seed 42
+```
+
+**Quota boundary:** the current Space source declares 60 seconds of ZeroGPU reservation for clips up to seven seconds and 75 seconds above that. It requests xlarge ZeroGPU, which uses 2× quota. Anonymous accounts receive 120 seconds/day, so a short run uses up to the full published anonymous daily allowance. The adapter blocks requests above seven seconds to avoid spending beyond that allowance, does not attach any token, and does not retry a failed queue session (to avoid duplicate GPU usage). Availability and remaining quota are controlled by Hugging Face and may still cause a clear job failure. The Space operator's retention policy is not verified; prompts and optional images leave the local machine. Review [Hugging Face ZeroGPU quotas](https://huggingface.co/docs/hub/en/spaces-zerogpu) and the [LTX Space source](https://huggingface.co/spaces/Lightricks/ltx-video-distilled).
 
 Cloud must be enabled and selected explicitly with `--engine cloud-http`. Auto routing never chooses cloud. The cloud adapter sends one synchronous POST with JSON fields `task`, `prompt`, `seed`, `fps`, `frames`, `width`, `height`, `steps`, `guidance`, `preset`, and optional base64 `image_base64`; it expects the response body to be a `video/mp4` stream. Redirects and asynchronous job URLs are rejected. Remote processing, retention, network egress, and provider billing are outside the local zero-telemetry guarantee; review the endpoint's contract before opting in. No cloud request is made by configuration detection or tests.
 
@@ -113,7 +139,7 @@ Image-to-video (source image must be a local PNG, JPEG, or WebP file):
 python -m src.oasis.video_suite_cli generate --task image-to-video --image .\\assets\\starting-frame.png --prompt "The camera slowly pushes forward as leaves move in the wind" --engine auto --preset preview --seed 42
 ```
 
-Use `--engine cogvideox-2b-t2v` or another exact model ID to request a specific backend. `auto` selects only a qualified local engine; if none qualifies, the command exits nonzero with the engine blockers. It does not generate a placeholder, switch to the procedural renderer, or use the cloud adapter.
+Use `--engine hf-ltx-video-zero` for the explicit hosted-first path, or `--engine cogvideox-2b-t2v` / another exact model ID for a specific local backend. `auto` selects only a qualified local engine; if none qualifies, the command exits nonzero with the engine blockers. It does not generate a placeholder, switch to the procedural renderer, or use the cloud adapter.
 
 For queue-oriented operation, submit and run in separate steps:
 
@@ -173,6 +199,6 @@ python -m py_compile src/oasis/video_suite.py src/oasis/video_suite_cli.py
 python -m src.oasis.video_suite_cli --help
 ```
 
-Tests cover configuration, request validation, task-aware hardware routing, cloud opt-in/token redaction, plugin routing, idempotency, job lifecycle/retry/cancellation, MP4/FFprobe validation, poster generation, metadata and receipt hashes, and fail-closed behavior when no engine is available. A test-only engine uses FFmpeg to produce a tiny valid test clip; it is not registered in production routing and cannot be selected by `auto`.
+Tests cover configuration, request validation, task-aware hardware routing, hosted opt-in, Gradio request construction and one-client session pinning with mocked HTTP responses, cloud opt-in/token redaction, plugin routing, idempotency, job lifecycle/retry/cancellation, MP4/FFprobe validation, poster generation, metadata and receipt hashes, and fail-closed behavior when no engine is available. A test-only engine uses FFmpeg to produce a tiny valid test clip; it is not registered in production routing and cannot be selected by `auto`.
 
 An actual learned-model generation run is only verified on a host after all dependencies, local weights, GPU/RAM gates, and FFmpeg are available. A passing unit test or healthy CLI help command is not evidence that a model is installed or that a GPU generation run succeeded.

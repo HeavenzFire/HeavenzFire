@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -196,6 +197,8 @@ class VideoSuiteConfig:
     request_timeout_seconds: int = 900
     max_output_mib: int = 1024
     store_prompts: bool = False
+    allow_hosted: bool = False
+    hosted_space_id: str = "Lightricks/ltx-video-distilled"
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "VideoSuiteConfig":
@@ -230,8 +233,17 @@ class VideoSuiteConfig:
         if not allow_cloud and token:
             # Keep an accidentally configured token inert; it is never used unless the explicit flag is set.
             allow_cloud = False
-        return cls(output_dir, state_dir, ffmpeg, ffprobe, paths, allow_cloud, endpoint, token,
-                   timeout, max_output, env.get("HEAVENZFIRE_VIDEO_STORE_PROMPTS", "0").strip() == "1")
+        allow_hosted = env.get("HEAVENZFIRE_VIDEO_ALLOW_HOSTED", "0").strip() == "1"
+        hosted_space_id = env.get("HEAVENZFIRE_VIDEO_HOSTED_SPACE", "Lightricks/ltx-video-distilled").strip()
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}", hosted_space_id):
+            raise ConfigError("HEAVENZFIRE_VIDEO_HOSTED_SPACE must be a Hugging Face owner/name identifier")
+        return cls(
+            output_dir=output_dir, state_dir=state_dir, ffmpeg=ffmpeg, ffprobe=ffprobe,
+            model_paths=paths, allow_cloud=allow_cloud, cloud_endpoint=endpoint, cloud_token=token,
+            request_timeout_seconds=timeout, max_output_mib=max_output,
+            store_prompts=env.get("HEAVENZFIRE_VIDEO_STORE_PROMPTS", "0").strip() == "1",
+            allow_hosted=allow_hosted, hosted_space_id=hosted_space_id,
+        )
 
     def public_dict(self) -> dict[str, Any]:
         return {
@@ -242,6 +254,7 @@ class VideoSuiteConfig:
             "cloud_token_configured": bool(self.cloud_token),
             "request_timeout_seconds": self.request_timeout_seconds,
             "max_output_mib": self.max_output_mib, "store_prompts": self.store_prompts,
+            "hosted_enabled": self.allow_hosted, "hosted_space_id": self.hosted_space_id,
         }
 
 
@@ -512,6 +525,8 @@ class EngineRouter:
         for engine_id, spec in MODEL_SPECS.items():
             self.engines[engine_id] = DiffusersVideoEngine(engine_id, spec, config.model_paths.get(engine_id), config)
         self.engines["cloud-http"] = CloudVideoEngine(config)
+        from .video_suite_hf import HuggingFaceLTXSpaceEngine
+        self.engines[HuggingFaceLTXSpaceEngine.engine_id] = HuggingFaceLTXSpaceEngine(config)
         for engine in engines or []:
             self.register(engine)
 
