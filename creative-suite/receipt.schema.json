@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.github.io/HeavenzFire/creative-suite/receipt.schema.json",
+  "title": "HeavenzFire Unified Creative Suite Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "createdAt",
+    "status",
+    "engine",
+    "operation",
+    "parameters",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "const": "heavenzfire.creative.receipt.v1"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "failed",
+        "recovered"
+      ]
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adapter",
+        "backend"
+      ],
+      "properties": {
+        "adapter": {
+          "enum": [
+            "image",
+            "video",
+            "comfy-workflow"
+          ]
+        },
+        "backend": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "workflowId": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "workflowSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "text-to-image",
+        "image-to-image",
+        "text-to-animation",
+        "image-to-video",
+        "comfy-workflow"
+      ]
+    },
+    "prompt": {
+      "type": "string",
+      "maxLength": 8192
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "sourceAssets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "providerPromptId": {
+          "type": "string"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assetId",
+        "filename",
+        "mediaType",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "recoveredFrom": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "error": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  }
+}\n
