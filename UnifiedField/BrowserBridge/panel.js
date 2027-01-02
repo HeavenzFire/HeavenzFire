@@ -20,6 +20,112 @@ function evalPage(expression, callback) {
     callback(null, result);
   });
 }
+function startPagePerformanceObserver() {
+  const key = '__HF_BROWSER_PERFORMANCE__';
+  if (window[key]) return { started: true, alreadyRunning: true };
+  const state = {
+    startedAt: performance.now(), cls: 0, currentShiftWindow: 0,
+    shiftWindowStart: 0, lastShiftTime: 0, longTasks: [], scripts: [],
+    lcp: null, observers: []
+  };
+  const supported = PerformanceObserver.supportedEntryTypes || [];
+  function observe(type, callback) {
+    if (!supported.includes(type)) return;
+    try {
+      const observer = new PerformanceObserver(list => callback(list.getEntries()));
+      observer.observe({ type, buffered: true });
+      state.observers.push(observer);
+    } catch {}
+  }
+  function redact(value) {
+    try {
+      const url = new URL(value);
+      return url.origin + url.pathname + (url.search ? '?[query redacted]' : '');
+    } catch { return '[unavailable]'; }
+  }
+  observe('layout-shift', entries => {
+    for (const entry of entries) {
+      if (entry.hadRecentInput) continue;
+      const time = entry.startTime;
+      if (time - state.lastShiftTime > 1000 || time - state.shiftWindowStart > 5000) {
+        state.currentShiftWindow = entry.value;
+        state.shiftWindowStart = time;
+      } else {
+        state.currentShiftWindow += entry.value;
+      }
+      state.lastShiftTime = time;
+      state.cls = Math.max(state.cls, state.currentShiftWindow);
+    }
+  });
+  observe('longtask', entries => {
+    for (const entry of entries) {
+      state.longTasks.push({
+        startTime: Math.round(entry.startTime * 10) / 10,
+        durationMs: Math.round(entry.duration * 10) / 10,
+        name: String(entry.name || 'unknown').slice(0, 80)
+      });
+    }
+    state.longTasks = state.longTasks.slice(-100);
+  });
+  observe('resource', entries => {
+    for (const entry of entries) {
+      if (entry.initiatorType !== 'script') continue;
+      state.scripts.push({
+        url: redact(entry.name),
+        durationMs: Math.round(entry.duration * 10) / 10,
+        responseStartMs: Math.round(entry.responseStart * 10) / 10,
+        transferBytes: Number(entry.transferSize) || 0
+      });
+    }
+    state.scripts = state.scripts.slice(-100);
+  });
+  observe('largest-contentful-paint', entries => {
+    for (const entry of entries) state.lcp = {
+      startTimeMs: Math.round(entry.startTime * 10) / 10,
+      size: Number(entry.size) || 0
+    };
+  });
+  window[key] = state;
+  return { started: true, startedAt: state.startedAt, supportedEntryTypes: supported.filter(type =>
+    ['layout-shift', 'longtask', 'resource', 'largest-contentful-paint'].includes(type)) };
+}
+function readPagePerformanceObserver() {
+  const state = window.__HF_BROWSER_PERFORMANCE__;
+  if (!state) return { started: false, error: 'Start a performance capture first.' };
+  const navigation = performance.getEntriesByType('navigation')[0];
+  const paint = performance.getEntriesByType('paint');
+  const fcp = paint.find(entry => entry.name === 'first-contentful-paint');
+  return {
+    started: true,
+    elapsedMs: Math.round((performance.now() - state.startedAt) * 10) / 10,
+    cls: Math.round(state.cls * 10000) / 10000,
+    longTaskCount: state.longTasks.length,
+    longTasks: state.longTasks,
+    scriptResources: state.scripts.slice().sort((a, b) => b.durationMs - a.durationMs).slice(0, 30),
+    fcpMs: fcp ? Math.round(fcp.startTime * 10) / 10 : null,
+    lcp: state.lcp,
+    navigation: navigation ? {
+      ttfbMs: Math.max(0, Math.round((navigation.responseStart - navigation.requestStart) * 10) / 10),
+      domInteractiveMs: Math.round(navigation.domInteractive * 10) / 10,
+      domContentLoadedMs: Math.round(navigation.domContentLoadedEventEnd * 10) / 10,
+      loadEventMs: Math.round(navigation.loadEventEnd * 10) / 10
+    } : null,
+    compilationAttribution: 'not exposed by page PerformanceObserver; inspect V8 Compile Script / Compile Code in a Chrome Performance trace'
+  };
+}
+function startPerformanceCapture() {
+  evalPage('(' + startPagePerformanceObserver.toString() + ')()', (error, result) => {
+    $('performance-output').textContent = error ? error.message : JSON.stringify(result, null, 2);
+    setStatus(error ? 'Target performance capture could not start.' : 'Target performance capture started; collect a representative interaction, then read metrics.');
+  });
+}
+function readPerformanceCapture() {
+  evalPage('(' + readPagePerformanceObserver.toString() + ')()', (error, result) => {
+    $('performance-output').textContent = error ? error.message : JSON.stringify(result, null, 2);
+    setStatus(error ? 'Target performance metrics unavailable.' : 'Target performance metrics read; script compilation attribution remains a DevTools trace task.');
+  });
+}
+
 function showTab(name) {
   document.querySelectorAll('.tab').forEach(button =>
     button.classList.toggle('active', button.dataset.tab === name));
@@ -292,6 +398,8 @@ function shareSnapshot(includeSource) {
     setStatus('Inspection snapshot saved to the local HeavenzFire bridge.');
   });
 }
+$('start-performance').addEventListener('click', startPerformanceCapture);
+$('read-performance').addEventListener('click', readPerformanceCapture);
 $('inspect-selector').addEventListener('click', inspectSelector);
 $('refresh-sources').addEventListener('click', refreshOverview);
 $('refresh-runtime').addEventListener('click', refreshRuntime);
