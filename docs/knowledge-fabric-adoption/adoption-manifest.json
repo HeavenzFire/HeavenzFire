@@ -1,0 +1,308 @@
+{
+  "schema_version": "heavenzfire.knowledge-fabric-adoption.v1",
+  "reviewed_at": "2027-01-02",
+  "repository": "HeavenzFire/HeavenzFire",
+  "base_commit": "0fc71c58e439072027eeeecb25730163a05165e5",
+  "branch": "docs/knowledge-fabric-adoption-20270102",
+  "decision_status": "proposed",
+  "canonical_contract": "heavenzfire.knowledge.v1",
+  "existing_capabilities": {
+    "deterministic_text_ingest": "capability_independence/ingest.py",
+    "hash_chained_evidence_ledger": "capability_independence/ledger.py",
+    "local_model_router": "capability_independence/models.py",
+    "loopback_runtime_discovery": "capability_independence/runtime.py",
+    "fail_closed_capability_registry": "capability_independence/registry.py",
+    "prototype_graph_loader": "knowledge_graph.py",
+    "shared_adapter_registry": "UnifiedField/integrations/registry.json",
+    "existing_knowledge_contract": "UnifiedField/knowledge-base/DOMAIN-INTEGRATION-MAP.md"
+  },
+  "candidates": [
+    {
+      "name": "Docling",
+      "repository": "https://github.com/docling-project/docling",
+      "license": "MIT",
+      "last_push_observed": "2027-01-01",
+      "capability": "PDF/Office/image document parsing and structured layout extraction",
+      "integration_point": "Knowledge ingestion adapter; preserve parser output and extraction warnings",
+      "priority": "P0",
+      "risk": "Model weights and optional integrations have separate licenses; CPU/GPU and document-bomb limits; verify local-only mode."
+    },
+    {
+      "name": "Qdrant",
+      "repository": "https://github.com/qdrant/qdrant",
+      "license": "Apache-2.0",
+      "last_push_observed": "2026-12-31",
+      "capability": "Vector similarity, filtering, sparse/dense hybrid retrieval",
+      "integration_point": "Primary isolated vector-index service behind heavenzfire.knowledge.v1",
+      "priority": "P0",
+      "risk": "Storage/backup/upgrade burden; do not expose unauthenticated ports; measure hybrid recall."
+    },
+    {
+      "name": "Haystack",
+      "repository": "https://github.com/deepset-ai/haystack",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-01",
+      "capability": "Composable RAG pipelines, routing, retrieval and evaluation",
+      "integration_point": "Optional orchestration layer above existing model router and retrieval adapters",
+      "priority": "P0",
+      "risk": "Integration ecosystem has independent dependencies/licenses; disable telemetry and hosted defaults; avoid second agent runtime."
+    },
+    {
+      "name": "DuckDB",
+      "repository": "https://github.com/duckdb/duckdb",
+      "license": "MIT",
+      "last_push_observed": "2026-12-31",
+      "capability": "Embedded analytical SQL over local files and columnar datasets",
+      "integration_point": "Local evidence analytics, corpus manifests, benchmark results and ETL staging",
+      "priority": "P0",
+      "risk": "Analytical engine, not transactional multi-writer service; constrain extensions and file access."
+    },
+    {
+      "name": "MTEB",
+      "repository": "https://github.com/embeddings-benchmark/mteb",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-02",
+      "capability": "Embedding and retrieval benchmark suite",
+      "integration_point": "Muse independent evaluation of local embedding models and retrieval configurations",
+      "priority": "P0",
+      "risk": "Benchmark suites are large; benchmark score is not domain proof; dataset licenses and sensitive data need review."
+    },
+    {
+      "name": "Graphiti",
+      "repository": "https://github.com/getzep/graphiti",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-02",
+      "capability": "Temporal knowledge graph with entity relationships and fact history",
+      "integration_point": "Candidate temporal/provenance graph adapter; compare with existing JSONL and graph prototypes",
+      "priority": "P1",
+      "risk": "Requires graph storage and extraction models; audit telemetry and provider defaults; temporal correctness needs tests."
+    },
+    {
+      "name": "Cognee",
+      "repository": "https://github.com/topoteretes/cognee",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-01",
+      "capability": "Agent memory, graph construction and retrieval",
+      "integration_point": "Candidate memory adapter; benchmark against Graphiti before selecting one",
+      "priority": "P1",
+      "risk": "Broad dependency surface; storage/model connectors and optional hosted services need explicit isolation."
+    },
+    {
+      "name": "LightRAG",
+      "repository": "https://github.com/HKUDS/LightRAG",
+      "license": "MIT",
+      "last_push_observed": "2026-12-31",
+      "capability": "Graph-enhanced RAG with entity and relation extraction",
+      "integration_point": "Independent graph-RAG benchmark implementation, not the default production store",
+      "priority": "P1",
+      "risk": "LLM extraction errors can poison graph; test source attribution, update and deletion semantics."
+    },
+    {
+      "name": "SearXNG",
+      "repository": "https://github.com/searxng/searxng",
+      "license": "AGPL-3.0",
+      "last_push_observed": "2027-01-02",
+      "capability": "Self-hosted metasearch aggregation",
+      "integration_point": "PeerLink search provider behind explicit outbound-engine allowlist",
+      "priority": "P1",
+      "risk": "AGPL obligations; each upstream search engine is an external egress path with rate limits and terms."
+    },
+    {
+      "name": "Scrapy",
+      "repository": "https://github.com/scrapy/scrapy",
+      "license": "BSD-3-Clause",
+      "last_push_observed": "2027-01-02",
+      "capability": "Structured, extensible web crawling and extraction",
+      "integration_point": "Isolated crawler workers feeding source snapshots into existing deterministic ingestion",
+      "priority": "P1",
+      "risk": "Robots/terms and rate limits; SSRF, hostile HTML and untrusted downloads require sandboxing."
+    },
+    {
+      "name": "LanceDB",
+      "repository": "https://github.com/lancedb/lancedb",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-02",
+      "capability": "Embedded vector and multimodal retrieval",
+      "integration_point": "Alternative embedded/offline vector backend for low-resource and single-node deployments",
+      "priority": "P1",
+      "risk": "Do not deploy alongside Qdrant by default; compare durability, filtering, concurrency and memory."
+    },
+    {
+      "name": "PaddleOCR",
+      "repository": "https://github.com/PaddlePaddle/PaddleOCR",
+      "license": "Apache-2.0",
+      "last_push_observed": "2026-12-03",
+      "capability": "Multilingual OCR and document structure extraction",
+      "integration_point": "Optional OCR fallback behind Docling ingestion interface",
+      "priority": "P1",
+      "risk": "Model-weight licenses may differ; large models and GPU/CPU memory costs; last repository push observed Dec 3."
+    },
+    {
+      "name": "RAGFlow",
+      "repository": "https://github.com/infiniflow/ragflow",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-01",
+      "capability": "Integrated document parsing, chunking and RAG engine",
+      "integration_point": "Reference implementation and integration benchmark; do not duplicate Haystack plus Docling initially",
+      "priority": "P2",
+      "risk": "Heavy multi-service deployment; overlapping product surface and resource requirements."
+    },
+    {
+      "name": "pgvector",
+      "repository": "https://github.com/pgvector/pgvector",
+      "license": "PostgreSQL License (LICENSE file verified; GitHub SPDX metadata returned NOASSERTION)",
+      "last_push_observed": "2026-12-30",
+      "capability": "Vector search inside PostgreSQL",
+      "integration_point": "Future option if PostgreSQL is already operated as a trusted data service",
+      "priority": "P2",
+      "risk": "No PostgreSQL deployment verified in this audit; index tuning and database coupling; retain license text."
+    },
+    {
+      "name": "OpenSearch",
+      "repository": "https://github.com/opensearch-project/OpenSearch",
+      "license": "Apache-2.0",
+      "last_push_observed": "2026-12-30",
+      "capability": "Distributed full-text, vector and hybrid search",
+      "integration_point": "Scale-out search alternative only if Qdrant plus local text search become insufficient",
+      "priority": "P2",
+      "risk": "High memory/operations footprint; overlaps multiple narrower services."
+    },
+    {
+      "name": "Unstructured",
+      "repository": "https://github.com/Unstructured-IO/unstructured",
+      "license": "Apache-2.0 (GitHub repository metadata)",
+      "last_push_observed": "2027-01-02",
+      "capability": "Document partitioning, preprocessing and ETL",
+      "integration_point": "Alternative ingestion adapter for formats Docling does not cover",
+      "priority": "P2",
+      "risk": "Hosted Platform is separate from OSS library; confirm per-package/model licenses and prevent cloud fallback."
+    },
+    {
+      "name": "Mem0",
+      "repository": "https://github.com/mem0ai/mem0",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-01",
+      "capability": "Persistent user and agent memory",
+      "integration_point": "Memory benchmark candidate; compare with Cognee and Graphiti, do not install all three",
+      "priority": "P2",
+      "risk": "Potentially overlaps existing memory ledger; memory extraction can retain false or sensitive facts."
+    },
+    {
+      "name": "Firecrawl",
+      "repository": "https://github.com/firecrawl/firecrawl",
+      "license": "AGPL-3.0 (root LICENSE verified)",
+      "last_push_observed": "2027-01-02",
+      "capability": "Web crawling, scraping, extraction and MCP interface",
+      "integration_point": "Optional isolated crawling service behind explicit approval and egress policy",
+      "priority": "P2",
+      "risk": "AGPL network-copyleft obligations; cloud product and OSS self-hosted behavior differ; SSRF and egress risk."
+    },
+    {
+      "name": "Dagster",
+      "repository": "https://github.com/dagster-io/dagster",
+      "license": "Apache-2.0",
+      "last_push_observed": "2027-01-02",
+      "capability": "Data asset orchestration, lineage and scheduled pipelines",
+      "integration_point": "Future scheduled ingestion/ETL orchestration if existing task scheduler proves insufficient",
+      "priority": "P2",
+      "risk": "Adds another orchestrator and operational database; do not duplicate AgentHive scheduling."
+    },
+    {
+      "name": "marimo",
+      "repository": "https://github.com/marimo-team/marimo",
+      "license": "Apache-2.0",
+      "last_push_observed": "2026-12-31",
+      "capability": "Reactive Python notebooks and deployable data apps",
+      "integration_point": "Research-only reproducible embedding, corpus and retrieval evaluation workspace",
+      "priority": "P2",
+      "risk": "Notebook execution is code execution; isolate kernels, file access and network access."
+    }
+  ],
+  "top10": [
+    {
+      "rank": 1,
+      "name": "Docling",
+      "repository": "https://github.com/docling-project/docling",
+      "rationale": "Canonical structured document ingestion; keep normalized source text and extraction provenance."
+    },
+    {
+      "rank": 2,
+      "name": "Qdrant",
+      "repository": "https://github.com/qdrant/qdrant",
+      "rationale": "First dedicated vector backend; run as an isolated local service with explicit persistence and backup."
+    },
+    {
+      "rank": 3,
+      "name": "Haystack",
+      "repository": "https://github.com/deepset-ai/haystack",
+      "rationale": "Composable retrieval pipeline; integrate above our existing model router, not as a replacement orchestrator."
+    },
+    {
+      "rank": 4,
+      "name": "DuckDB",
+      "repository": "https://github.com/duckdb/duckdb",
+      "rationale": "Local analytics and corpus/evaluation staging without introducing a server."
+    },
+    {
+      "rank": 5,
+      "name": "MTEB",
+      "repository": "https://github.com/embeddings-benchmark/mteb",
+      "rationale": "Independent model and retrieval evaluation before choosing embeddings."
+    },
+    {
+      "rank": 6,
+      "name": "Graphiti",
+      "repository": "https://github.com/getzep/graphiti",
+      "rationale": "Temporal fact/provenance graph candidate; prototype only until graph-store and telemetry gates pass."
+    },
+    {
+      "rank": 7,
+      "name": "Cognee",
+      "repository": "https://github.com/topoteretes/cognee",
+      "rationale": "Agent-memory candidate; benchmark against Graphiti and current JSONL memory before choosing."
+    },
+    {
+      "rank": 8,
+      "name": "LightRAG",
+      "repository": "https://github.com/HKUDS/LightRAG",
+      "rationale": "Independent graph-RAG comparison; keep as evaluation implementation until citation fidelity is measured."
+    },
+    {
+      "rank": 9,
+      "name": "SearXNG",
+      "repository": "https://github.com/searxng/searxng",
+      "rationale": "Self-hosted search provider; isolate AGPL service and strictly control outbound engines."
+    },
+    {
+      "rank": 10,
+      "name": "Scrapy",
+      "repository": "https://github.com/scrapy/scrapy",
+      "rationale": "Permissively licensed crawler worker; sandbox and feed captured pages through deterministic ingestion."
+    }
+  ],
+  "first_slice": [
+    "Docling adapter",
+    "local embedding contract",
+    "Qdrant adapter",
+    "DuckDB corpus/evaluation staging",
+    "MTEB independent evaluation"
+  ],
+  "guardrails": [
+    "zero-capital",
+    "egress-default-deny",
+    "local-first",
+    "no-cloud-fallback",
+    "telemetry-disabled-and-audited",
+    "source-and-model-license-separation",
+    "provenance-required",
+    "synthetic-fixtures-only-in-CI",
+    "no-production-claims-without-live-evidence"
+  ],
+  "execution_status": {
+    "dependencies_installed": 0,
+    "application_code_changed": false,
+    "tests_run": 0,
+    "ci_run": false,
+    "live_runtime_verified": false
+  }
+}
