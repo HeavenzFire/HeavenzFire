@@ -9,8 +9,8 @@ export function parseGenerateInput(value) {
   const prompt = typeof value.prompt === "string" ? value.prompt.trim() : "";
   if (!prompt) throw new TypeError("Prompt is required");
   if (prompt.length > 2048) throw new RangeError("Prompt must be 2048 characters or fewer");
-  const steps = value.steps === undefined ? 4 : value.steps;
-  if (!Number.isInteger(steps) || steps < 1 || steps > 4) throw new RangeError("Steps must be an integer from 1 to 4");
+  const steps = value.steps === undefined ? 20 : value.steps;
+  if (!Number.isInteger(steps) || steps < 1 || steps > 30) throw new RangeError("Steps must be an integer from 1 to 30");
   let seed = null;
   if (value.seed !== undefined && value.seed !== null && value.seed !== "") {
     seed = value.seed;
