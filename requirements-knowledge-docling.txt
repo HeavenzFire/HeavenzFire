@@ -1,0 +1,3 @@
+# Optional heavyweight parser. Install only when PDF/Office ingestion is needed.
+-r requirements-knowledge.txt
+docling>=2.0,<3.0

@@ -1,0 +1,21 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.6
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+  llama-server:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: ["inference"]
+    restart: unless-stopped
+    command: ["-m", "/models/${LLAMA_MODEL_FILE}", "--host", "0.0.0.0", "--port", "8080", "--embedding", "--pooling", "mean"]
+    environment:
+      LLAMA_MODEL_FILE: ${LLAMA_MODEL_FILE:-model.gguf}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./models:/models:ro
+volumes:
+  qdrant_data:

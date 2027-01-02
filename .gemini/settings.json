@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "heavenzfire-knowledge": {
+      "command": "python",
+      "args": ["-m", "capability_independence.knowledge_mcp"],
+      "env": {
+        "HEAVENZFIRE_CORPUS_ROOT": "${HEAVENZFIRE_CORPUS_ROOT}",
+        "HEAVENZFIRE_KNOWLEDGE_DB": "${HEAVENZFIRE_KNOWLEDGE_DB}",
+        "HEAVENZFIRE_EVIDENCE_LEDGER": "${HEAVENZFIRE_EVIDENCE_LEDGER}",
+        "QDRANT_URL": "${QDRANT_URL}",
+        "LLAMA_BASE_URL": "${LLAMA_BASE_URL}",
+        "LLAMA_MODEL": "${LLAMA_MODEL}",
+        "LLAMA_MODEL_SHA256": "${LLAMA_MODEL_SHA256}",
+        "HEAVENZFIRE_CLOUD_FALLBACK": "${HEAVENZFIRE_CLOUD_FALLBACK}",
+        "GEMINI_API_KEY": "${GEMINI_API_KEY}"
+      }
+    }
+  },
+  "mcp": {
+    "allowed": ["heavenzfire-knowledge"],
+    "excluded": []
+  }
+}

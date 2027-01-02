@@ -1,0 +1,2 @@
+# Optional cloud lane; API key remains environment-only.
+google-genai>=1.0,<2.0

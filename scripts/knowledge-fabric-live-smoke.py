@@ -1,0 +1,35 @@
+"""Live canary and process-restart persistence smoke test; requires real local services."""
+from __future__ import annotations
+import json, os
+from pathlib import Path
+from capability_independence.knowledge_service import KnowledgeService
+
+def main():
+    root=Path(os.getenv("HEAVENZFIRE_CORPUS_ROOT","./knowledge_corpus")).resolve()
+    root.mkdir(parents=True,exist_ok=True)
+    canary=root/"heavenzfire-live-canary.txt"
+    canary.write_text("CANARY_FACT: The copper heron remembers 17 amber stars.",encoding="utf-8")
+    args=(root,os.getenv("HEAVENZFIRE_KNOWLEDGE_DB","./data/knowledge.sqlite3"),
+      os.getenv("HEAVENZFIRE_EVIDENCE_LEDGER","./data/knowledge-ledger.jsonl"),
+      os.getenv("QDRANT_URL","http://127.0.0.1:6333"),os.getenv("LLAMA_BASE_URL","http://127.0.0.1:8080"),
+      os.getenv("LLAMA_MODEL","local-embedding-and-chat"),os.getenv("LLAMA_MODEL_SHA256",""),
+      os.getenv("HEAVENZFIRE_CLOUD_FALLBACK","0")=="1")
+    service=KnowledgeService(*args)
+    try:
+        receipt=service.ingest_document(canary.name)
+        assert receipt["chunk_count"]>=1,receipt
+        found=service.retrieve_context("copper heron amber stars",5)
+        assert any("17 amber stars" in item["text"] for item in found),found
+        assert service.ledger.verify()
+        print(json.dumps({"stage":"before_restart","receipt":receipt,"matches":len(found),"ledger_valid":True},indent=2))
+    finally: service.close()
+    service=KnowledgeService(*args)
+    try:
+        found=service.retrieve_context("copper heron amber stars",5)
+        assert any("17 amber stars" in item["text"] for item in found),found
+        assert service.ledger.verify()
+        print(json.dumps({"stage":"after_restart","matches":len(found),"ledger_records":service.ledger.count(),"ledger_valid":True},indent=2))
+    finally:
+        service.close()
+        canary.unlink(missing_ok=True)
+if __name__=="__main__": main()

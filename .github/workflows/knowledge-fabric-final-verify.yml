@@ -6,7 +6,7 @@ on:
       - 'capability_independence/knowledge.py'
       - 'capability_independence/__init__.py'
       - 'tests/test_knowledge.py'
-      - 'tests/test_knowledge_adapters.py'
+      - 'tests/test_knowledge_adapters.py'\n      - 'tests/test_knowledge_service.py'\n      - 'tests/test_knowledge_integrations.py'\n      - 'capability_independence/docling_parser.py'\n      - 'capability_independence/llama_client.py'\n      - 'capability_independence/gemini_client.py'\n      - 'capability_independence/qdrant_store.py'\n      - 'capability_independence/knowledge_service.py'\n      - 'capability_independence/knowledge_mcp.py'\n      - '.gemini/settings.json'\n      - 'docker-compose.knowledge.yml'\n      - 'scripts/knowledge-fabric-live-smoke.py'
       - '.github/workflows/knowledge-fabric-final-verify.yml'
   workflow_dispatch:
 permissions:
@@ -21,4 +21,4 @@ jobs:
         with:
           python-version: '3.12'
       - name: Run knowledge and existing capability tests
-        run: python -m unittest tests.test_knowledge tests.test_knowledge_adapters tests.test_capability_independence tests.test_capability_runtime tests.test_capability_worker_gate -v
+        run: python -m unittest tests.test_knowledge tests.test_knowledge_adapters tests.test_knowledge_service tests.test_knowledge_integrations tests.test_capability_independence tests.test_capability_runtime tests.test_capability_worker_gate -v

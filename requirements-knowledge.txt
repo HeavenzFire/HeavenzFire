@@ -1,0 +1,2 @@
+# Lightweight optional MCP dependency. Core ingestion and lexical search are stdlib-only.
+fastmcp>=2.0,<3.0

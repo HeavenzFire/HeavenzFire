@@ -1,0 +1,43 @@
+"""FastMCP server entrypoint; stdio default, loopback HTTP opt-in."""
+from __future__ import annotations
+import json, os
+
+def create_server():
+    try: from fastmcp import FastMCP
+    except ImportError as exc: raise RuntimeError("install requirements-knowledge.txt for FastMCP") from exc
+    from .knowledge_service import KnowledgeService
+    service=KnowledgeService(os.getenv("HEAVENZFIRE_CORPUS_ROOT","./knowledge_corpus"),
+      os.getenv("HEAVENZFIRE_KNOWLEDGE_DB","./data/knowledge.sqlite3"),
+      os.getenv("HEAVENZFIRE_EVIDENCE_LEDGER","./data/knowledge-ledger.jsonl"),
+      qdrant_url=os.getenv("QDRANT_URL","http://127.0.0.1:6333"),
+      llama_url=os.getenv("LLAMA_BASE_URL","http://127.0.0.1:8080"),
+      llama_model=os.getenv("LLAMA_MODEL","local"),
+      llama_model_sha256=os.getenv("LLAMA_MODEL_SHA256",""),
+      cloud_enabled=os.getenv("HEAVENZFIRE_CLOUD_FALLBACK","0")=="1")
+    server=FastMCP("heavenzfire-knowledge")
+    @server.tool()
+    def ingest_document(relative_path:str,max_chars:int=1200,overlap_chars:int=160)->str:
+        """Ingest one file beneath the configured corpus root; Docling is optional."""
+        return json.dumps(service.ingest_document(relative_path,max_chars,overlap_chars),ensure_ascii=False)
+    @server.tool()
+    def retrieve_context(query:str,limit:int=5)->str:
+        """Return lexical and available vector context with source spans and chunk IDs."""
+        return json.dumps(service.retrieve_context(query,limit),ensure_ascii=False)
+    @server.tool()
+    def answer_with_citations(query:str,limit:int=5)->str:
+        """Answer from retrieved untrusted text; reject citations not matching real retrieved chunks."""
+        return json.dumps(service.answer_with_citations(query,limit),ensure_ascii=False)
+    return server,service
+
+def main():
+    server,service=create_server()
+    transport=os.getenv("HEAVENZFIRE_MCP_TRANSPORT","stdio").casefold()
+    try:
+        if transport=="stdio": server.run(transport="stdio")
+        elif transport in {"http","streamable-http"}:
+            host=os.getenv("HEAVENZFIRE_MCP_HOST","127.0.0.1")
+            if host not in {"127.0.0.1","localhost","::1"}: raise ValueError("MCP_HTTP_HOST_must_be_loopback")
+            server.run(transport="http",host=host,port=int(os.getenv("HEAVENZFIRE_MCP_PORT","8765")))
+        else: raise ValueError("MCP_TRANSPORT_must_be_stdio_or_http")
+    finally: service.close()
+if __name__=="__main__": main()
