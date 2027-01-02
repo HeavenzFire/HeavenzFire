@@ -101,7 +101,7 @@ $env:HEAVENZFIRE_VIDEO_HOSTED_SPACE = "Lightricks/ltx-video-distilled"
 python -m src.oasis.video_suite_cli detect --task text-to-video
 ```
 
-The hosted engine is still selected explicitly for every generation; `auto` remains local-only and never sends data online. One short preview clip is the safe anonymous test profile:
+The hosted engine is still selected explicitly for every generation; `auto` remains local-only and never sends data online. LTX's Space fixes output at 30 fps and derives its frame count from duration in `N*8+1` frame blocks; the common request's `--fps` converts frames to a duration, and `--steps` is recorded but not applied because the Space uses its distilled schedule. One short preview clip is the safe anonymous test profile:
 
 ```powershell
 python -m src.oasis.video_suite_cli generate --task text-to-video --prompt "A red paper kite glides slowly above a green field on a clear spring day, gentle cinematic camera movement" --engine hf-ltx-video-zero --preset preview --seed 42
@@ -201,4 +201,4 @@ python -m src.oasis.video_suite_cli --help
 
 Tests cover configuration, request validation, task-aware hardware routing, hosted opt-in, Gradio request construction and one-client session pinning with mocked HTTP responses, cloud opt-in/token redaction, plugin routing, idempotency, job lifecycle/retry/cancellation, MP4/FFprobe validation, poster generation, metadata and receipt hashes, and fail-closed behavior when no engine is available. A test-only engine uses FFmpeg to produce a tiny valid test clip; it is not registered in production routing and cannot be selected by `auto`.
 
-An actual learned-model generation run is only verified on a host after all dependencies, local weights, GPU/RAM gates, and FFmpeg are available. A passing unit test or healthy CLI help command is not evidence that a model is installed or that a GPU generation run succeeded.
+The hosted route requires `httpx[http2]`, a reachable public Space, remaining ZeroGPU quota, and local FFmpeg/FFprobe for receipt and poster creation; it does not require local weights or CUDA. CI tests mock the Gradio API and do not consume hosted GPU quota. No actual hosted generation is claimed until a real job succeeds and its MP4 receipt is verified. Local Diffusers inference still requires the configured local weights and hardware gates.
