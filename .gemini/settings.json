@@ -2,7 +2,10 @@
   "mcpServers": {
     "heavenzfire-knowledge": {
       "command": "python",
-      "args": ["-m", "capability_independence.knowledge_mcp"],
+      "args": [
+        "-m",
+        "capability_independence.knowledge_mcp"
+      ],
       "env": {
         "HEAVENZFIRE_CORPUS_ROOT": "${HEAVENZFIRE_CORPUS_ROOT}",
         "HEAVENZFIRE_KNOWLEDGE_DB": "${HEAVENZFIRE_KNOWLEDGE_DB}",
@@ -14,10 +17,24 @@
         "HEAVENZFIRE_CLOUD_FALLBACK": "${HEAVENZFIRE_CLOUD_FALLBACK}",
         "GEMINI_API_KEY": "${GEMINI_API_KEY}"
       }
+    },
+    "heavenzfire-browser": {
+      "command": "node",
+      "args": [
+        "UnifiedField/BrowserBridgeMV3/server.cjs"
+      ],
+      "env": {
+        "HF_EXTENSION_ID": "${HF_EXTENSION_ID}",
+        "HF_BRIDGE_TOKEN": "${HF_BRIDGE_TOKEN}",
+        "HF_BRIDGE_PORT": "18796"
+      }
     }
   },
   "mcp": {
-    "allowed": ["heavenzfire-knowledge"],
+    "allowed": [
+      "heavenzfire-knowledge",
+      "heavenzfire-browser"
+    ],
     "excluded": []
   }
 }

@@ -23,6 +23,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm test
+      - name: Validate Gemini CLI MCP registration
+        run: python -c 'import json; c=json.load(open(".gemini/settings.json", encoding="utf-8")); assert {"heavenzfire-knowledge", "heavenzfire-browser"}.issubset(c["mcpServers"]); assert set(c["mcp"]["allowed"]) == {"heavenzfire-knowledge", "heavenzfire-browser"}'
       - name: Compile Python adapters
         run: python -m compileall -q capability_independence
       - name: Run browser and knowledge tests
