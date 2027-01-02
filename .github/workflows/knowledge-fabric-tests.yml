@@ -5,6 +5,7 @@ on:
     paths:
       - 'capability_independence/knowledge.py'
       - 'tests/test_knowledge.py'
+      - 'tests/test_knowledge_adapters.py'
       - '.github/workflows/knowledge-fabric-tests.yml'
   workflow_dispatch:
 permissions:
