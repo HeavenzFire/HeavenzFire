@@ -17,7 +17,6 @@ function parseSseText(buffer) {
 export function init(port, boot) {
   const $ = id => document.getElementById(id);
   let activeId = null;
-  let pending = '';
   let sseBuffer = '';
   let output = '';
   let inferenceStarted = 0;
@@ -46,7 +45,6 @@ export function init(port, boot) {
   port.onmessage = ({ data }) => {
     if (!data || data.id !== activeId) return;
     if (data.t === 'K' && typeof data.v === 'string') {
-      pending += data.v;
       sseBuffer += data.v;
       const parsed = parseSseText(sseBuffer);
       sseBuffer = parsed.remainder;
@@ -81,7 +79,7 @@ export function init(port, boot) {
     const content = $('query').value.trim();
     if (!content || activeId) return;
     activeId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
-    output = ''; pending = ''; sseBuffer = ''; inferenceStarted = performance.now();
+    output = ''; sseBuffer = ''; inferenceStarted = performance.now();
     $('result').textContent = '';
     $('request-state').textContent = 'Running';
     $('result-metrics').textContent = 'Streaming…';
