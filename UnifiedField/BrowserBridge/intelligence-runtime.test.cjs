@@ -53,6 +53,15 @@ test('Browser Intelligence shell reserves result geometry and defers UI module c
   assert.doesNotMatch(core, /import\s+.*from\s+['"]\.\/ui\.js/);
 });
 
+test('SharedWorker announces protocol readiness before accepting requests', () => {
+  const connect = loadHub(() => Promise.resolve(new Response('data: [DONE]\\n\\n', {
+    status: 200, headers: { 'Content-Type': 'text/event-stream' }
+  })));
+  const port = makePort();
+  connect({ ports: [port] });
+  assert.ok(port.messages.some(item => item.t === 'R' && item.protocol === 1));
+});
+
 test('SharedWorker deduplicates identical payloads and streams to independent subscribers', async () => {
   let resolveFetch;
   let fetchCount = 0;
