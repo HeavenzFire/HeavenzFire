@@ -25,10 +25,6 @@ function send(res, status, value, headers = {}) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers });
   res.end(body);
 }
-function tokenFor(req) {
-  const header = req.headers.authorization || "";
-  return header.startsWith("Bearer ") ? header.slice(7) : "";
-}
 function sha256(data) { return createHash("sha256").update(data).digest("hex"); }
 function imageExt(data) {
   if (data.length > 10_000 && data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return "png";
@@ -75,19 +71,24 @@ async function runComfy(base, workflow) {
   const socket = new WebSocket(wsBase + "/ws?clientId=" + encodeURIComponent(clientId));
   let promptId = null;
   const pending = [];
+  const imageItems = [];
   let settle;
   const completion = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+  const processMessage = message => {
+    const data = message?.data || {};
+    if (data.prompt_id !== promptId) return;
+    if (message.type === "executed" && Array.isArray(data.output?.images)) imageItems.push(...data.output.images);
+    if (message.type === "execution_success") settle.resolve({ images: imageItems });
+    if (message.type === "execution_error" || message.type === "execution_interrupted") {
+      settle.reject(new Error(data.exception_message || ("ComfyUI job " + message.type)));
+    }
+  };
   const onMessage = event => {
     let message;
     try { message = JSON.parse(typeof event.data === "string" ? event.data : String(event.data)); }
     catch { return; }
-    const data = message?.data || {};
     if (!promptId) { pending.push(message); return; }
-    if (data.prompt_id !== promptId) return;
-    if (message.type === "execution_success") settle.resolve(data);
-    if (message.type === "execution_error" || message.type === "execution_interrupted") {
-      settle.reject(new Error(data.exception_message || ("ComfyUI job " + message.type)));
-    }
+    processMessage(message);
   };
   const onClose = () => settle.reject(new Error("ComfyUI event stream closed before job completion"));
   const onError = () => settle.reject(new Error("ComfyUI event stream failed"));
@@ -107,18 +108,10 @@ async function runComfy(base, workflow) {
     const result = await submit.json();
     promptId = result.prompt_id;
     if (typeof promptId !== "string" || !promptId) throw new Error("ComfyUI did not return a prompt_id");
-    const buffered = pending.find(message => message?.data?.prompt_id === promptId &&
-      ["execution_success", "execution_error", "execution_interrupted"].includes(message.type));
-    if (buffered) {
-      if (buffered.type === "execution_success") settle.resolve(buffered.data);
-      else settle.reject(new Error(buffered.data.exception_message || ("ComfyUI job " + buffered.type)));
-    }
-    await completion;
-    const historyResponse = await comfyRequest(base, "/history/" + encodeURIComponent(promptId));
-    const history = await historyResponse.json();
-    const outputs = history[promptId]?.outputs || {};
-    for (const node of Object.values(outputs)) {
-      for (const item of node.images || []) {
+    for (const message of pending) processMessage(message);
+    pending.length = 0;
+    const completed = await completion;
+    for (const item of completed.images || []) {
         const query = new URLSearchParams({ filename: item.filename, subfolder: item.subfolder || "", type: item.type || "output" });
         const imageResponse = await comfyRequest(base, "/view?" + query.toString());
         const bytes = Buffer.from(await imageResponse.arrayBuffer());
@@ -134,8 +127,6 @@ async function runComfy(base, workflow) {
   }
 }
 export function createImageStudioServer({ env = process.env } = {}) {
-  const token = String(env.STUDIO_API_TOKEN || "");
-  if (token.length < 32) throw new Error("STUDIO_API_TOKEN must be configured with at least 32 characters");
   const comfy = loopbackUrl(env.COMFY_URL);
   const dataDir = path.resolve(env.HF_IMAGE_STUDIO_DIR || (process.platform === "win32" ? "D:\\HeavenzFire\\ImageStudio" : path.join(ROOT, "data")));
   const assetsDir = path.join(dataDir, "assets"), receiptsDir = path.join(dataDir, "receipts");
@@ -150,6 +141,11 @@ export function createImageStudioServer({ env = process.env } = {}) {
   }
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
+    const allowedHosts = new Set(["127.0.0.1:8787", "localhost:8787", "[::1]:8787"]);
+    if (!allowedHosts.has(String(req.headers.host || "").toLowerCase())) return send(res, 403, { error: "Local host only" });
+    if (req.method === "POST" && url.pathname === "/api/generate" && !["http://127.0.0.1:8787", "http://localhost:8787"].includes(req.headers.origin)) {
+      return send(res, 403, { error: "Same-origin request required" });
+    }
     if (req.method === "GET" && url.pathname === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(await readFile(path.join(ROOT, "public", "index.html"))); }
     if (req.method === "GET" && url.pathname === "/api/health") {
       if (!String(env.COMFY_CHECKPOINT || "").trim()) return send(res, 503, { ok: false, engine: "LOCAL_COMFYUI", generationEnabled: false, error: "COMFY_CHECKPOINT is not configured" });
@@ -158,7 +154,6 @@ export function createImageStudioServer({ env = process.env } = {}) {
         return send(res, 200, { ok: true, engine: "LOCAL_COMFYUI", generationEnabled: true, model: env.COMFY_CHECKPOINT || null, storage: dataDir });
       } catch (error) { return send(res, 503, { ok: false, engine: "LOCAL_COMFYUI", generationEnabled: false, error: error.message }); }
     }
-    if (!safeTokenEqual(token, tokenFor(req))) return send(res, 401, { error: "Unauthorized" });
     if (req.method === "POST" && url.pathname === "/api/generate") {
       try {
         const input = parseGenerateInput(await readBody(req));
