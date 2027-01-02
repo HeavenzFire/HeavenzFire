@@ -49,6 +49,17 @@
       "source": "https://lmstudio.ai/"
     },
     {
+      "id": "lemonade",
+      "kind": "windows-local-onnx-server",
+      "adapter": "createLemonadeAdapter",
+      "status": "adapter-added-runtime-unverified",
+      "defaultEndpoint": "http://127.0.0.1:8000/api/v1",
+      "hardwareFit": "priority-windows-evaluation-candidate",
+      "enabled": false,
+      "notes": "ONNX-based Windows local server with OpenAI-compatible /api/v1 endpoint; verify available hardware backend and memory before use.",
+      "source": "https://github.com/onnx/onnxruntime-genai"
+    },
+    {
       "id": "localai",
       "kind": "local-server",
       "adapter": "createLocalAIAdapter",
