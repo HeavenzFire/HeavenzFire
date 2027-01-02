@@ -171,3 +171,20 @@ Implemented in this branch:
 **Not implemented or verified yet:** Docling/PDF/OCR adapter, live Ollama embedding calls, concrete Qdrant HTTP adapter, DuckDB integration, MTEB execution, graph-memory selection, crawler integration, real local-service persistence/restart, and independent zero-egress testing. The current BM25 store is a working lexical baseline, not semantic vector RAG.
 
 No dependencies were installed. No main-branch writes, merges, pull requests, publication, external outreach or spending occurred.
+
+## 12. Vector adapter implementation checkpoint — 2027-01-02
+
+Additional implementation now present:
+- `OllamaEmbeddingProvider`: local-only `/api/embed` client, checks the requested model name and manifest digest against the local `/api/tags` inventory before embedding, rejects external URLs/redirects, validates finite vectors and consistent dimensions.
+- `QdrantVectorIndex`: local-only collection creation, deterministic UUID mapping from SHA-256 chunk IDs, upsert and vector query; requires source span, source digest, chunker version, embedding model ID and model digest in every point payload.
+- `index_chunks` and `vector_search`: compose embedding and vector-index contracts while retaining source/model provenance.
+- Adapter tests cover the HTTP contract using an in-process protocol fixture. **These are contract tests, not live Ollama/Qdrant service tests.**
+
+### CI evidence and exact boundary
+
+- Workflow run `53299336538`, commit `f54681a156beccdb0bebd1927fe2a1f589d77d6c`: **35 tests passed, 0 failed**; GitHub Actions job conclusion `success`.
+- That successful run predates the subsequent model-manifest verification, mandatory Qdrant provenance validation, `index_chunks`/`vector_search` additions and two extra adapter tests.
+- The latest code HEAD at the time of this note is `78a6490050c11377b3ea5e8611bb6719e5d606e2`. No CI run for that latest HEAD has been observed. The latest additions must therefore remain **unverified** until rerun.
+- The test job ran on GitHub-hosted Ubuntu/Python 3.12. It did not contact the user's local Ollama or Qdrant services, and does not establish zero-egress behavior on the user's workstation.
+
+Still outstanding: Docling parser integration, DuckDB staging, MTEB execution, graph-memory comparison, crawler adapter, actual local service configuration, live model/collection digest receipts, persistence/restart on the target workstation, and independent egress-deny verification.
