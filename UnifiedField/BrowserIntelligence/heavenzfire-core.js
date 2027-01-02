@@ -215,10 +215,11 @@ function scheduleUI() {
   });
 }
 
-observe();
 const ready = ignite();
+const uiReady = scheduleUI();
 window.HeavenzFire = Object.freeze({
   ready,
+  uiReady,
   getState: () => structuredClone(state),
   loadIntelligence,
   startInference,
@@ -232,5 +233,3 @@ if (typeof BroadcastChannel === 'function') {
 window.addEventListener('pagehide', () => {
   try { client?.dispose(); port?.postMessage({ type: 'DETACH' }); port?.close(); channel?.close(); } catch {}
 });
-const uiReady = scheduleUI();
-Object.defineProperty(window.HeavenzFire, 'uiReady', { value: uiReady });
