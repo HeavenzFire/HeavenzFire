@@ -8,6 +8,27 @@ const os = require('node:os');
 const path = require('node:path');
 const { createDevtoolsSnapshotServer, EXTENSION_ORIGIN } = require('./devtools-snapshot-server.cjs');
 
+function requestText(port, method, route, body, origin) {
+  return new Promise((resolve, reject) => {
+    const data = body === undefined ? null : JSON.stringify(body);
+    const req = http.request({
+      host: '127.0.0.1', port, method, path: route,
+      headers: {
+        ...(origin ? { Origin: origin } : {}),
+        ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {})
+      }
+    }, res => {
+      let raw = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => { raw += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: raw }));
+    });
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
 function request(port, method, route, body, origin) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? null : JSON.stringify(body);
@@ -108,4 +129,92 @@ test('snapshot bridge answers extension CORS preflight only for the pinned origi
     await new Promise(resolve => server.close(resolve));
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('Browser Intelligence static shell is served with reserved layout and cache policy', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-intelligence-static-'));
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const server = createDevtoolsSnapshotServer({
+    port,
+    snapshotPath: path.join(directory, 'latest.json'),
+    eventsPath: path.join(directory, 'events.jsonl')
+  });
+  try {
+    await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+    const page = await requestText(port, 'GET', '/intelligence/');
+    assert.equal(page.status, 200);
+    assert.match(page.headers['content-type'], /text\\/html/);
+    assert.match(page.body, /Browser Intelligence/);
+    const css = await requestText(port, 'GET', '/intelligence/styles.css');
+    assert.equal(css.status, 200);
+    assert.match(css.body, /aspect-ratio:16\\/7/);
+    const sw = await requestText(port, 'GET', '/intelligence/sw.js');
+    assert.equal(sw.status, 200);
+    assert.equal(sw.headers['cache-control'], 'no-cache');
+    const unknown = await requestText(port, 'GET', '/intelligence/../../devtools-snapshot-server.cjs');
+    assert.equal(unknown.status, 404);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('Browser Intelligence proxies bounded streaming inference only to a loopback upstream', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-intelligence-proxy-'));
+  const upstreamPort = 30000 + Math.floor(Math.random() * 20000);
+  const localPort = 20000 + Math.floor(Math.random() * 10000);
+  let forwarded;
+  const upstream = http.createServer((req, res) => {
+    let raw = '';
+    req.setEncoding('utf8');
+    req.on('data', chunk => { raw += chunk; });
+    req.on('end', () => {
+      forwarded = JSON.parse(raw);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8' });
+      res.write('data: {"choices":[{"delta":{"content":"local"}}]}\\n\\n');
+      res.end('data: [DONE]\\n\\n');
+    });
+  });
+  await new Promise(resolve => upstream.listen(upstreamPort, '127.0.0.1', resolve));
+  const server = createDevtoolsSnapshotServer({
+    port: localPort,
+    inferenceUrl: 'http://127.0.0.1:' + upstreamPort + '/v1/chat/completions',
+    inferenceModel: 'hf-local-test',
+    snapshotPath: path.join(directory, 'latest.json'),
+    eventsPath: path.join(directory, 'events.jsonl')
+  });
+  try {
+    await new Promise(resolve => server.listen(localPort, '127.0.0.1', resolve));
+    const origin = 'http://127.0.0.1:' + localPort;
+    const result = await requestText(localPort, 'POST', '/api/inf', {
+      messages: [{ role: 'user', content: 'hello' }],
+      temperature: 9,
+      max_tokens: 99999
+    }, origin);
+    assert.equal(result.status, 200);
+    assert.match(result.headers['content-type'], /text\\/event-stream/);
+    assert.match(result.body, /local/);
+    assert.equal(forwarded.model, 'hf-local-test');
+    assert.equal(forwarded.stream, true);
+    assert.equal(forwarded.temperature, 2);
+    assert.equal(forwarded.max_tokens, 8192);
+    const denied = await requestText(localPort, 'POST', '/api/inf', {
+      messages: [{ role: 'user', content: 'hello' }]
+    }, 'https://evil.example');
+    assert.equal(denied.status, 403);
+    const invalid = await requestText(localPort, 'POST', '/api/inf', {
+      messages: [{ role: 'tool', content: 'not allowed' }]
+    }, origin);
+    assert.equal(invalid.status, 400);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    await new Promise(resolve => upstream.close(resolve));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('Browser Intelligence refuses a non-loopback inference upstream', () => {
+  assert.throws(() => createDevtoolsSnapshotServer({
+    inferenceUrl: 'https://example.com/v1/chat/completions'
+  }), /loopback/);
 });
