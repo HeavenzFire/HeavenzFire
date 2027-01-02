@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { loopbackUrl, makeWorkflow } from "../server.mjs";
 
 test("ComfyUI route accepts loopback HTTP only", () => {
@@ -32,4 +33,14 @@ test("rejects missing or path-like checkpoints and invalid dimensions", () => {
   assert.throws(() => makeWorkflow({ prompt: "x", steps: 20, seed: 1 }, {}), /COMFY_CHECKPOINT/);
   assert.throws(() => makeWorkflow({ prompt: "x", steps: 20, seed: 1 }, { COMFY_CHECKPOINT: "../model.safetensors" }), /COMFY_CHECKPOINT/);
   assert.throws(() => makeWorkflow({ prompt: "x", steps: 20, seed: 1 }, { COMFY_CHECKPOINT: "model.safetensors", COMFY_WIDTH: "513" }), /multiples of 64/);
+});
+
+test("ComfyUI completion is event-driven with no polling loop or imposed deadline", async () => {
+  const source = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
+  const runComfy = source.slice(source.indexOf("async function runComfy"), source.indexOf("export function createImageStudioServer"));
+  assert.match(runComfy, /new WebSocket\(/);
+  assert.match(runComfy, /execution_success/);
+  assert.match(runComfy, /execution_error/);
+  assert.doesNotMatch(runComfy, /AbortSignal\.timeout|setTimeout|Date\.now\(\)\s*\+|while\s*\(/);
+  assert.doesNotMatch(source, /AbortSignal\.timeout/);
 });
