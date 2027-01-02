@@ -157,7 +157,7 @@ export function createImageStudioServer({ env = process.env } = {}) {
   });
   return { server, listen(port = Number(env.PORT || 8787)) { return new Promise((resolve, reject) => { server.once("error", reject); server.listen(port, "127.0.0.1", () => resolve(server.address())); }); }, close() { return new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); } };
 }
-if (import.meta.url === "file://" + process.argv[1]?.replace(/\\/g, "/")) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const app = createImageStudioServer();
     const address = await app.listen();
