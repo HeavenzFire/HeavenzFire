@@ -261,8 +261,13 @@ class HostedVideoSpaceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
+        self.ffmpeg = self.root / "ffmpeg"
+        self.ffprobe = self.root / "ffprobe"
+        self.ffmpeg.write_bytes(b"test placeholder; not executed")
+        self.ffprobe.write_bytes(b"test placeholder; not executed")
         self.config = VideoSuiteConfig(output_dir=self.root / "out", state_dir=self.root / "state",
-            ffmpeg=None, ffprobe=None, allow_hosted=True, hosted_space_id="Lightricks/ltx-video-distilled")
+            ffmpeg=str(self.ffmpeg), ffprobe=str(self.ffprobe), allow_hosted=True,
+            hosted_space_id="Lightricks/ltx-video-distilled")
         self.clients = []
     def tearDown(self):
         self.temp.cleanup()
@@ -313,6 +318,16 @@ class HostedVideoSpaceTests(unittest.TestCase):
         with self.assertRaises(HostedSpaceError):
             engine.generate(request, self.root / "blocked.mp4", lambda *_: None)
         self.assertEqual(self.clients, [])
+    def test_hosted_probe_reports_missing_ffmpeg_and_ffprobe(self):
+        missing_codecs = VideoSuiteConfig(output_dir=self.root / "out", state_dir=self.root / "state",
+            ffmpeg=None, ffprobe=None, allow_hosted=True)
+        engine = HuggingFaceLTXSpaceEngine(missing_codecs, client_factory=lambda **kwargs: self.fail("probe opened a network client"))
+        status = engine.probe("text-to-video", HardwareProfile())
+        self.assertFalse(status["available"])
+        blockers = " ".join(status["blockers"])
+        self.assertIn("FFmpeg is unavailable", blockers)
+        self.assertIn("ffprobe is unavailable", blockers)
+
     def test_hosted_route_requires_explicit_opt_in(self):
         disabled_config = VideoSuiteConfig(output_dir=self.root / "out", state_dir=self.root / "state",
             ffmpeg=None, ffprobe=None, allow_hosted=False)

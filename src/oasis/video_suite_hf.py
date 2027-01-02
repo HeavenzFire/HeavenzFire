@@ -48,6 +48,10 @@ class HuggingFaceLTXSpaceEngine:
             blockers.append("hosted inference is disabled; set HEAVENZFIRE_VIDEO_ALLOW_HOSTED=1")
         if importlib.util.find_spec("httpx") is None:
             blockers.append("httpx is missing; install httpx[http2]>=0.27")
+        if not self.config.ffmpeg or not Path(self.config.ffmpeg).is_file():
+            blockers.append("FFmpeg is unavailable; hosted output requires FFmpeg for poster extraction (set FFMPEG_PATH)")
+        if not self.config.ffprobe or not Path(self.config.ffprobe).is_file():
+            blockers.append("ffprobe is unavailable; hosted output requires ffprobe for MP4 validation (set FFPROBE_PATH)")
         return {
             "engine_id": self.engine_id,
             "kind": "remote-opt-in",
@@ -129,6 +133,10 @@ class HuggingFaceLTXSpaceEngine:
             raise HostedSpaceError("hosted inference is disabled; set HEAVENZFIRE_VIDEO_ALLOW_HOSTED=1")
         if importlib.util.find_spec("httpx") is None and self.client_factory is None:
             raise HostedSpaceError("httpx[http2]>=0.27 is required for replica-pinned ZeroGPU requests")
+        if not self.config.ffmpeg or not Path(self.config.ffmpeg).is_file():
+            raise HostedSpaceError("FFmpeg is unavailable; install it or set FFMPEG_PATH before consuming hosted GPU quota")
+        if not self.config.ffprobe or not Path(self.config.ffprobe).is_file():
+            raise HostedSpaceError("ffprobe is unavailable; install it or set FFPROBE_PATH before consuming hosted GPU quota")
 
         duration_seconds = request.frames / float(request.fps)
         if duration_seconds > self.MAX_FREE_DURATION_SECONDS:
