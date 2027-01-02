@@ -1,71 +1,61 @@
-# HeavenzFire Image Studio — hosted runtime
+# HeavenzFire Image Studio — owned local runtime
 
-Status: implementation added; deployment and first inference are **NOT RUN**.
+Status: self-hosted ComfyUI route implemented in this branch. Live workstation launch and first generated image remain **NOT RUN from this GitHub session**.
 
-## Implemented
+## Architecture
 
-- A Cloudflare Worker calls hosted `@cf/black-forest-labs/flux-1-schnell` through Workers AI.
-- Generated JPEG bytes are written to a private R2 bucket.
-- Every successful generation writes a JSON receipt with prompt, model, steps, seed, byte count and SHA-256.
-- A Durable Object transactionally reserves daily inference slots and persistent storage capacity.
-- The Studio stops at 50 generation reservations per UTC day, 4 MiB per image, 1,000 stored assets, or 4 GiB total reserved image storage.
-- The web interface submits real inference requests, retrieves saved images, and displays recent outputs.
-- Generation is disabled by default. There is no mock inference path.
+- Browser UI served by the local Node.js service.
+- Node service binds to `127.0.0.1` only; it is not exposed to the public network.
+- The only inference backend is the user's own ComfyUI instance at `http://127.0.0.1:8188` (override only with another HTTP loopback URL).
+- Workflow uses an installed SD 1.5-compatible checkpoint, CLIP text encoders, KSampler, VAE decode, and SaveImage.
+- Image bytes and JSON provenance receipts are stored on the user's own disk.
+- No Workers AI, FLUX API, Replicate, Hugging Face hosted inference, or other paid inference endpoint is called.
 
-## Cost and billing guard
+## Requirements
 
-Cloudflare documents a 10,000-Neuron daily free allocation for Workers AI on the Workers Free plan. Workers Paid usage above that allocation is billable. The 50-generation Studio cap is an application-level limit, **not** proof that an account is on the Free plan and not an account-wide billing cap.
+- Node.js 20 or newer.
+- ComfyUI running on loopback at port 8188.
+- An installed compatible checkpoint, configured by `COMFY_CHECKPOINT` (filename only).
+- `STUDIO_API_TOKEN` set to a random value of at least 32 characters.
+- Optional `HF_IMAGE_STUDIO_DIR` to select the storage directory. On Windows the default is `D:\\HeavenzFire\\ImageStudio`; otherwise it is `apps/image-studio/data`.
+- Optional `COMFY_WIDTH` and `COMFY_HEIGHT` (multiples of 64, 256–768). Default 512×512.
 
-R2 has separate account-level storage and operation allowances. The Studio's 4 GiB cap limits this app's own image storage, but cannot account for use by other buckets or services on the same Cloudflare account.
-
-Before enabling generation, confirm in the Cloudflare dashboard:
-1. The account is on the Workers Free plan.
-2. Workers AI usage is within the free daily allocation.
-3. R2 usage is within the free allowance, with enough remaining capacity for this Studio.
-4. No paid AI Gateway or third-party provider route is configured for this Worker.
-
-If the account is on Workers Paid or its free allowances cannot be verified, do not enable generation under the zero-spend policy. The Worker starts with `ENABLE_GENERATION = "false"` and returns HTTP 503 for generation until deliberately enabled.
-
-Cloudflare's FLUX.1 Schnell model page documents the model ID, zero-data-retention designation, prompt/steps input and base64 JPEG output. Model terms still apply. This application does not disable or bypass provider safeguards.
-
-## Deployment prerequisites
-
-- Cloudflare account with Workers AI available and verified no-charge billing status.
-- Wrangler authenticated to that account.
-- R2 bucket creation permission.
-- A securely generated random Studio bearer token (at least 32 characters).
-- No token, account ID, private image or generated output committed to Git.
-
-## First deployment
+## Start on Windows PowerShell
 
 From `apps/image-studio`:
 
-```sh
-npx wrangler login
-npx wrangler r2 bucket create heavenzfire-image-studio-assets
-npx wrangler secret put STUDIO_API_TOKEN
-npx wrangler deploy
+```powershell
+$env:STUDIO_API_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:COMFY_CHECKPOINT = "RealisticVisionV5.1_fp16.safetensors"
+$env:HF_IMAGE_STUDIO_DIR = "D:\\HeavenzFire\\ImageStudio"
+npm start
 ```
 
-The initial deployment deliberately has generation disabled. Check `/api/health`, confirm the R2 bucket and Durable Object migration are ready, then re-check Cloudflare billing and usage before changing `ENABLE_GENERATION` to `"true"` in `wrangler.toml` and deploying again.
-
-Do not put the bearer token in browser localStorage, source code, workflow files, or logs. The UI keeps it in the active page only.
+Open `http://127.0.0.1:8787` and paste the token into the Studio. Do not save the token in the repository, browser localStorage, scripts, or logs. If the checkpoint filename differs, use the exact installed filename.
 
 ## API
 
-- `GET /api/health` — runtime readiness and generation-lock state.
-- `POST /api/generate` — bearer-authenticated real inference; accepts `prompt` (1–2048 chars), `steps` (1–4), optional integer `seed`.
-- `GET /api/assets/{uuid}` — bearer-authenticated saved JPEG.
-- `GET /api/receipts/{uuid}` — bearer-authenticated JSON provenance receipt.
-- `GET /api/history` — bearer-authenticated latest saved receipts.
+- `GET /` — local Studio UI.
+- `GET /api/health` — live ComfyUI reachability and selected checkpoint.
+- `POST /api/generate` — bearer-authenticated real generation; prompt 1–2048 characters, steps 1–30, optional integer seed.
+- `GET /api/assets/{uuid}` — bearer-authenticated saved image.
+- `GET /api/receipts/{uuid}` — bearer-authenticated provenance receipt.
+- `GET /api/history` — bearer-authenticated latest receipts.
 
-No CORS is enabled. Browser use is same-origin. The app has no external analytics or telemetry.
+## Guardrails
 
-## Limits and known gaps
+- Localhost binding only. The ComfyUI endpoint must also resolve to a loopback host.
+- FIFO generation queue; one image job at a time.
+- 50 successful generations per UTC day, 1,000 assets, 4 GiB total image storage, 8 MiB per image.
+- UUID-only asset paths, bounded JSON request bodies, bearer authentication, no CORS.
+- SHA-256 receipts record the actual seed used, prompt, checkpoint, sampler job ID, image format and byte count.
+- No automatic online fallback. If ComfyUI is offline or its checkpoint is missing, generation fails visibly.
+- This is a local single-user service, not a public multi-user server. Do not bind it to 0.0.0.0 or expose port 8787 to the internet.
 
-- FLUX.1 Schnell is the first hosted backend, not an unrestricted model or an unlimited service.
-- The 50-slot daily counter is per Studio Worker and UTC day. It does not account for AI usage from other Workers on the same Cloudflare account.
-- The 4 GiB / 1,000-asset storage cap is per Studio Worker and does not include other Cloudflare R2 usage.
-- Reserved inference and storage capacity is not refunded on failure; accounting is deliberately conservative.
-- The app does not yet provide deletion/export controls or multi-user identity.
-- Deployment, live inference, output inspection, restore test, and real account billing verification remain **NOT RUN**.
+## Cloudflare status
+
+The original Cloudflare Worker implementation remains in `src/index.js` and `wrangler.toml` as an optional historical prototype, but it is not used by `npm start`. The owned local route is the default. Do not deploy the Cloudflare Worker as the primary inference route.
+
+## Validation status
+
+Automated unit tests cover request validation, token checks and image signatures. Local service integration against the actual workstation's ComfyUI, first image generation, disk persistence and output inspection are separate live gates and must not be marked passed until run on that workstation.
