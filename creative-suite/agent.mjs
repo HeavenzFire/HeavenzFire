@@ -179,10 +179,11 @@ export class CreativeAgent {
           job.receiptId = receipt.id;
           job.completedAt = nowIso();
         } catch (error) {
-          job.status = 'failed';
           job.error = String(error?.message ?? error).slice(0, 2048);
-          job.completedAt = nowIso();
+          // Publish terminal state only after the failure receipt is durable.
           await this.#writeFailureReceipt(job).catch(() => {});
+          job.status = 'failed';
+          job.completedAt = nowIso();
         } finally {
           job.updatedAt = nowIso();
           this.#active = null;
