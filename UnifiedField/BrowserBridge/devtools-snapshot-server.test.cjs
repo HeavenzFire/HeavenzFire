@@ -143,11 +143,11 @@ test('Browser Intelligence static shell is served with reserved layout and cache
     await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
     const page = await requestText(port, 'GET', '/intelligence/');
     assert.equal(page.status, 200);
-    assert.match(page.headers['content-type'], /text\\/html/);
+    assert.match(page.headers['content-type'], /text\/html/);
     assert.match(page.body, /Browser Intelligence/);
     const css = await requestText(port, 'GET', '/intelligence/styles.css');
     assert.equal(css.status, 200);
-    assert.match(css.body, /aspect-ratio:16\\/7/);
+    assert.match(css.body, /aspect-ratio:16\/7/);
     const sw = await requestText(port, 'GET', '/intelligence/sw.js');
     assert.equal(sw.status, 200);
     assert.equal(sw.headers['cache-control'], 'no-cache');
@@ -171,8 +171,8 @@ test('Browser Intelligence proxies bounded streaming inference only to a loopbac
     req.on('end', () => {
       forwarded = JSON.parse(raw);
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8' });
-      res.write('data: {"choices":[{"delta":{"content":"local"}}]}\\n\\n');
-      res.end('data: [DONE]\\n\\n');
+      res.write('data: {"choices":[{"delta":{"content":"local"}}]}\n\n');
+      res.end('data: [DONE]\n\n');
     });
   });
   await new Promise(resolve => upstream.listen(upstreamPort, '127.0.0.1', resolve));
@@ -192,7 +192,7 @@ test('Browser Intelligence proxies bounded streaming inference only to a loopbac
       max_tokens: 99999
     }, origin);
     assert.equal(result.status, 200);
-    assert.match(result.headers['content-type'], /text\\/event-stream/);
+    assert.match(result.headers['content-type'], /text\/event-stream/);
     assert.match(result.body, /local/);
     assert.equal(forwarded.model, 'hf-local-test');
     assert.equal(forwarded.stream, true);
