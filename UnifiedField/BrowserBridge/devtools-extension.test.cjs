@@ -62,6 +62,14 @@ test('Background service worker limits page-worker inspection to the active-tab 
   assert.match(panel, /HF_DEVTOOLS_RUNTIME_STATUS/);
   assert.match(panel, /refresh-runtime/);
   const panelHtml = fs.readFileSync(path.join(root, 'panel.html'), 'utf8');
+  assert.match(panelHtml, /Target-page performance capture/);
+  assert.match(panelHtml, /start-performance/);
+  assert.match(panelHtml, /read-performance/);
+  assert.match(panel, /startPagePerformanceObserver/);
+  assert.match(panel, /layout-shift/);
+  assert.match(panel, /longtask/);
+  assert.match(panel, /largest-contentful-paint/);
+  assert.match(panel, /compilationAttribution/);
   assert.match(panelHtml, /HeavenzFire extension service worker/);
   assert.match(panelHtml, /runtime-status/);
   assert.match(panel, /window\.confirm/);
