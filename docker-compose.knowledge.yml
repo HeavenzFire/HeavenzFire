@@ -10,9 +10,10 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server
     profiles: ["inference"]
     restart: unless-stopped
-    command: ["-m", "/models/${LLAMA_MODEL_FILE}", "--host", "0.0.0.0", "--port", "8080", "--embedding", "--pooling", "mean"]
+    command: ["-m", "/models/${LLAMA_MODEL_FILE}", "--host", "0.0.0.0", "--port", "8080", "--embedding", "--pooling", "mean", "--alias", "${LLAMA_MODEL:-local-embedding-and-chat}"]
     environment:
       LLAMA_MODEL_FILE: ${LLAMA_MODEL_FILE:-model.gguf}
+      LLAMA_MODEL: ${LLAMA_MODEL:-local-embedding-and-chat}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

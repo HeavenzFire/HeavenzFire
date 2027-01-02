@@ -54,3 +54,11 @@ class LlamaCppClient:
         if len(vectors)!=len(texts) or not vectors or len({len(v) for v in vectors})!=1 or not all(math.isfinite(x) for v in vectors for x in v):
             raise RuntimeError("llama_embedding_dimensions_or_values_invalid")
         return vectors
+
+    def rerank(self,query:str,documents:Sequence[str]):
+        if not query.strip() or not documents or any(not isinstance(x,str) or not x.strip() for x in documents):
+            raise ValueError("rerank_query_and_documents_required")
+        _,obj=self._request("POST","/v1/rerank",{"model":self.model,"query":query,"documents":list(documents)})
+        rows=(obj or {}).get("results")
+        if not isinstance(rows,list): raise RuntimeError("llama_rerank_response_invalid")
+        return tuple(rows)

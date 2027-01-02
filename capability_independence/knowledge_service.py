@@ -65,6 +65,7 @@ class KnowledgeService:
     def _llama(self): return LlamaCppClient(self.llama_url,self.llama_model,self.llama_model_sha256)
     def ingest_document(self,relative_path,max_chars=1200,overlap_chars=160):
         path=resolve_corpus_file(self.root,relative_path)
+        if path.stat().st_size>2_000_000: raise ValueError("document_exceeds_configured_size_limit")
         if path.suffix.casefold() in {".pdf",".docx",".pptx",".html"}:
             text=parse_document(path,self.docling_converter)
         else: text=path.read_text(encoding="utf-8")
@@ -96,6 +97,7 @@ class KnowledgeService:
         for provider_key,provider in providers:
             try:
                 vector=provider.embed([query])[0]
+                self.ledger.append({"kind":"knowledge_retrieval","lane":provider_key,"provider":provider.model_id})
                 qdrant=QdrantStore(self.qdrant_url,provider_key,provider.model_id,len(vector))
                 for point in qdrant.query_points(vector,limit):
                     payload=point.get("payload") or {}; cid=payload.get("chunk_id")

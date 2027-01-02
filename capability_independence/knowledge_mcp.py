@@ -1,10 +1,12 @@
-"""FastMCP server entrypoint; stdio default, loopback HTTP opt-in."""
+"""FastMCP server entrypoint; stdio default, loopback HTTP/SSE opt-in."""
 from __future__ import annotations
 import json, os
 
 def create_server():
-    try: from fastmcp import FastMCP
-    except ImportError as exc: raise RuntimeError("install requirements-knowledge.txt for FastMCP") from exc
+    try:
+        from fastmcp import FastMCP
+    except ImportError as exc:
+        raise RuntimeError("install requirements-knowledge.txt for FastMCP") from exc
     from .knowledge_service import KnowledgeService
     service=KnowledgeService(os.getenv("HEAVENZFIRE_CORPUS_ROOT","./knowledge_corpus"),
       os.getenv("HEAVENZFIRE_KNOWLEDGE_DB","./data/knowledge.sqlite3"),
@@ -33,11 +35,17 @@ def main():
     server,service=create_server()
     transport=os.getenv("HEAVENZFIRE_MCP_TRANSPORT","stdio").casefold()
     try:
-        if transport=="stdio": server.run(transport="stdio")
-        elif transport in {"http","streamable-http"}:
+        if transport=="stdio":
+            server.run(transport="stdio")
+        elif transport in {"http","streamable-http","sse"}:
             host=os.getenv("HEAVENZFIRE_MCP_HOST","127.0.0.1")
-            if host not in {"127.0.0.1","localhost","::1"}: raise ValueError("MCP_HTTP_HOST_must_be_loopback")
-            server.run(transport="http",host=host,port=int(os.getenv("HEAVENZFIRE_MCP_PORT","8765")))
-        else: raise ValueError("MCP_TRANSPORT_must_be_stdio_or_http")
-    finally: service.close()
-if __name__=="__main__": main()
+            if host not in {"127.0.0.1","localhost","::1"}:
+                raise ValueError("MCP_HTTP_HOST_must_be_loopback")
+            server.run(transport="sse" if transport=="sse" else "http",
+                       host=host,port=int(os.getenv("HEAVENZFIRE_MCP_PORT","8765")))
+        else:
+            raise ValueError("MCP_TRANSPORT_must_be_stdio_sse_or_streamable_http")
+    finally:
+        service.close()
+if __name__=="__main__":
+    main()

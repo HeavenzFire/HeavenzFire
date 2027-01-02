@@ -42,6 +42,19 @@ class IntegrationTests(unittest.TestCase):
     def test_llama_client_rejects_non_loopback(self):
         with self.assertRaises(ValueError):
             LlamaCppClient("http://example.com:8080","m","a"*64)
+    def test_llama_health_chat_embeddings_and_rerank_contract(self):
+        client=LlamaCppClient("http://127.0.0.1:8080","fixture","a"*64)
+        def fake(method,path,payload=None):
+            if path=="/health": return 200,None
+            if path=="/v1/chat/completions": return 200,{"choices":[{"message":{"content":"grounded"}}]}
+            if path=="/v1/embeddings": return 200,{"data":[{"embedding":[0.1,0.2]} for _ in payload["input"]]}
+            if path=="/v1/rerank": return 200,{"results":[{"index":0,"relevance_score":0.9}]}
+            raise AssertionError(path)
+        client._request=fake
+        self.assertTrue(client.health()["available"])
+        self.assertEqual(client.chat([{"role":"user","content":"hi"}]),"grounded")
+        self.assertEqual(client.embed(["a"]),((0.1,0.2),))
+        self.assertEqual(client.rerank("q",["doc"])[0]["index"],0)
     def test_in_memory_upsert_and_query_points(self):
         doc=ingest_text("fixture.md","A copper heron remembers amber stars. " * 5)
         chunks=chunk_document(doc,100,10)

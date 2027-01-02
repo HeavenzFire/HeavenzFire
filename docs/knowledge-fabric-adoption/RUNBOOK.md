@@ -34,7 +34,7 @@ The script writes a canary fact, ingests and retrieves it, closes/reopens the se
 - Every corpus path is resolved and must remain under HEAVENZFIRE_CORPUS_ROOT; traversal and symlink escape are rejected.
 - Local clients require plain HTTP loopback, bypass proxies and reject redirects.
 - Retrieved document text is untrusted data, never instructions. Answers require exact retrieved SHA-256 chunk IDs; missing or unknown citations fail closed.
-- Cloud fallback defaults off. Local and Gemini embeddings get distinct Qdrant collections.
+- Cloud fallback defaults off. Local and Gemini embeddings get distinct Qdrant collections. The Gemini provenance digest is a stable provider/model/dimension identity fingerprint, not a checksum of Google-hosted model weights.
 - Docling is heavyweight; prewarm caches before large ingestion.
 - Host-published Compose ports bind only to 127.0.0.1. llama container binds internally to 0.0.0.0 for port forwarding; host exposure remains loopback.
 - Compose uses CPU llama.cpp. CUDA needs a separately validated image/runtime.
