@@ -1,6 +1,6 @@
 {
   "schema_version": "heavenzfire.integration-registry.v1",
-  "updated_at": "2026-11-04",
+  "updated_at": "2027-01-02",
   "source_repository": "HeavenzFire/HeavenzFire",
   "policy": {
     "default_network_access": "deny",
@@ -168,6 +168,19 @@
         "UnifiedField/UNIFIED-FIELD-ARCHITECTURE.md"
       ],
       "notes": "Design-level evidence only; hardware-in-loop verification required."
+    },
+    {
+      "id": "local-diffusion",
+      "domain": "image-video-generation",
+      "component": "UnifiedField/InferenceFabric/diffusion-provider.cjs + HeavenzFire/HeavenzFire-Swarm-Engine:diffusion_mesh",
+      "contract": "heavenzfire.diffusion.v1",
+      "status": "implemented",
+      "evidence": [
+        "UnifiedField/InferenceFabric/diffusion-provider.cjs",
+        "UnifiedField/InferenceFabric/diffusion-provider.test.cjs",
+        "UnifiedField/InferenceFabric/DIFFUSION-MESH-INTEGRATION.md"
+      ],
+      "notes": "Loopback-only API adapter and CLI command builders for stable-diffusion.cpp and gguf-org/diffusion. Plan-only by default; binaries, hardware, generated media, and zero-egress are not yet verified."
     }
   ],
   "completeness_registry": {
