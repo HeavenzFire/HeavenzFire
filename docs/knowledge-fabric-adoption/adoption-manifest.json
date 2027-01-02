@@ -301,27 +301,31 @@
   "execution_status": {
     "dependencies_installed": 0,
     "application_code_changed": true,
-    "tests_executed_in_observed_ci": 31,
-    "first_ci_passed": 30,
-    "first_ci_failed": 1,
-    "first_ci_failure": "overlap chunk started inside a token; correction committed",
-    "corrected_head_ci_verified": false,
-    "live_runtime_verified": false,
-    "semantic_vector_rag_implemented": false,
-    "qdrant_adapter_implemented": false,
+    "last_successful_ci": {
+      "run_id": 53299336538,
+      "commit": "f54681a156beccdb0bebd1927fe2a1f589d77d6c",
+      "tests_passed": 35,
+      "tests_failed": 0,
+      "job_conclusion": "success"
+    },
+    "latest_head": "78a6490050c11377b3ea5e8611bb6719e5d606e2",
+    "latest_head_ci_verified": false,
+    "later_changes_after_successful_ci": [
+      "Ollama local model-manifest digest verification",
+      "Qdrant required provenance payload validation",
+      "index_chunks and vector_search composition helpers",
+      "two additional adapter contract tests"
+    ],
+    "live_ollama_verified": false,
+    "live_qdrant_verified": false,
+    "semantic_vector_runtime_verified": false,
     "docling_adapter_implemented": false,
     "duckdb_integration_implemented": false,
-    "mteb_executed": false
+    "mteb_executed": false,
+    "zero_egress_independently_verified": false
   },
   "implementation": {
     "branch": "docs/knowledge-fabric-adoption-20270102",
-    "latest_known_head_before_status_update": "908966ff5523081f6b64834476a2f0eb39a8d6f5",
-    "files": [
-      "capability_independence/knowledge.py",
-      "tests/test_knowledge.py",
-      ".github/workflows/knowledge-fabric-tests.yml",
-      "capability_independence/__init__.py"
-    ],
     "implemented": [
       "deterministic chunking",
       "stable SHA-256 chunk IDs",
@@ -330,16 +334,36 @@
       "BM25 lexical retrieval",
       "citation metadata",
       "optional hash-chain ledger receipt",
-      "embedding and vector-index protocols"
+      "loopback-only Ollama embedding client",
+      "Ollama model-manifest digest check",
+      "loopback-only Qdrant collection/upsert/query adapter",
+      "source and model provenance payload validation",
+      "index_chunks and vector_search composition helpers",
+      "public package exports"
+    ],
+    "contract_tests": [
+      "deterministic chunking",
+      "exact spans",
+      "idempotent ingestion",
+      "digest tampering",
+      "SQLite restart recovery",
+      "ledger verification",
+      "loopback URL rejection",
+      "embedding dimensions",
+      "Ollama manifest digest mismatch",
+      "Qdrant collection/upsert/query",
+      "vector provenance pipeline"
     ],
     "remaining": [
-      "Docling adapter",
-      "Ollama embedding client",
-      "Qdrant adapter",
-      "DuckDB integration",
-      "MTEB evaluation",
-      "live local runtime verification",
-      "zero-egress verification"
+      "rerun CI on latest HEAD",
+      "live Ollama model inference and digest receipt",
+      "live Qdrant collection/index/restart verification",
+      "Docling parser integration",
+      "DuckDB staging",
+      "MTEB benchmark",
+      "graph-memory comparison",
+      "crawler integration",
+      "independent workstation zero-egress test"
     ]
   }
 }
