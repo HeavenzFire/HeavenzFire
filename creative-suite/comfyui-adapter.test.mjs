@@ -66,7 +66,7 @@ test('uses fixed workflow, waits for completion event, and writes output under a
   assert.equal(result.providerPromptId, 'prompt-1');
   assert.equal(result.mediaType, 'image/webp');
   assert.equal(result.model, 'fixture-model');
-  assert.equal((await import('node:fs/promises')).stat(result.outputPath).then(s => s.size).then(n => n), 4);
+  assert.equal(await (await import('node:fs/promises')).stat(result.outputPath).then(s => s.size), 4);
   assert.equal(calls.filter(c => c.url.endsWith('/prompt')).length, 1);
   assert.equal(calls.filter(c => c.url.endsWith('/history/prompt-1')).length, 1);
   assert.equal(FakeWebSocket.latest.closed, true);
