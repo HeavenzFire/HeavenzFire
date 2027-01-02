@@ -93,3 +93,10 @@ node scale-soak.cjs 1000
 node scale-soak.cjs 10000
 ```
 The current soak script measures in-memory registration and heartbeat loops only. It does not launch independent remote workers, run tasks, collect acknowledgements, or create worker artifacts. A production 24-hour remote soak must add those observations plus crash injection, delayed heartbeats, duplicate reconnects, shard skew, task timeout, network partitions and coordinator restart; compare memory/CPU, queue depth and p95/p99 latency against predeclared budgets.
+
+
+## Browser intelligence and Knowledge Fabric handoff
+
+The inspect_tab tool is read-only and returns metadata only. It reports storage usage/quota and IndexedDB database count, but never reads database names, object-store names, keys, records, local/session storage values, CacheStorage entries, cookies, headers, request/response bodies, form fields, or resource URLs. Resource telemetry is grouped by initiator type with rounded aggregate duration. This is page-visible metadata, not a complete browser-profile inventory.
+
+To persist a verified metadata observation, pass the JSON object returned by inspect_tab to the Knowledge Fabric MCP tool ingest_browser_observation. The ingestion adapter validates the schema, stores only the origin (not path/query/fragment), hashes the normalized record, and writes a receipt to the existing evidence ledger. Visible text is excluded. No automatic capture or background export occurs.

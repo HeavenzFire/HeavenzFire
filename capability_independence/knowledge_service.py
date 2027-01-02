@@ -10,6 +10,7 @@ from .knowledge import KnowledgeStore, chunk_document, index_chunks
 from .ledger import EvidenceLedger
 from .llama_client import LlamaCppClient
 from .qdrant_store import QdrantStore
+from .browser_observability import ingest_browser_observation as _ingest_browser_observation
 
 def resolve_corpus_file(root:str|Path,supplied:str|Path)->Path:
     base=Path(root).expanduser().resolve(strict=True)
@@ -88,6 +89,8 @@ class KnowledgeService:
                 self.ledger.append({"kind":"vector_index_unavailable","source":doc.source_name,"reason":type(exc).__name__})
                 receipt["vector_index"]={"status":"unavailable","reason":type(exc).__name__}
         return receipt
+    def ingest_browser_observation(self,observation):
+        return _ingest_browser_observation(self,observation)
     def retrieve_context(self,query,limit=5):
         lexical=self.store.search(query,limit)
         items=[{"chunk_id":x.chunk_id,"text":x.text,"score":x.score,"citation":x.citation,"lane":"lexical"} for x in lexical]

@@ -22,6 +22,14 @@ def create_server():
         """Ingest one file beneath the configured corpus root; Docling is optional."""
         return json.dumps(service.ingest_document(relative_path,max_chars,overlap_chars),ensure_ascii=False)
     @server.tool()
+    def ingest_browser_observation(observation_json:str)->str:
+        # Persist metadata-only inspect_tab output; page text and credentials are excluded.
+        try:
+            observation=json.loads(observation_json)
+        except (TypeError,ValueError):
+            raise ValueError('observation_json_must_be_valid_json') from None
+        return json.dumps(service.ingest_browser_observation(observation),ensure_ascii=False)
+    @server.tool()
     def retrieve_context(query:str,limit:int=5)->str:
         """Return lexical and available vector context with source spans and chunk IDs."""
         return json.dumps(service.retrieve_context(query,limit),ensure_ascii=False)

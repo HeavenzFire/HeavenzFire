@@ -7,6 +7,7 @@ const MAX_FRAME = 65536, TIMEOUT = 15000;
 const TOOLS = [
   { name: 'list_tabs', description: 'List existing HTTP(S) tabs. All domains are owner-approved; internal browser pages are excluded.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'get_metrics', description: 'Return local browser bridge counters without page content.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'inspect_tab', description: 'Read-only aggregate page metadata: document state, storage usage/quota, IndexedDB count (not names or contents), service-worker counts, and resource-type counts/timing (not URLs or headers).', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 } }, required: ['tabId'], additionalProperties: false } },
   { name: 'read_tab', description: 'Read visible body text from an existing HTTP(S) tab; no cookies, credentials, form values, or web storage.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 } }, required: ['tabId'], additionalProperties: false } },
   { name: 'navigate_tab', description: 'Navigate an existing HTTP(S) tab to an HTTP(S) URL; validate final URL and report redirects.', inputSchema: { type: 'object', properties: { tabId: { type: 'integer', minimum: 0 }, url: { type: 'string', maxLength: 4096 } }, required: ['tabId', 'url'], additionalProperties: false } }
 ];
@@ -49,7 +50,7 @@ function createToolApi(bridge) {
   if(!TOOLS.some(t=>t.name===name))return error('UNKNOWN_TOOL','Unknown tool.');
   if(!args||typeof args!=='object'||Array.isArray(args))return error('INVALID_ARGUMENTS','Arguments must be an object.');
   if((name==='list_tabs'||name==='get_metrics')&&Object.keys(args).length)return error('INVALID_ARGUMENTS',name+' accepts no arguments.');
-  if(name==='read_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0))return error('INVALID_TAB_ID','tabId must be a non-negative integer.');
+  if((name==='read_tab'||name==='inspect_tab')&&(!Number.isInteger(args.tabId)||args.tabId<0))return error('INVALID_TAB_ID','tabId must be a non-negative integer.');
   if(name==='navigate_tab'&&(!Number.isInteger(args.tabId)||args.tabId<0||typeof args.url!=='string'||args.url.length>4096))return error('INVALID_ARGUMENTS','navigate_tab requires tabId and a URL up to 4096 characters.');
   try{const r=await bridge.request(name,args);return r&&r.ok?result(r.data):error(r?.error?.code||'BRIDGE_FAILURE',r?.error?.message||'Browser operation failed.');}
   catch(e){return error(e.code||'BRIDGE_FAILURE',e.message||'Browser operation failed.');}
@@ -62,7 +63,7 @@ function startStdio(api) {
   if(!m||m.jsonrpc!=='2.0'||typeof m.method!=='string'||m.method.startsWith('notifications/'))return;
   let res,err;
   try{
-   if(m.method==='initialize')res={protocolVersion:'2024-11-05',capabilities:{tools:{listChanged:false}},serverInfo:{name:'heavenzfire-browser-bridge',version:'1.1.0'}};
+   if(m.method==='initialize')res={protocolVersion:'2024-11-05',capabilities:{tools:{listChanged:false}},serverInfo:{name:'heavenzfire-browser-bridge',version:'1.2.0'}};
    else if(m.method==='ping')res={};
    else if(m.method==='tools/list')res={tools:TOOLS};
    else if(m.method==='tools/call'){if(typeof m.params?.name!=='string')throw Object.assign(new Error('Tool name required.'),{code:-32602});res=await api(m.params.name,m.params.arguments||{});}
