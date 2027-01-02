@@ -49,7 +49,7 @@ File: `capability_independence/diffusion_mesh.py`
 7. Remote image and video calls use the SGLang OpenAI-compatible API. Image responses are accepted only as base64 payloads; video jobs use create/retrieve/content routes. Job clients expose explicit calls and do not create hidden polling loops.
 8. Remote egress is opt-in through three runtime environment settings. There is no automatic hosted fallback, model-weight acquisition, dependency installation or telemetry.
 
-Tests: `tests/test_diffusion_mesh.py` (12 tests) and `tests/test_diffusion_online.py` (8 tests) cover local provider contracts, remote HTTPS allowlisting, authentication headers, redirects, token redaction, image/video lifecycle and malformed responses. The previous CI run exposed 3 test-harness errors caused by reading `urllib.request.Request.method`; those assertions were corrected to use `get_method()`. The new revision must still pass CI before validation is complete.
+Tests: `tests/test_diffusion_mesh.py` (12 tests) and `tests/test_diffusion_online.py` (10 tests) cover local provider contracts, remote HTTPS allowlisting, authentication headers, redirects, token redaction, image/video lifecycle and malformed responses. The previous CI run exposed 3 test-harness errors caused by reading `urllib.request.Request.method`; those assertions were corrected to use `get_method()`. The new revision must still pass CI before validation is complete.
 
 ## Not yet implemented / not claimed
 
@@ -81,7 +81,14 @@ health = provider.health()
 # Explicit calls: provider.generate_image(...) or provider.create_video(...)
 ```
 
-The online endpoint must expose the documented SGLang Diffusion API. The caller is responsible for deploying it behind TLS and a trusted access-control boundary. The client rejects redirects and does not perform DNS suffix matching, retries, fallback, or background polling. The environment example intentionally leaves all remote settings blank. A successful contract test does not establish that the user's deployed service is reachable.
+The online endpoint must expose the documented SGLang Diffusion API. The caller is responsible for deploying it behind TLS and a trusted access-control boundary. The client rejects redirects, bounds response bodies (default 256 MiB), and does not perform DNS suffix matching, retries, fallback, or background polling. The environment example intentionally leaves all remote settings blank.
+
+Run a real endpoint check from the online service host after supplying its protected environment:
+```sh
+python scripts/diffusion-online-smoke.py
+python scripts/diffusion-online-smoke.py --generate --model YOUR_SERVED_MODEL --prompt "A red fox in a snowy forest"
+```
+The first command verifies authenticated reachability and model discovery. The second generates one image, validates its PNG/JPEG signature, writes it locally, and prints its SHA-256. Neither command is run automatically by CI or against an unknown endpoint. A successful contract test does not establish that the user's deployed service is reachable.
 
 ## Fork / integration decision
 
