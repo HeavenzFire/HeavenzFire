@@ -48,7 +48,11 @@ def chunk_document(document:DocumentRecord,max_chars:int=1200,overlap_chars:int=
             chunks.append(ChunkRecord(sha256(ident.encode()).hexdigest(),docid,document.source_name,
                 document.content_sha256,i,left,right,CHUNKER_VERSION,body))
         if end>=len(text):break
-        start=max(start+1,end-overlap_chars)
+        next_start=max(start+1,end-overlap_chars)
+        if next_start < len(text) and not text[next_start].isspace():
+            boundary=re.search(r"\\s",text[next_start:])
+            if boundary: next_start += boundary.start()+1
+        start=next_start
     return tuple(chunks)
 def _tokens(value:str)->list[str]:return [t.casefold() for t in _TOKEN.findall(value)]
 class KnowledgeStore:
