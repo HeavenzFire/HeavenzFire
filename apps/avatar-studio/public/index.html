@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>HeavenzFire Avatar Studio</title><link rel="stylesheet" href="/studio.css"><script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>HeavenzFire Avatar Studio</title><link rel="stylesheet" href="/studio.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script></head>
 <body>
 <header><a class="brand" href="/"><b>HF</b><span>HEAVENZFIRE<small>AVATAR STUDIO</small></span></a><div><i class="dot"></i><span id="service">Checking local studio…</span><label>LOCAL · 8790</label></div></header>
 <main>
@@ -9,7 +9,31 @@
 <div class="formats"><p><b>GLB / glTF</b><span>Portable model and material preview</span></p><p><b>FBX</b><span>Rig, skeleton, morphs, animation</span></p><p><b>USD</b><span>Scene graph and layered scenes</span></p><p><b>.blend</b><span>Editable Blender master source</span></p></div>
 </aside>
 <section class="work"><div class="toolbar"><div><small>CREATION WORKSPACE</small><h2 id="stage-title">3D viewport</h2></div><nav><button class="tab active" data-tab="viewport">Viewport</button><button class="tab" data-tab="paint">Paint</button><button class="tab" data-tab="pipeline">Pipeline</button></nav></div>
-<section id="viewport" class="panel active"><div class="view"><div class="grid"></div><model-viewer id="viewer" camera-controls auto-rotate rotation-per-second="18deg" shadow-intensity=".9" environment-image="neutral" alt="Selected GLB model"><div class="empty" slot="poster"><b>◈</b><strong>Your 3D creation space</strong><span>Import a GLB or generate a model from a text prompt.</span></div></model-viewer><div id="model-name" class="model-name">No model loaded · GLB preview</div></div><footer><span>Orbit · zoom · inspect</span><span id="digest">No asset selected</span></footer></section>
+<section id="viewport" class="panel active">
+<div class="editor-toolbar">
+  <div class="primitive-tools"><button id="add-box" type="button">＋ Box</button><button id="add-sphere" type="button">＋ Sphere</button><button id="add-cylinder" type="button">＋ Cylinder</button></div>
+  <div class="transform-tools">
+    <select id="transform-mode" aria-label="Transform mode"><option value="translate">Move</option><option value="rotate">Rotate</option><option value="scale">Scale</option></select>
+    <label class="skeleton-toggle"><input id="show-skeleton" type="checkbox"> Skeleton</label>
+    <select id="bone-select" aria-label="Select rig bone" disabled><option>No rigged model loaded</option></select>
+    <button id="export-glb" class="primary" type="button">Export GLB</button>
+  </div>
+</div>
+<div class="editor-layout">
+  <div class="view"><div class="grid"></div><canvas id="three-canvas" aria-label="Interactive 3D scene editor"></canvas><div id="scene-status" class="model-name">Starting 3D editor…</div></div>
+  <aside class="editor-outliner"><div class="outliner-heading"><b>Scene outliner</b><small id="scene-count">LOCAL SCENE</small></div><div id="scene-objects" class="scene-objects"><p class="outliner-empty">No objects yet. Add a primitive or import a GLB.</p></div></aside>
+</div>
+<div class="editor-inspector">
+  <div class="inspector-section object-section"><small>SELECTED OBJECT</small><label>Name<input id="object-name" type="text" maxlength="100" placeholder="Select an object" disabled></label></div>
+  <div class="inspector-section"><small>TRANSFORM · WORLD SPACE</small>
+    <div class="axis-row"><b>Position</b><label>X<input id="transform-x" type="number" step="0.1" disabled></label><label>Y<input id="transform-y" type="number" step="0.1" disabled></label><label>Z<input id="transform-z" type="number" step="0.1" disabled></label></div>
+    <div class="axis-row"><b>Rotation °</b><label>X<input id="transform-rx" type="number" step="1" disabled></label><label>Y<input id="transform-ry" type="number" step="1" disabled></label><label>Z<input id="transform-rz" type="number" step="1" disabled></label></div>
+    <div class="axis-row"><b>Scale</b><label>X<input id="transform-sx" type="number" step="0.1" min="0.001" disabled></label><label>Y<input id="transform-sy" type="number" step="0.1" min="0.001" disabled></label><label>Z<input id="transform-sz" type="number" step="0.1" min="0.001" disabled></label></div>
+  </div>
+  <div class="inspector-section material-section"><small>MATERIAL</small><label>Base colour<input id="material-color" type="color" value="#9a82ee" disabled></label><label>Roughness<input id="material-roughness" type="range" min="0" max="1" step="0.01" value="0.72" disabled></label><label>Metalness<input id="material-metalness" type="range" min="0" max="1" step="0.01" value="0.04" disabled></label></div>
+</div>
+<footer><span>Orbit · zoom · select · transform gizmos</span><span id="digest">No asset selected</span></footer>
+</section>
 <section id="paint" class="panel hidden"><div class="paint-tools"><label>Color <input id="color" type="color" value="#7547d8"></label><label>Brush <input id="size" type="range" min="1" max="80" value="12"></label><button id="clear">Clear</button><label class="file" for="base">Load base texture</label><input id="base" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="save-paint" class="primary">Save PNG to asset vault</button></div><div class="paper"><canvas id="canvas" width="1024" height="1024"></canvas></div><p class="hint">This creates real 2D PNG artwork. UV-aware 3D texture painting remains in Blender Texture Paint or Krita.</p></section>
 <section id="pipeline" class="panel hidden"><div class="tool-grid">
 <article class="tool"><small>AUTHORING</small><h3>Blender</h3><p>Model, sculpt, rig, animate, render and paint UV textures.</p><span id="state-blender">Checking…</span><button data-launch="blender" disabled>Launch</button></article><article class="tool"><small>REALTIME + CINEMATIC</small><h3>Unreal Engine</h3><p>Realtime scenes, lighting, animation and cinematics.</p><span id="state-unreal">Checking…</span><button data-launch="unreal" disabled>Launch</button></article><article class="tool"><small>REALTIME + INTERACTION</small><h3>Unity</h3><p>Interactive avatar apps, simulation and deployment.</p><span id="state-unity">Checking…</span><button data-launch="unity" disabled>Launch</button></article><article class="tool"><small>PAINTING</small><h3>Krita</h3><p>Concept art, texture maps, decals, masks and image layers.</p><span id="state-krita">Checking…</span><button data-launch="krita" disabled>Launch</button></article>
