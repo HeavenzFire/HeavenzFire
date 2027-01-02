@@ -152,3 +152,20 @@ C:\\Users\\rucke\\HeavenzFire\\UnifiedField\\BrowserBridge\\extension
 ```
 
 Pin HeavenzFire, open the target page, click the extension action once to grant the tab-scoped permission, then open F12 and select **HeavenzFire**. The local BrowserBridge service uses port 18795; the local snapshot bridge is started separately with `Start-DevToolsSnapshotBridge.ps1` on port 18995. No cloud account or remote telemetry endpoint is involved.
+
+## HeavenzFire Browser Intelligence runtime
+
+The local snapshot bridge also serves the Browser Intelligence interface at http://127.0.0.1:18995/intelligence/. Start the existing snapshot bridge with Start-DevToolsSnapshotBridge.ps1, then open that URL. The interface is a small static shell; it reserves the result panel's geometry in CSS, starts a SharedWorker for bounded streaming, and defers the larger UI module until after the first animation frame and an idle opportunity. Its service worker caches only the app's static assets; /api/inf is never cached.
+
+The /api/inf endpoint accepts only same-origin local requests, a bounded list of system / user / assistant messages, and a configured HTTP loopback inference endpoint. The default is http://127.0.0.1:11800/v1/chat/completions; set HF_BROWSER_INTELLIGENCE_INFERENCE_URL and optionally HF_BROWSER_INTELLIGENCE_MODEL to select another loopback provider. The proxy constructs an allowlisted streaming payload, does not accept tools or arbitrary upstream URLs, and aborts upstream work when the client disconnects. This is a transport integration with the existing local inference gateway, not proof that the gateway or a model is running.
+
+The interface reports its own layout-shift, long-task and boot measurements. Those numbers are not measurements of the inspected website. In the DevTools Performance panel, use a real target-page recording to attribute script compilation, layout shifts, LCP and TTFB. PerformanceObserver can measure layout shifts and long tasks but cannot independently label a long task as V8 compilation. A CSS aspect ratio reserves only the result panel's geometry; it does not guarantee zero page-wide CLS.
+
+### Run Browser Intelligence tests
+
+From this directory:
+
+    npm ci
+    npm run test:devtools
+
+The tests cover static asset delivery, fixed local routes, bounded request validation, streaming through a loopback-only upstream, worker fan-out/deduplication/cancellation, static layout reservation, deferred UI import, and exclusion of API responses from the service-worker cache.
