@@ -1,0 +1,13 @@
+{
+  "name": "@heavenzfire/image-studio",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "HeavenzFire-owned local image generation through ComfyUI",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.js",
+    "check": "node --check server.mjs && node --check src/core.js"
+  },
+  "engines": { "node": ">=20" }
+}

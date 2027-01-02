@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HeavenzFire/HeavenzFire/blob/main/docs/ai-studio/model-manifest.schema.json",
+  "title": "HeavenzFire AI model inventory",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "models"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "family", "filename", "source", "revision", "license", "bytes", "sha256", "storage_path"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9._-]+$" },
+          "family": { "type": "string" },
+          "filename": { "type": "string" },
+          "source": { "type": "string", "format": "uri" },
+          "revision": { "type": "string" },
+          "license": { "type": "string" },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "storage_path": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}
