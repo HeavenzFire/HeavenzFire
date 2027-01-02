@@ -118,7 +118,6 @@ async function runComfy(base, workflow) {
         if (!imageExt(bytes) || bytes.length > MAX_IMAGE) throw new Error("ComfyUI returned an invalid or oversized image");
         return { bytes, promptId };
       }
-    }
     throw new Error("ComfyUI reported completion without a saved image output");
   } finally {
     socket.removeEventListener("message", onMessage);
