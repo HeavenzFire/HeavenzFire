@@ -19,6 +19,7 @@ self.onconnect = event => {
     if (data.t === 'X') {
       const job = jobs.get(data.id);
       if (!job) return;
+      post(port, { t: 'A', id: data.id, error: 'cancelled' });
       job.ports.delete(port);
       if (job.ports.size === 0) job.controller.abort('all_subscribers_cancelled');
       return;
