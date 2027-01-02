@@ -90,6 +90,13 @@ python scripts/diffusion-online-smoke.py --generate --model YOUR_SERVED_MODEL --
 ```
 The first command verifies authenticated reachability and model discovery. The second generates one image, validates its PNG/JPEG signature, writes it locally, and prints its SHA-256. Neither command is run automatically by CI or against an unknown endpoint. A successful contract test does not establish that the user's deployed service is reachable.
 
+Run a real endpoint check from the online service host after supplying its protected environment:
+```sh
+python scripts/diffusion-online-smoke.py
+python scripts/diffusion-online-smoke.py --generate --model YOUR_SERVED_MODEL --prompt "A red fox in a snowy forest"
+```
+The first command verifies authenticated reachability and model discovery. The second generates one image, validates its PNG/JPEG signature, writes it locally, and prints its SHA-256. Neither command is run automatically by CI or against an unknown endpoint. A successful contract test does not establish that the user's deployed service is reachable.
+
 ## Fork / integration decision
 
 Recommended acquisition order:
