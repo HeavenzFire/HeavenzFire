@@ -61,7 +61,7 @@ jobs:
           exit "$command_status"
       - name: Retain role execution records
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unified-field-sixteen-role-execution
           path: UnifiedField/QuantumLab/reports/

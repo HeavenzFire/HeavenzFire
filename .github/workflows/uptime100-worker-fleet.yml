@@ -40,7 +40,7 @@ jobs:
           cat uptime100-report.json
       - name: Preserve execution report and fsynced checkpoint
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: uptime100-execution-evidence
           path: |

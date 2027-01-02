@@ -81,7 +81,7 @@ jobs:
         run: node --test UnifiedField/FieldCore/ternary-policy-engine.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/FieldCore/deterministic-event-queue.test.cjs UnifiedField/FieldCore/gyroid-braid-engine.test.cjs UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.test.cjs
       - name: Run qutrit advisory benchmark
         run: node UnifiedField/QuantumLab/benchmarks/qutrit-advisory-100k.cjs > qutrit-advisory-benchmark.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: qutrit-advisory-benchmark-${{ github.sha }}
           path: qutrit-advisory-benchmark.json

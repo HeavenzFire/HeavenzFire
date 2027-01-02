@@ -23,7 +23,7 @@ jobs:
         run: node --test UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.test.cjs
       - name: Publish raw benchmark
         run: node UnifiedField/QuantumLab/benchmarks/prehashed-ingress-100k.cjs > prehashed-ingress-results.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: prehashed-ingress-results
           path: prehashed-ingress-results.json

@@ -27,7 +27,7 @@ jobs:
         working-directory: desktop-browser
         run: npm run dist
       - name: Upload installer artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: heavenzfire-desktop-browser-windows
           path: desktop-browser/release/*.exe

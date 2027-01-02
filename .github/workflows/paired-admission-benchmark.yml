@@ -33,7 +33,7 @@ jobs:
         run: node --test UnifiedField/QuantumLab/benchmarks/paired-admission-100k.test.cjs
       - name: Publish raw benchmark output
         run: node UnifiedField/QuantumLab/benchmarks/paired-admission-100k.cjs > paired-admission-benchmark.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: paired-admission-benchmark-${{ github.sha }}
           path: paired-admission-benchmark.json
