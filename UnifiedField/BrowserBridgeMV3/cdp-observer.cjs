@@ -108,21 +108,22 @@ async function collectSnapshot({ endpoint = 'http://127.0.0.1:9222/json/version'
       } catch (error) {
         records.push({ schema: 'heavenzfire.browser-evidence.v1', observed_at: new Date().toISOString(),
           target_id_sha256: crypto.createHash('sha256').update(target.targetId).digest('hex'), origin: originOf(target.url),
-          observation_error: String(error.message || error).slice(0, 160) });
+          observation_error: 'target_snapshot_failed' });
       } finally { if (sessionId) await cdp.send('Target.detachFromTarget', { sessionId }).catch(() => {}); }
     }
   } finally { cdp.close(); }
   return records;
 }
+function serializeRecords(records) { return records.map(record => JSON.stringify(record)).join('\n') + (records.length ? '\n' : ''); }
 async function main(argv) {
   const endpointArg = argv.indexOf('--endpoint'), outputArg = argv.indexOf('--output'), maxArg = argv.indexOf('--max-targets');
   const endpoint = endpointArg >= 0 ? argv[endpointArg + 1] : 'http://127.0.0.1:9222/json/version';
   const output = outputArg >= 0 ? argv[outputArg + 1] : null, maxTargets = maxArg >= 0 ? Number(argv[maxArg + 1]) : 20;
-  if (argv.includes('--help')) { process.stdout.write('Usage: node cdp-observer.cjs [--endpoint http://127.0.0.1:9222/json/version] [--output evidence.jsonl] [--max-targets 1..40]\\n'); return; }
-  const records = await collectSnapshot({ endpoint, maxTargets }), lines = records.map(record => JSON.stringify(record)).join('\\n') + (records.length ? '\\n' : '');
+  if (argv.includes('--help')) { process.stdout.write('Usage: node cdp-observer.cjs [--endpoint http://127.0.0.1:9222/json/version] [--output evidence.jsonl] [--max-targets 1..40]\n'); return; }
+  const records = await collectSnapshot({ endpoint, maxTargets }), lines = serializeRecords(records);
   if (!output) process.stdout.write(lines);
   else { const handle = await fs.open(output, 'wx', 0o600); try { await handle.writeFile(lines, 'utf8'); } finally { await handle.close(); } }
-  process.stderr.write('CDP snapshot complete: ' + records.length + ' page target(s); schema-only, no page values.\\n');
+  process.stderr.write('CDP snapshot complete: ' + records.length + ' page target(s); schema-only, no page values.\n');
 }
-if (require.main === module) main(process.argv.slice(2)).catch(error => { process.stderr.write(String(error.message || error) + '\\n'); process.exitCode = 1; });
-module.exports = { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, CDPClient };
+if (require.main === module) main(process.argv.slice(2)).catch(error => { process.stderr.write(String(error.message || error) + '\n'); process.exitCode = 1; });
+module.exports = { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords, CDPClient };

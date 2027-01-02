@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
-const { schemaOnly, frameOrigins, originOf, assertLoopbackHttp } = require('./cdp-observer.cjs');
+const { schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords } = require('./cdp-observer.cjs');
 test('CDP endpoint and origins are constrained to loopback and HTTP(S)', () => {
   assert.equal(assertLoopbackHttp('http://127.0.0.1:9222/json/version').port, '9222');
   assert.throws(() => assertLoopbackHttp('https://127.0.0.1:9222/json/version'));
@@ -23,4 +23,10 @@ test('frame traversal returns only normalized origins', () => {
     { frame: { url: 'chrome-extension://abc/page.html' }, childFrames: [] }
   ] })].sort();
   assert.deepEqual(origins, ['https://a.test', 'https://b.test']);
+});
+test('JSONL serialization emits real record boundaries', () => {
+  const output = serializeRecords([{a: 1}, {b: 2}]);
+  const lines = output.trimEnd().split(String.fromCharCode(10));
+  assert.equal(lines.length, 2);
+  assert.deepEqual(lines.map(line => JSON.parse(line)), [{a: 1}, {b: 2}]);
 });
