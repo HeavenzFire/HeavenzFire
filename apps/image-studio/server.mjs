@@ -15,7 +15,7 @@ const MIME = { png: "image/png", jpg: "image/jpeg" };
 
 export function loopbackUrl(raw) {
   const url = new URL(raw || "http://127.0.0.1:8188");
-  if (url.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(url.hostname)) {
+  if (url.protocol !== "http:" || url.username || url.password || url.search || url.hash || !["127.0.0.1", "localhost", "::1"].includes(url.hostname)) {
     throw new Error("ComfyUI endpoint must be HTTP on loopback only");
   }
   return url.toString().replace(/\/$/, "");
@@ -109,6 +109,7 @@ export function createImageStudioServer({ env = process.env } = {}) {
     const url = new URL(req.url, "http://127.0.0.1");
     if (req.method === "GET" && url.pathname === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(await readFile(path.join(ROOT, "public", "index.html"))); }
     if (req.method === "GET" && url.pathname === "/api/health") {
+      if (!String(env.COMFY_CHECKPOINT || "").trim()) return send(res, 503, { ok: false, engine: "LOCAL_COMFYUI", generationEnabled: false, error: "COMFY_CHECKPOINT is not configured" });
       try {
         await comfyRequest(comfy, "/system_stats", { timeout: 3000 });
         return send(res, 200, { ok: true, engine: "LOCAL_COMFYUI", generationEnabled: true, model: env.COMFY_CHECKPOINT || null, storage: dataDir });
@@ -145,7 +146,9 @@ export function createImageStudioServer({ env = process.env } = {}) {
     const asset = url.pathname.match(/^\/api\/assets\/([0-9a-f-]{36})$/i);
     if (req.method === "GET" && asset) {
       let receipt; try { receipt = JSON.parse(await readFile(path.join(receiptsDir, asset[1] + ".json"), "utf8")); } catch { return send(res, 404, { error: "Asset not found" }); }
-      try { const bytes = await readFile(path.join(assetsDir, receipt.output.filename)); res.writeHead(200, { "content-type": MIME[receipt.output.format], "cache-control": "private, no-store", "x-content-type-options": "nosniff" }); return res.end(bytes); }
+      const format = receipt.output?.format;
+      if (receipt.id !== asset[1] || !["png", "jpg"].includes(format)) return send(res, 404, { error: "Asset receipt is invalid" });
+      try { const bytes = await readFile(path.join(assetsDir, asset[1] + "." + format)); res.writeHead(200, { "content-type": MIME[format], "cache-control": "private, no-store", "x-content-type-options": "nosniff" }); return res.end(bytes); }
       catch { return send(res, 404, { error: "Asset bytes missing" }); }
     }
     const receiptMatch = url.pathname.match(/^\/api\/receipts\/([0-9a-f-]{36})$/i);
