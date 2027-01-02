@@ -300,9 +300,46 @@
   ],
   "execution_status": {
     "dependencies_installed": 0,
-    "application_code_changed": false,
-    "tests_run": 0,
-    "ci_run": false,
-    "live_runtime_verified": false
+    "application_code_changed": true,
+    "tests_executed_in_observed_ci": 31,
+    "first_ci_passed": 30,
+    "first_ci_failed": 1,
+    "first_ci_failure": "overlap chunk started inside a token; correction committed",
+    "corrected_head_ci_verified": false,
+    "live_runtime_verified": false,
+    "semantic_vector_rag_implemented": false,
+    "qdrant_adapter_implemented": false,
+    "docling_adapter_implemented": false,
+    "duckdb_integration_implemented": false,
+    "mteb_executed": false
+  },
+  "implementation": {
+    "branch": "docs/knowledge-fabric-adoption-20270102",
+    "latest_known_head_before_status_update": "908966ff5523081f6b64834476a2f0eb39a8d6f5",
+    "files": [
+      "capability_independence/knowledge.py",
+      "tests/test_knowledge.py",
+      ".github/workflows/knowledge-fabric-tests.yml",
+      "capability_independence/__init__.py"
+    ],
+    "implemented": [
+      "deterministic chunking",
+      "stable SHA-256 chunk IDs",
+      "exact source spans",
+      "SQLite persistence",
+      "BM25 lexical retrieval",
+      "citation metadata",
+      "optional hash-chain ledger receipt",
+      "embedding and vector-index protocols"
+    ],
+    "remaining": [
+      "Docling adapter",
+      "Ollama embedding client",
+      "Qdrant adapter",
+      "DuckDB integration",
+      "MTEB evaluation",
+      "live local runtime verification",
+      "zero-egress verification"
+    ]
   }
 }
