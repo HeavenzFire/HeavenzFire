@@ -10,7 +10,7 @@ test("validates and normalizes generation input", () => {
 
 test("accepts bounded steps and reproducible seeds", () => {
   assert.deepEqual(parseGenerateInput({ prompt: "portrait", steps: 22, seed: 123 }), {
-    prompt: "portrait", steps: 2, seed: 123,
+    prompt: "portrait", steps: 22, seed: 123,
   });
 });
 
