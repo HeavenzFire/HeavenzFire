@@ -165,4 +165,7 @@ export function init(port, boot) {
     try { port.postMessage({ t: 'BYE' }); } catch {}
     try { port.close(); } catch {}
   }, { once: true });
+  window.__HF_INTELLIGENCE_UI_READY__ = true;
+  window.dispatchEvent(new Event('hf:ui-ready'));
+
 }
