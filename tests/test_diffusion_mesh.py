@@ -17,6 +17,12 @@ LocalEndpointRequired = diffusion_mesh.LocalEndpointRequired
 OpenAICompatibleLocalImageProvider = diffusion_mesh.OpenAICompatibleLocalImageProvider
 implemented_image_providers = diffusion_mesh.implemented_image_providers
 provider_catalog = diffusion_mesh.provider_catalog
+OpenAIVideoJobProvider = diffusion_mesh.OpenAIVideoJobProvider
+LightX2VLocalProvider = diffusion_mesh.LightX2VLocalProvider
+ComfyUILocalWorkflowProvider = diffusion_mesh.ComfyUILocalWorkflowProvider
+implemented_video_providers = diffusion_mesh.implemented_video_providers
+implemented_task_providers = diffusion_mesh.implemented_task_providers
+implemented_workflow_providers = diffusion_mesh.implemented_workflow_providers
 
 
 class FakeResponse(io.BytesIO):
@@ -36,6 +42,9 @@ class DiffusionMeshTests(unittest.TestCase):
         self.assertEqual(catalog["sageattention"].role, "kernel-library")
         self.assertEqual(catalog["stable-audio-tools"].adapter_status, "disabled-license-review")
         self.assertEqual(set(implemented_image_providers()), {"sglang-diffusion", "stable-diffusion-cpp"})
+        self.assertEqual(set(implemented_video_providers()), {"sglang-diffusion", "fastvideo"})
+        self.assertEqual(set(implemented_task_providers()), {"lightx2v"})
+        self.assertEqual(set(implemented_workflow_providers()), {"comfyui"})
 
     def test_remote_and_non_http_endpoints_are_rejected(self):
         for url in (
@@ -115,6 +124,73 @@ class DiffusionMeshTests(unittest.TestCase):
             provider.generate("prompt", "model", n=0)
         with self.assertRaises(InvalidGenerationResponse):
             provider.generate("prompt", "model")
+
+
+    def test_fastvideo_video_job_lifecycle_uses_documented_routes(self):
+        seen = []
+        def opener(request, timeout):
+            seen.append((request.full_url, request.method, request.data))
+            if request.method == "POST":
+                return FakeResponse(b'{"id":"job-1","status":"queued"}')
+            if request.full_url.endswith("/content"):
+                return FakeResponse(b"video-bytes")
+            return FakeResponse(b'{"id":"job-1","status":"completed"}')
+
+        provider = OpenAIVideoJobProvider("fastvideo", opener=opener)
+        created = provider.create_video("a fox in snow", "fasth3")
+        self.assertEqual(created["id"], "job-1")
+        self.assertEqual(seen[0][0], "http://127.0.0.1:8000/v1/videos")
+        self.assertEqual(json.loads(seen[0][2].decode("utf-8"))["model"], "fasth3")
+        self.assertEqual(provider.retrieve_video("job-1")["status"], "completed")
+        self.assertEqual(provider.download_video("job-1"), b"video-bytes")
+
+    def test_sglang_video_job_includes_explicit_task_type(self):
+        seen = {}
+        def opener(request, timeout):
+            seen["body"] = json.loads(request.data.decode("utf-8"))
+            return FakeResponse(b'{"id":"sg-job","status":"queued"}')
+        provider = OpenAIVideoJobProvider("sglang-diffusion", opener=opener)
+        provider.create_video("a mountain storm", "wan-local", task_type="t2v")
+        self.assertEqual(seen["body"]["task_type"], "t2v")
+
+    def test_lightx2v_task_api_supports_image_and_video_contract(self):
+        seen = {}
+        def opener(request, timeout):
+            seen["url"] = request.full_url
+            seen["body"] = json.loads(request.data.decode("utf-8")) if request.data else None
+            if request.method == "POST":
+                return FakeResponse(b'{"task_id":"lx-task","status":"PENDING"}')
+            if request.full_url.endswith("/result"):
+                return FakeResponse(b"lightx2v-output")
+            return FakeResponse(b'{"task_id":"lx-task","status":"COMPLETED"}')
+        provider = LightX2VLocalProvider(opener=opener)
+        result = provider.create_task("video", "t2av", "fox in forest", num_frames=124, size=(544, 960))
+        self.assertEqual(result["task_id"], "lx-task")
+        self.assertEqual(seen["url"], "http://127.0.0.1:8000/v1/tasks/video/")
+        self.assertEqual(seen["body"]["size"], [544, 960])
+        self.assertEqual(provider.task_status("lx-task")["status"], "COMPLETED")
+        self.assertEqual(provider.task_result("lx-task"), b"lightx2v-output")
+        with self.assertRaises(ValueError):
+            provider.create_task("audio", "t2av", "prompt")
+
+    def test_comfyui_workflow_submission_history_and_output(self):
+        seen = []
+        def opener(request, timeout):
+            seen.append((request.full_url, request.method, request.data))
+            if request.full_url.endswith("/prompt"):
+                return FakeResponse(b'{"prompt_id":"prompt-1","number":1}')
+            if "/history/" in request.full_url:
+                return FakeResponse(b'{"prompt-1":{"outputs":{}}}')
+            return FakeResponse(b"comfy-output")
+        provider = ComfyUILocalWorkflowProvider(opener=opener)
+        result = provider.submit_workflow({"3": {"class_type": "KSampler", "inputs": {}}}, client_id="client-1")
+        self.assertEqual(result["prompt_id"], "prompt-1")
+        submitted = json.loads(seen[0][2].decode("utf-8"))
+        self.assertIn("prompt", submitted)
+        self.assertEqual(provider.history("prompt-1")["prompt-1"]["outputs"], {})
+        self.assertEqual(provider.download_output("image.png"), b"comfy-output")
+        with self.assertRaises(ValueError):
+            provider.download_output("../secret.png")
 
     def test_transport_failure_is_reported_without_remote_fallback(self):
         def fail(request, timeout):
