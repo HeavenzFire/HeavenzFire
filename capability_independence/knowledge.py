@@ -50,7 +50,7 @@ def chunk_document(document:DocumentRecord,max_chars:int=1200,overlap_chars:int=
         if end>=len(text):break
         next_start=max(start+1,end-overlap_chars)
         if next_start < len(text) and not text[next_start].isspace():
-            boundary=re.search(r"\\s",text[next_start:])
+            boundary=re.search(r"\s",text[next_start:])
             if boundary: next_start += boundary.start()+1
         start=next_start
     return tuple(chunks)
