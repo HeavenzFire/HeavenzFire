@@ -126,3 +126,5 @@ Run the expanded adapter suite:
 ```powershell
 node --test .\\UnifiedField\\InferenceFabric\\hybrid-provider-adapters.test.cjs
 ```
+
+The machine-readable opt-in engine inventory is [`INFERENCE-ENGINE-CATALOG.json`](./INFERENCE-ENGINE-CATALOG.json). Catalog entries are discovery metadata only: no engine is enabled, installed, downloaded, or considered verified by being listed.
