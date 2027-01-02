@@ -11,7 +11,7 @@
 
 The dedicated engine owns local model loading, provider selection, command construction, and execution. The main HeavenzFire InferenceFabric owns the local API-facing provider adapter. Communication is loopback-only at 127.0.0.1:11830. The adapter rejects remote endpoints even when strict-local mode is not separately enabled.
 
-The engine exposes GET /health, GET /v1/models, POST /v1/images/generations, and POST /v1/videos/generations. The fabric exposes GET /api/diffusion/models and forwards the image/video generation routes. The existing chat-completions path remains separate; diffusion providers are not advertised as text-chat engines.
+The engine exposes GET /health, GET /v1/models, POST /v1/images/generations, and POST /v1/videos/generations. The fabric exposes GET /api/diffusion/models and forwards the image/video generation routes. The 11800 compatibility gateway also forwards those routes to the 11820 fabric, and explicitly revalidates the upstream as loopback before forwarding. The existing chat-completions path remains separate; diffusion providers are not advertised as text-chat engines.
 
 ## Start the engine service
 
