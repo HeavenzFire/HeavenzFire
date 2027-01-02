@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths:
       - "UnifiedField/InferenceFabric/diffusion-provider.*"
+      - "UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs"
+      - "UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs"
+      - "UnifiedField/InferenceFabric/DIFFUSION-MESH-INTEGRATION.md"
+      - "UnifiedField/InferenceFabric/README.md"
+      - "UnifiedField/integrations/registry.json"
       - ".github/workflows/diffusion-provider-contract.yml"
 permissions:
   contents: read
