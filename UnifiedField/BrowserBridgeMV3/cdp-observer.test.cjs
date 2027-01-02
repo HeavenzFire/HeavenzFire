@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
-const { schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords } = require('./cdp-observer.cjs');
+const { collectSnapshot, schemaOnly, frameOrigins, originOf, assertLoopbackHttp, serializeRecords } = require('./cdp-observer.cjs');
 test('CDP endpoint and origins are constrained to loopback and HTTP(S)', () => {
   assert.equal(assertLoopbackHttp('http://127.0.0.1:9222/json/version').port, '9222');
   assert.throws(() => assertLoopbackHttp('https://127.0.0.1:9222/json/version'));
