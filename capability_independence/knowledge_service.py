@@ -83,15 +83,22 @@ class KnowledgeService:
     def retrieve_context(self,query,limit=5):
         lexical=self.store.search(query,limit)
         items=[{"chunk_id":x.chunk_id,"text":x.text,"score":x.score,"citation":x.citation,"lane":"lexical"} for x in lexical]
-        try:
-            local=self._llama(); vector=local.embed([query])[0]
-            qdrant=QdrantStore(self.qdrant_url,"local",local.model_id,len(vector))
-            for point in qdrant.query_points(vector,limit):
-                payload=point.get("payload") or {}; cid=payload.get("chunk_id")
-                if payload.get("embedding_model_id")!=local.model_id or not isinstance(cid,str) or not re.fullmatch(r"[0-9a-f]{64}",cid): continue
-                citation={k:payload[k] for k in ("source_name","source_sha256","start_char","end_char","chunk_id") if k in payload}
-                items.append({"chunk_id":cid,"text":payload.get("text",""),"score":point.get("score",0),"citation":citation,"lane":"vector"})
-        except Exception as exc: self.ledger.append({"kind":"vector_retrieval_unavailable","reason":type(exc).__name__})
+        providers=[]
+        try: providers.append(("local",self._llama()))
+        except Exception as exc: self.ledger.append({"kind":"local_vector_provider_unavailable","reason":type(exc).__name__})
+        if self.cloud_enabled:
+            try: providers.append(("google-genai",GeminiFallbackClient()))
+            except Exception as exc: self.ledger.append({"kind":"cloud_vector_provider_unavailable","reason":type(exc).__name__})
+        for provider_key,provider in providers:
+            try:
+                vector=provider.embed([query])[0]
+                qdrant=QdrantStore(self.qdrant_url,provider_key,provider.model_id,len(vector))
+                for point in qdrant.query_points(vector,limit):
+                    payload=point.get("payload") or {}; cid=payload.get("chunk_id")
+                    if payload.get("embedding_model_id")!=provider.model_id or not isinstance(cid,str) or not re.fullmatch(r"[0-9a-f]{64}",cid): continue
+                    citation={k:payload[k] for k in ("source_name","source_sha256","start_char","end_char","chunk_id") if k in payload}
+                    items.append({"chunk_id":cid,"text":payload.get("text",""),"score":point.get("score",0),"citation":citation,"lane":"vector:"+provider_key})
+            except Exception as exc: self.ledger.append({"kind":"vector_retrieval_unavailable","lane":provider_key,"reason":type(exc).__name__})
         unique={}
         for item in items: unique.setdefault(item["chunk_id"],item)
         return list(unique.values())[:limit]

@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from capability_independence.docling_parser import parse_document
 from capability_independence.ingest import ingest_text
-from capability_independence.knowledge import chunk_document,index_chunks,vector_search
+from capability_independence.knowledge import chunk_document,index_chunks,vector_search\nfrom capability_independence.llama_client import LlamaCppClient
 
 class FakeDoc:
     def export_to_markdown(self): return "# parsed fixture\n\nDocling conversion fixture."
@@ -27,7 +27,7 @@ class IntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"fixture.pdf"; p.write_bytes(b"%PDF-fixture")
             self.assertIn("Docling conversion fixture",parse_document(p,FakeConverter()))
-    def test_in_memory_upsert_and_query_points(self):
+    def test_llama_client_rejects_non_loopback(self):\n        with self.assertRaises(ValueError): LlamaCppClient("http://example.com:8080","m","a"*64)\n    def test_in_memory_upsert_and_query_points(self):
         doc=ingest_text("fixture.md","A copper heron remembers amber stars. " * 5)
         chunks=chunk_document(doc,100,10); embedding=DeterministicEmbedding(); qdrant=InMemoryQdrant()
         receipt=index_chunks(chunks,embedding,qdrant)

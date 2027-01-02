@@ -17,9 +17,9 @@ def main():
     service=KnowledgeService(*args)
     try:
         receipt=service.ingest_document(canary.name)
-        assert receipt["chunk_count"]>=1,receipt
+        assert receipt["chunk_count"]>=1,receipt\n        assert receipt["vector_index"]["status"]=="indexed",receipt["vector_index"]
         found=service.retrieve_context("copper heron amber stars",5)
-        assert any("17 amber stars" in item["text"] for item in found),found
+        assert any("17 amber stars" in item["text"] and item["lane"].startswith("vector") for item in found),found
         assert service.ledger.verify()
         print(json.dumps({"stage":"before_restart","receipt":receipt,"matches":len(found),"ledger_valid":True},indent=2))
     finally: service.close()

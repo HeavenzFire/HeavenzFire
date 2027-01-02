@@ -1,11 +1,15 @@
 name: Knowledge Fabric Tests
 on:
   push:
-    branches: [docs/knowledge-fabric-adoption-20270102]
+    branches:
+      - docs/knowledge-fabric-adoption-20270102
     paths:
-      - 'capability_independence/knowledge.py'
-      - 'tests/test_knowledge.py'
-      - 'tests/test_knowledge_adapters.py'\n      - 'tests/test_knowledge_service.py'\n      - 'tests/test_knowledge_integrations.py'\n      - 'capability_independence/docling_parser.py'\n      - 'capability_independence/llama_client.py'\n      - 'capability_independence/gemini_client.py'\n      - 'capability_independence/qdrant_store.py'\n      - 'capability_independence/knowledge_service.py'\n      - 'capability_independence/knowledge_mcp.py'\n      - '.gemini/settings.json'\n      - 'docker-compose.knowledge.yml'\n      - 'scripts/knowledge-fabric-live-smoke.py'
+      - 'capability_independence/**'
+      - 'tests/test_knowledge*.py'
+      - '.gemini/settings.json'
+      - 'docker-compose.knowledge.yml'
+      - 'requirements-knowledge*.txt'
+      - 'scripts/knowledge-fabric-live-smoke.py'
       - '.github/workflows/knowledge-fabric-tests.yml'
   workflow_dispatch:
 permissions:
