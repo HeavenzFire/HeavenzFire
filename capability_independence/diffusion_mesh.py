@@ -60,7 +60,7 @@ PROVIDERS: tuple[ProviderDescriptor, ...] = (
     ),
     ProviderDescriptor(
         "lightx2v", "https://github.com/ModelTC/LightX2V", "Apache-2.0",
-        "optimization-runtime", frozenset({"image", "video", "audio-video"}),
+        "image-video-runtime", frozenset({"image", "video", "audio-video"}),
         frozenset({"cuda"}),
         frozenset({"int8", "fp8", "nvfp4", "attention", "teacache", "magcache", "offload", "parallelism"}),
         "implemented-task-api",
