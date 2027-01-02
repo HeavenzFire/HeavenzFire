@@ -125,21 +125,21 @@ class CapacityTests(unittest.TestCase):
 
 
 class ReceiptTests(unittest.TestCase):
-    def _ledger_with_verified_answer(self, path):
+    def _ledger_with_verified_answer(self, path, chunk_id="a" * 64, source_digest="b" * 64):
         ledger = EvidenceLedger(path)
         run_id, attempt_id = "run-fixture", "attempt-fixture"
-        chunk_id, source_digest = "a" * 64, "b" * 64
         model_digest = "e" * 64
         output_digest, answer_digest = "c" * 64, "d" * 64
         start = ledger.append({
             "kind": "brain_inference_started", "run_id": run_id, "attempt_id": attempt_id,
             "model_id": "fixture-model", "model_identity_sha256": model_digest,
-            "lane": "local_llama_cpp",
+            "lane": "local_llama_cpp", "chunk_ids": [chunk_id], "source_sha256s": [source_digest],
         })
         response = ledger.append({
             "kind": "brain_inference_response", "run_id": run_id, "attempt_id": attempt_id,
             "model_id": "fixture-model", "model_identity_sha256": model_digest,
             "lane": "local_llama_cpp", "output_sha256": output_digest,
+            "chunk_ids": [chunk_id], "source_sha256s": [source_digest],
             "start_receipt_hash": start["record_hash"],
         })
         ledger.append({
@@ -174,18 +174,32 @@ class ReceiptTests(unittest.TestCase):
         self.assertFalse(result["all_verified"])
         self.assertEqual(result["status"], "no_verified_answers")
 
-    def test_composite_receipt_reads_sqlite_read_only_and_verifies_ledger(self):
+    def test_composite_receipt_resolves_citations_against_sqlite_read_only(self):
         with tempfile.TemporaryDirectory() as folder:
             database, ledger_path = Path(folder) / "knowledge.db", Path(folder) / "ledger.jsonl"
+            from capability_independence.ingest import ingest_text
+            doc = ingest_text("fixture.md", "receipt source text")
             with KnowledgeStore(database) as store:
-                from capability_independence.ingest import ingest_text
-                store.ingest(ingest_text("fixture.md", "receipt source text"))
-            self._ledger_with_verified_answer(ledger_path)
+                store.ingest(doc)
+                chunk_id = store.search("receipt source", 1)[0].chunk_id
+            self._ledger_with_verified_answer(ledger_path, chunk_id, doc.content_sha256)
             receipt = build_evidence_receipt(ledger_path, database)
             self.assertTrue(receipt["ledger"]["verified"])
             self.assertEqual(receipt["corpus"], {"status": "measured", "documents": 1, "chunks": 1})
             self.assertEqual(receipt["grounded_brain"]["verified_answer_count"], 1)
+            self.assertTrue(receipt["database_citations"]["all_verified"])
+            self.assertEqual(receipt["database_citations"]["verified_citation_count"], 1)
             self.assertIn("not instrumented", receipt["egress"]["observed_egress"])
+
+    def test_database_citation_missing_from_corpus_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database, ledger_path = Path(folder) / "knowledge.db", Path(folder) / "ledger.jsonl"
+            with KnowledgeStore(database):
+                pass
+            self._ledger_with_verified_answer(ledger_path)
+            receipt = build_evidence_receipt(ledger_path, database)
+            self.assertFalse(receipt["database_citations"]["all_verified"])
+            self.assertEqual(receipt["database_citations"]["invalid_citation_count"], 1)
 
 
 if __name__ == "__main__":
