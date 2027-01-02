@@ -87,6 +87,23 @@ class DiffusionMeshTests(unittest.TestCase):
         self.assertEqual(result.images, (png,))
         self.assertEqual(result.provider_id, "sglang-diffusion")
 
+    def test_stable_diffusion_cpp_uses_only_shared_openai_fields(self):
+        seen = {}
+        png = b"\\x89PNG\\r\\n\\x1a\\n"
+
+        def opener(request, timeout):
+            seen["body"] = json.loads(request.data.decode("utf-8"))
+            return FakeResponse(json.dumps({
+                "data": [{"b64_json": base64.b64encode(png).decode("ascii")}]
+            }).encode("utf-8"))
+
+        provider = OpenAICompatibleLocalImageProvider("stable-diffusion-cpp", opener=opener)
+        provider.generate("a blue heron", "local-model")
+        self.assertNotIn("quality", seen["body"])
+        self.assertNotIn("task_type", seen["body"])
+        with self.assertRaises(ValueError):
+            provider.generate("a blue heron", "local-model", quality="exact")
+
     def test_generation_rejects_invalid_request_and_malformed_response(self):
         provider = OpenAICompatibleLocalImageProvider(
             "sglang-diffusion",
