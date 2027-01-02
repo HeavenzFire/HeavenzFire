@@ -202,9 +202,24 @@ class OllamaEmbeddingProvider:
     def model_sha256(self) -> str:
         return self._digest
 
+    def verify_model_digest(self) -> bool:
+        _, response = _local_json_request(
+            "GET", self.base_url + "/api/tags", timeout_seconds=self.timeout_seconds,
+        )
+        models = response.get("models", []) if response else []
+        for item in models:
+            if not isinstance(item, dict):
+                continue
+            name = item.get("name") or item.get("model")
+            digest = str(item.get("digest", "")).removeprefix("sha256:")
+            if name == self._model and digest == self._digest:
+                return True
+        raise RuntimeError("ollama_model_missing_or_manifest_digest_mismatch")
+
     def embed(self, texts: Sequence[str]) -> tuple[tuple[float, ...], ...]:
         if not texts or any(not isinstance(item, str) or not item.strip() for item in texts):
             raise ValueError("embedding_inputs_must_be_non_empty_texts")
+        self.verify_model_digest()
         _, response = _local_json_request(
             "POST", self.base_url + "/api/embed",
             {"model": self._model, "input": list(texts)}, self.timeout_seconds,
@@ -266,6 +281,18 @@ class QdrantVectorIndex:
                 raise ValueError("qdrant_vector_dimension_or_value_invalid")
             if not isinstance(payload, dict):
                 raise ValueError("qdrant_payload_must_be_an_object")
+            required = ("source_name", "source_sha256", "start_char", "end_char",
+                        "chunker_version", "embedding_model_id", "embedding_model_sha256")
+            if any(key not in payload for key in required):
+                raise ValueError("qdrant_payload_missing_provenance")
+            if not re.fullmatch(r"[0-9a-f]{64}", str(payload["source_sha256"])):
+                raise ValueError("qdrant_source_digest_invalid")
+            if not re.fullmatch(r"[0-9a-f]{64}", str(payload["embedding_model_sha256"])):
+                raise ValueError("qdrant_model_digest_invalid")
+            if (not isinstance(payload["start_char"], int) or isinstance(payload["start_char"], bool)
+                    or not isinstance(payload["end_char"], int) or isinstance(payload["end_char"], bool)
+                    or payload["start_char"] < 0 or payload["end_char"] < payload["start_char"]):
+                raise ValueError("qdrant_source_span_invalid")
             point_id = str(uuid.UUID(bytes=sha256(chunk_id.encode()).digest()[:16], version=5))
             points.append({"id": point_id, "vector": values,
                            "payload": {**payload, "chunk_id": chunk_id}})
@@ -292,3 +319,37 @@ class QdrantVectorIndex:
         if not isinstance(points, list):
             raise RuntimeError("qdrant_search_response_points_invalid")
         return tuple(point for point in points if isinstance(point, dict))
+
+def index_chunks(chunks: Sequence[ChunkRecord], embedding: EmbeddingProvider,
+                 index: VectorIndex) -> dict[str, Any]:
+    """Embed and persist chunks while attaching source and model provenance."""
+    if not chunks:
+        return {"indexed_count": 0, "model_id": embedding.model_id,
+                "model_sha256": embedding.model_sha256, "chunk_ids": []}
+    vectors = embedding.embed([chunk.text for chunk in chunks])
+    if len(vectors) != len(chunks):
+        raise RuntimeError("embedding_provider_returned_wrong_vector_count")
+    metadata = []
+    for chunk in chunks:
+        payload = chunk.to_dict()
+        payload.update({"embedding_model_id": embedding.model_id,
+                        "embedding_model_sha256": embedding.model_sha256})
+        metadata.append(payload)
+    index.upsert([chunk.chunk_id for chunk in chunks], vectors, metadata)
+    return {"indexed_count": len(chunks), "model_id": embedding.model_id,
+            "model_sha256": embedding.model_sha256,
+            "chunk_ids": [chunk.chunk_id for chunk in chunks]}
+
+
+def vector_search(query: str, embedding: EmbeddingProvider, index: VectorIndex,
+                  limit: int = 5,
+                  filters: dict[str, Any] | None = None) -> Sequence[dict[str, Any]]:
+    """Run a real embedding request followed by the configured vector index search."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query_is_required")
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        raise ValueError("limit_must_be_between_1_and_100")
+    vectors = embedding.embed([query])
+    if len(vectors) != 1:
+        raise RuntimeError("embedding_provider_returned_wrong_query_count")
+    return index.search(vectors[0], limit, filters)
