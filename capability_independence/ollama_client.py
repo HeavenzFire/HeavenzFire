@@ -51,6 +51,8 @@ class OllamaChatClient:
                 raise RuntimeError("ollama_chat_manifest_digest_invalid")
             if self._expected_digest and digest != self._expected_digest:
                 raise RuntimeError("ollama_chat_manifest_digest_mismatch")
+            if self._expected_digest is None:
+                self._expected_digest = digest
             self._digest = digest
             return True
         raise RuntimeError("ollama_chat_model_missing_from_manifest")
