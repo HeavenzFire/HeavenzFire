@@ -101,11 +101,12 @@ def validate_record(record: Any) -> dict[str, Any]:
     required = {"schema", "observed_at", "target_id_sha256", "origin"}
     if not isinstance(record, dict):
         raise ValueError("browser_evidence_record_invalid")
+    if record.get("schema") != SCHEMA:
+        raise ValueError("browser_evidence_schema_mismatch")
     if set(record) - _ALLOWED:
         raise ValueError("browser_evidence_unknown_fields_rejected")
     if not required.issubset(record):
         raise ValueError("browser_evidence_required_fields_missing")
-    if record.get("schema") != SCHEMA: raise ValueError("browser_evidence_schema_mismatch")
     observed_at = _timestamp(record["observed_at"])
     target_digest = record["target_id_sha256"]
     if not isinstance(target_digest, str) or not HEX.fullmatch(target_digest):
