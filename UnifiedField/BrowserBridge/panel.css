@@ -22,3 +22,4 @@ input{min-width:180px;flex:1;background:#080f1d;color:#e8efff;border:1px solid #
 .source-editor{min-width:0}.source-editor textarea{display:block;width:100%;height:390px;resize:vertical;margin:8px 0;background:#070d18;color:#c5e4ff;border:1px solid #344967;border-radius:8px;padding:10px;font:12px/1.5 Consolas,monospace}
 footer{padding:8px 16px;border-top:1px solid #293a56;color:#9aabc7;font-size:12px}
 .good{color:#9be7bd}.bad{color:#ff9d9d}.warning{color:#ffd58c}
+.hf-intelligence-link{display:inline-block;padding:8px 12px;border:1px solid #806bd4;border-radius:7px;color:#e8e0ff;text-decoration:none;background:#29224b}.hf-intelligence-link:hover{background:#3a3068}
