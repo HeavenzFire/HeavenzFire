@@ -48,9 +48,12 @@ def validate_remote_base_url(base_url: str, allowed_hosts: tuple[str, ...] | lis
         port = parsed.port
     except (TypeError, ValueError):
         raise RemoteEndpointRequired("remote endpoint URL is invalid") from None
+    path_parts = parsed.path.split("/")
     if (parsed.scheme != "https" or not hostname or parsed.username or parsed.password
             or parsed.query or parsed.fragment or port not in (None, 443)
-            or not parsed.path.rstrip("/").endswith("/v1")):
+            or not parsed.path.rstrip("/").endswith("/v1")
+            or any(part in {".", ".."} for part in path_parts)
+            or chr(92) in parsed.path):
         raise RemoteEndpointRequired("remote provider must use HTTPS on port 443 with a /v1 API path and no embedded credentials, query or fragment")
     if hostname not in normalized:
         raise RemoteEndpointRequired("remote provider hostname is not in the exact allowlist")
@@ -62,14 +65,18 @@ class RemoteSGLangDiffusionProvider:
     """Authenticated remote SGLang image/video client; no local or hosted fallback."""
 
     def __init__(self, base_url: str, *, allowed_hosts: tuple[str, ...] | list[str],
-                 api_key: str, timeout_seconds: float = 180.0, opener=None) -> None:
+                 api_key: str, timeout_seconds: float = 180.0,
+                 max_response_bytes: int = 268435456, opener=None) -> None:
         self.base_url = validate_remote_base_url(base_url, allowed_hosts)
         if not isinstance(api_key, str) or not api_key or any(c in api_key for c in "\r\n"):
             raise ValueError("a runtime API bearer token is required")
         if not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool) or not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 600:
             raise ValueError("timeout_seconds must be greater than zero and at most 600")
+        if not isinstance(max_response_bytes, int) or isinstance(max_response_bytes, bool) or not 1048576 <= max_response_bytes <= 1073741824:
+            raise ValueError("max_response_bytes must be between 1 MiB and 1 GiB")
         self._api_key = api_key
         self.timeout_seconds = float(timeout_seconds)
+        self.max_response_bytes = max_response_bytes
         self._opener = opener or _NO_REDIRECT_OPENER.open
 
     def _request(self, path: str, *, method: str = "GET", payload: dict | None = None, binary: bool = False):
@@ -81,10 +88,14 @@ class RemoteSGLangDiffusionProvider:
         request = Request(self.base_url + path, data=data, headers=headers, method=method)
         try:
             with self._opener(request, timeout=self.timeout_seconds) as response:
-                content = response.read()
+                content = response.read(self.max_response_bytes + 1)
         except (HTTPError, URLError, TimeoutError, OSError) as exc:
             # Never include exception text: urllib errors may contain URLs or headers.
             raise RemoteInferenceError("remote diffusion request failed: " + type(exc).__name__) from None
+        if len(content) > self.max_response_bytes:
+            raise RemoteInferenceError("remote diffusion response exceeded the configured byte limit")
+        if len(content) > self.max_response_bytes:
+            raise RemoteInferenceError("remote diffusion response exceeded the configured byte limit")
         if binary:
             return content
         try:
