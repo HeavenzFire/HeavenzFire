@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HeavenzFire Browser Intelligence</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="hf-header">
+    <div><p class="hf-eyebrow">HEAVENZFIRE / BROWSER INTELLIGENCE</p><h1>Browser Intelligence</h1><p class="hf-subtitle">Local-first browser reasoning with bounded streaming and no telemetry.</p></div>
+    <span id="runtime-state" class="hf-state" role="status" aria-live="polite">Starting local runtime…</span>
+  </header>
+  <main>
+    <section class="hf-card" aria-labelledby="query-title">
+      <h2 id="query-title">Ask the local inference fabric</h2>
+      <form id="query-form">
+        <label for="query">Question or browser-analysis task</label>
+        <textarea id="query" rows="4" maxlength="12000" required placeholder="Ask about the inspected browser evidence…"></textarea>
+        <div class="hf-actions"><button id="submit-query" type="submit">Run analysis</button><button id="cancel-query" type="button" disabled>Cancel</button><span id="request-state" role="status" aria-live="polite">Idle</span></div>
+      </form>
+    </section>
+    <section class="hf-card" aria-labelledby="result-title">
+      <div class="hf-result-head"><h2 id="result-title">Result</h2><span id="result-metrics">Waiting for first request</span></div>
+      <div class="hf-stage" id="result-stage"><pre id="result" class="hf-result" aria-live="polite">The interface is ready. The inference runtime starts only when you submit a request.</pre></div>
+    </section>
+    <section class="hf-card hf-metrics" aria-labelledby="metrics-title">
+      <h2 id="metrics-title">Runtime measurements</h2>
+      <dl><div><dt>Layout shift</dt><dd id="cls-value">—</dd></div><div><dt>Long tasks</dt><dd id="long-task-value">—</dd></div><div><dt>UI boot</dt><dd id="boot-value">—</dd></div><div><dt>Inference</dt><dd id="inference-value">—</dd></div></dl>
+      <p class="hf-note">Measurements describe this Browser Intelligence interface, not the inspected website. Use the DevTools performance trace to measure the target page.</p>
+    </section>
+  </main>
+  <footer>Loopback inference only · explicit user submission · no cookies, credentials, request bodies or page storage are collected.</footer>
+  <script type="module" src="./core.js"></script>
+</body>
+</html>
