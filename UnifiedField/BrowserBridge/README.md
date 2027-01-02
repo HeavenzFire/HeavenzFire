@@ -12,7 +12,7 @@ Start the local inference fabric, start the DevTools snapshot bridge, verify bot
 
 The launcher requires the Inference Fabric to report both configured providers healthy. It uses the canonical loopback SSE endpoint at `http://127.0.0.1:11820/v1/chat/completions`; the browser bridge does not depend on the legacy 11800 gateway. It starts only missing services, refuses to replace an unknown process on an occupied port, and opens `http://127.0.0.1:18995/intelligence/` only after health checks pass.
 
-The browser runtime uses a SharedWorker for deduplicated cross-tab inference, BroadcastChannel for completion notices, and a Service Worker for static-shell caching/offline navigation. Inference POSTs are never cached. The browser test suite exercises two real Chromium tabs against a streaming fixture; the fabric and gateway streaming tests validate SSE adapters with local fixture providers, not a live model execution claim.
+The browser runtime uses a SharedWorker for deduplicated cross-tab inference, BroadcastChannel for completion notices, and a Service Worker for static-shell caching/offline navigation. Its UI reports observed CLS, LCP, long-task count, boot latency, and inference duration where browser performance APIs support them. Inference POSTs are never cached. The browser test suite exercises two real Chromium tabs against a streaming fixture; the fabric and gateway streaming tests validate SSE adapters with local fixture providers, not a live model execution claim.
 
 ## Existing 144A task queue
 
