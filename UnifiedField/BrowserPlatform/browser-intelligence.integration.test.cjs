@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path'),{chromium}=require('playwright');
+const ROOT=path.resolve(__dirname,'../BrowserIntelligence'),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'},delay=ms=>new Promise(r=>setTimeout(r,ms));
+test('real Chromium shares one streamed inference across two tabs and installs offline shell',{timeout:60000},async t=>{
+ let calls=0;
+ const server=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(req.method==='POST'&&u.pathname==='/v1/chat/completions'){calls++;let raw='';for await(const c of req)raw+=c;assert.equal(JSON.parse(raw).stream,true);res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store'});await delay(250);res.write('data: {"choices":[{"delta":{"content":"hello "}}]}\n\n');await delay(80);res.write('data: {"choices":[{"delta":{"content":"world"}}]}\n\n');res.end('data: [DONE]\n\n');return;}const p=decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname),f=path.resolve(ROOT,'.'+p);if(!f.startsWith(ROOT+path.sep)&&f!==path.join(ROOT,'index.html')){res.writeHead(403);return res.end();}try{let b=await fs.readFile(f);if(p==='/index.html')b=Buffer.from(b.toString().replace('http://127.0.0.1:11820/v1/chat/completions','http://127.0.0.1:'+server.address().port+'/v1/chat/completions'));res.writeHead(200,{'content-type':(MIME[path.extname(f)]||'application/octet-stream')+'; charset=utf-8'});res.end(b);}catch{res.writeHead(404);res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});t.after(async()=>{await browser.close();await new Promise(r=>server.close(r));});
+ const ctx=await browser.newContext(),pages=[await ctx.newPage(),await ctx.newPage()];
+ for(const p of pages){await p.addInitScript(()=>{window.__events=[];addEventListener('hf:inference',e=>window.__events.push(e.detail));});await p.goto(base);await p.evaluate(()=>window.HeavenzFire.ready);const s=await p.evaluate(()=>window.HeavenzFire.getState());assert.equal(s.coordinator,'ready');assert.ok(['registered','active'].includes(s.network));assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('inference-client.js'))),false);assert.equal(await p.locator('.hf-shell').evaluate(e=>getComputedStyle(e).aspectRatio),'1 / 1');}
+ await pages[0].evaluate(()=>window.HeavenzFire.startInference('multi-tab fixture',{requestId:'same-job-1'}));await pages[1].evaluate(()=>window.HeavenzFire.startInference('multi-tab fixture',{requestId:'same-job-1'}));
+ await Promise.all(pages.map(p=>p.waitForFunction(()=>window.__events.some(e=>e.type==='COMPLETE'),null,{timeout:15000})));
+ assert.equal(calls,1);assert.deepEqual(await Promise.all(pages.map(p=>p.evaluate(()=>window.__events.filter(e=>e.type==='CHUNK').map(e=>e.text).join('')))),['hello world','hello world']);
+ assert.equal(await pages[0].evaluate(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('inference-client.js'))),true);
+ assert.ok((await pages[0].evaluate(()=>caches.keys())).some(k=>k.startsWith('hf-browser-intelligence-')));
+ await ctx.close();
+});

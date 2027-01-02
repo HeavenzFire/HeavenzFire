@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http'),net=require('node:net'),path=require('node:path'),{spawn}=require('node:child_process');
+const ENTRY=path.join(__dirname,'heavenzfire-inference-fabric.cjs');
+async function freePort(){const s=net.createServer();await new Promise((r,j)=>s.listen(0,'127.0.0.1',e=>e?j(e):r()));const p=s.address().port;await new Promise((r,j)=>s.close(e=>e?j(e):r()));return p;}
+test('Inference Fabric converts live Ollama NDJSON into OpenAI SSE chunks',{timeout:30000},async t=>{
+ let providerCalls=0;
+ const ollama=http.createServer(async(req,res)=>{if(req.url==='/api/tags'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({models:[{name:'qwen2.5:0.5b'}]}));}if(req.url==='/api/chat'){let raw='';for await(const c of req)raw+=c;assert.equal(JSON.parse(raw).stream,true);providerCalls++;res.writeHead(200,{'content-type':'application/x-ndjson'});res.write(JSON.stringify({message:{content:'alpha '},done:false})+'\n');await new Promise(r=>setTimeout(r,30));res.write(JSON.stringify({message:{content:'beta'},done:false})+'\n');return res.end(JSON.stringify({done:true})+'\n');}res.writeHead(404);res.end();});
+ const llama=http.createServer((req,res)=>{if(req.url==='/v1/models'){res.writeHead(200,{'content-type':'application/json'});return res.end('{"data":[]}');}res.writeHead(404);res.end();});
+ await new Promise(r=>ollama.listen(0,'127.0.0.1',r));await new Promise(r=>llama.listen(0,'127.0.0.1',r));const port=await freePort(),child=spawn(process.execPath,[ENTRY],{env:{...process.env,HEAVENZFIRE_FABRIC_PORT:String(port),HEAVENZFIRE_OLLAMA_URL:'http://127.0.0.1:'+ollama.address().port,HEAVENZFIRE_LLAMACPP_URL:'http://127.0.0.1:'+llama.address().port},stdio:'ignore'}),base='http://127.0.0.1:'+port;
+ let ready=false;for(let i=0;i<100;i++){if(child.exitCode!==null)break;try{if((await fetch(base+'/health')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,50));}if(!ready){child.kill();throw Error('Fabric did not start');}
+ t.after(async()=>{child.kill();await new Promise(r=>ollama.close(r));await new Promise(r=>llama.close(r));});
+ const response=await fetch(base+'/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',accept:'text/event-stream'},body:JSON.stringify({model:'heavenzfire-unified',messages:[{role:'user',content:'stream'}],stream:true,max_tokens:32})});
+ assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/text\/event-stream/);const raw=await response.text(),events=raw.split(/\r?\n/).filter(x=>x.startsWith('data: ')).map(x=>x.slice(6)),chunks=events.filter(x=>x!=='[DONE]').map(x=>JSON.parse(x).choices?.[0]?.delta?.content).filter(Boolean);assert.deepEqual(chunks,['alpha ','beta']);assert.equal(events.at(-1),'[DONE]');assert.equal(providerCalls,1);
+});
