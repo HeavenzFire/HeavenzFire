@@ -181,7 +181,6 @@ test('Browser Intelligence proxies bounded streaming inference only to a loopbac
   const server = createDevtoolsSnapshotServer({
     port: localPort,
     inferenceUrl: 'http://127.0.0.1:' + upstreamPort + '/v1/chat/completions',
-    inferenceModel: 'hf-local-test',
     snapshotPath: path.join(directory, 'latest.json'),
     eventsPath: path.join(directory, 'events.jsonl')
   });
@@ -196,7 +195,7 @@ test('Browser Intelligence proxies bounded streaming inference only to a loopbac
     assert.equal(result.status, 200);
     assert.match(result.headers['content-type'], /text\/event-stream/);
     assert.match(result.body, /local/);
-    assert.equal(forwarded.model, 'hf-local-test');
+    assert.equal(forwarded.model, 'heavenzfire-unified');
     assert.equal(forwarded.stream, true);
     assert.equal(forwarded.temperature, 2);
     assert.equal(forwarded.max_tokens, 8192);
