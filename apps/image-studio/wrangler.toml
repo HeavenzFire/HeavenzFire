@@ -1,0 +1,27 @@
+name = "heavenzfire-image-studio"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[ai]
+binding = "AI"
+
+[[r2_buckets]]
+binding = "ASSETS_R2"
+bucket_name = "heavenzfire-image-studio-assets"
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "DailyQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyQuota"]
+
+[vars]
+# Fail closed. Enable only after confirming the Cloudflare account is on Workers Free.
+ENABLE_GENERATION = "false"
