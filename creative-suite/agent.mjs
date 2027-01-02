@@ -35,13 +35,14 @@ export class CreativeAgent {
   #quota;
   #limits;
   #measure;
+  #allowedWorkflows;
   #queue = [];
   #jobs = new Map();
   #idempotency = new Map();
   #active = null;
   #draining = false;
 
-  constructor({ storageRoot, adapters, measureResources, quota = {}, limits = {} }) {
+  constructor({ storageRoot, adapters, measureResources, quota = {}, limits = {}, allowedWorkflows = [] }) {
     if (!storageRoot || !adapters || typeof measureResources !== 'function') {
       throw new TypeError('storageRoot, adapters and measureResources are required');
     }
@@ -50,6 +51,7 @@ export class CreativeAgent {
     this.#receipts = path.join(this.#root, 'receipts');
     this.#adapters = new Map(Object.entries(adapters));
     this.#measure = measureResources;
+    this.#allowedWorkflows = new Set(allowedWorkflows);
     this.#quota = {
       dailyUnits: quota.dailyUnits ?? 12,
       maxQueuedPerUser: quota.maxQueuedPerUser ?? 2
@@ -113,6 +115,7 @@ export class CreativeAgent {
     const idem = userId + ':' + key;
     if (this.#idempotency.has(idem)) return this.getJob(this.#idempotency.get(idem), userId);
 
+    this.#validateParameters(operation, parameters);
     const resource = await this.#measure();
     if (!resource || resource.freeRamBytes < this.#limits.minFreeRamBytes ||
         resource.freeVramBytes < this.#limits.minFreeVramBytes) {
@@ -131,7 +134,7 @@ export class CreativeAgent {
     }
     const day = nowIso().slice(0, 10);
     const spent = userJobs.filter(j => j.createdAt.slice(0, 10) === day &&
-      ['queued', 'running', 'completed'].includes(j.status))
+      ['queued', 'running', 'completed', 'failed'].includes(j.status))
       .reduce((sum, j) => sum + j.quotaUnits, 0);
     if (spent + policy.units > this.#quota.dailyUnits) {
       const error = new Error('Daily generation quota exceeded');
@@ -150,6 +153,46 @@ export class CreativeAgent {
     this.#queue.push(job.id);
     queueMicrotask(() => this.#drain());
     return this.getJob(job.id, userId);
+  }
+
+  #validateParameters(operation, parameters) {
+    const common = new Set(['width', 'height', 'steps', 'seed', 'negativePrompt', 'sourceAssetId']);
+    const video = new Set(['frames', 'fps']);
+    const workflow = new Set(['workflowId']);
+    const allowed = new Set([...common, ...(operation.includes('animation') || operation === 'image-to-video' ? video : [])]);
+    if (operation === 'comfy-workflow') {
+      allowed.add('workflowId');
+      if (typeof parameters.workflowId !== 'string' || !this.#allowedWorkflows.has(parameters.workflowId)) {
+        throw new TypeError('Workflow is not in the server-side allowlist');
+      }
+    }
+    for (const key of Object.keys(parameters)) {
+      if (!allowed.has(key)) throw new TypeError('Parameter is not allowlisted: ' + key);
+    }
+    for (const key of ['width', 'height']) {
+      if (parameters[key] !== undefined && ![256, 320, 384].includes(parameters[key])) {
+        throw new TypeError('Unsupported ' + key);
+      }
+    }
+    if (parameters.frames !== undefined && ![4, 6, 8].includes(parameters.frames)) throw new TypeError('Unsupported frames');
+    if (parameters.fps !== undefined && ![4, 6, 8].includes(parameters.fps)) throw new TypeError('Unsupported fps');
+    if (parameters.steps !== undefined && (!Number.isInteger(parameters.steps) || parameters.steps < 4 || parameters.steps > 12)) {
+      throw new TypeError('Unsupported steps');
+    }
+    if (parameters.seed !== undefined && (!Number.isSafeInteger(parameters.seed) || parameters.seed < 0)) {
+      throw new TypeError('Invalid seed');
+    }
+    if (parameters.negativePrompt !== undefined &&
+        (typeof parameters.negativePrompt !== 'string' || parameters.negativePrompt.length > 2048)) {
+      throw new TypeError('Invalid negativePrompt');
+    }
+    if (parameters.sourceAssetId !== undefined &&
+        (typeof parameters.sourceAssetId !== 'string' || !/^[0-9a-f-]{36}$/i.test(parameters.sourceAssetId))) {
+      throw new TypeError('Invalid sourceAssetId');
+    }
+    if (Buffer.byteLength(JSON.stringify(parameters), 'utf8') > 16 * 1024) {
+      throw new TypeError('Parameter payload exceeds 16 KiB');
+    }
   }
 
   async #drain() {
