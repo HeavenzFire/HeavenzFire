@@ -192,7 +192,7 @@ class OpenAICompatibleLocalImageProvider:
         *,
         size: str = "512x512",
         n: int = 1,
-        quality: str = "lossless",
+        quality: str | None = None,
     ) -> ImageGenerationResult:
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("prompt must be a non-empty string")
@@ -202,17 +202,22 @@ class OpenAICompatibleLocalImageProvider:
             raise ValueError("size must be WIDTHxHEIGHT with positive dimensions")
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 4:
             raise ValueError("n must be an integer from 1 to 4")
-        if quality not in {"exact", "lossless", "high"}:
+        if quality is not None and quality not in {"exact", "lossless", "high"}:
             raise ValueError("quality must be exact, lossless, or high")
+        if self.provider_id == "stable-diffusion-cpp" and quality is not None:
+            raise ValueError("quality extension is documented for SGLang only")
 
-        body = json.dumps({
+        body_data = {
             "model": model,
             "prompt": prompt,
             "size": size,
             "n": n,
             "response_format": "b64_json",
-            "quality": quality,
-        }).encode("utf-8")
+        }
+        if self.provider_id == "sglang-diffusion":
+            body_data["task_type"] = "t2i"
+            body_data["quality"] = quality or "lossless"
+        body = json.dumps(body_data).encode("utf-8")
         request = Request(
             self.base_url + "/images/generations",
             data=body,
