@@ -13,6 +13,9 @@ from .llama_client import LlamaCppClient
 from .gemini_client import GeminiFallbackClient
 from .qdrant_store import QdrantStore, collection_for
 from .knowledge_service import KnowledgeService, LocalFirstEmbeddingRouter, resolve_corpus_file, validate_citations
+from .knowledge_capacity import capacity_snapshot
+from .knowledge_evaluation import evaluate_retrieval, duckdb_ledger_summary
+from .knowledge_receipts import build_evidence_receipt, verify_brain_receipts
 
 __all__ = [
     "Capability", "ToolRegistry", "ToolSpec", "ModelBackend", "ModelRouter",
@@ -23,4 +26,6 @@ __all__ = [
     "QdrantVectorIndex", "index_chunks", "vector_search", "parse_document", "LlamaCppClient",
     "GeminiFallbackClient", "QdrantStore", "collection_for", "KnowledgeService",
     "LocalFirstEmbeddingRouter", "resolve_corpus_file", "validate_citations",
+    "capacity_snapshot", "evaluate_retrieval", "duckdb_ledger_summary",
+    "build_evidence_receipt", "verify_brain_receipts",
 ]
