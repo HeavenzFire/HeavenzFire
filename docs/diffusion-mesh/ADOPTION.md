@@ -74,7 +74,7 @@ Recommended acquisition order:
 7. ComfyUI and mmh3: maintain as isolated workflow/native-provider candidates; do not combine their code into the core before license and architecture review.
 8. stable-audio-tools: do not adopt until exact license and checkpoint terms are verified.
 
-Fork creation is distinct from adding an adapter. Do not label an adapter, registry entry, git submodule, or downloaded archive as an upstream fork. Any fork operation must preserve upstream attribution, license and NOTICE files, and record the exact upstream commit and fork HEAD.
+No upstream fork objects were created in this slice. The available GitHub operations allowed branch/file commits but did not expose an upstream-fork operation. Fork creation is distinct from adding an adapter. Do not label an adapter, registry entry, git submodule, or downloaded archive as an upstream fork. Any fork operation must preserve upstream attribution, license and NOTICE files, and record the exact upstream commit and fork HEAD.
 
 ## Primary upstream API evidence
 
