@@ -1,33 +1,100 @@
-function parseSseText(buffer) {
-  const lines = buffer.split(/\r?\n/);
-  const remainder = lines.pop() || '';
+function parseSseText(buffer, final = false) {
+  const events = buffer.split(/\r?\n\r?\n/);
+  const remainder = final ? '' : (events.pop() || '');
   let output = '';
-  for (const line of lines) {
-    if (!line.startsWith('data:')) continue;
-    const raw = line.slice(5).trim();
-    if (!raw || raw === '[DONE]') continue;
+  let error = '';
+  for (const block of events) {
+    const data = block.split(/\r?\n/)
+      .filter(line => line.startsWith('data:'))
+      .map(line => line.slice(5).replace(/^ /, ''))
+      .join('\n');
+    if (!data || data === '[DONE]') continue;
     try {
-      const packet = JSON.parse(raw);
+      const packet = JSON.parse(data);
       const delta = packet.choices && packet.choices[0] && packet.choices[0].delta;
+      const message = packet.choices && packet.choices[0] && packet.choices[0].message;
       if (delta && typeof delta.content === 'string') output += delta.content;
-    } catch {}
+      else if (message && typeof message.content === 'string') output += message.content;
+      if (packet.error && typeof packet.error.message === 'string') error = packet.error.message;
+    } catch {
+      output += data;
+    }
   }
-  return { output, remainder };
+  return { output, error, remainder };
+}
+function createRequestId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
 }
 export function init(port, boot) {
   const $ = id => document.getElementById(id);
   let activeId = null;
   let sseBuffer = '';
   let output = '';
+  let pendingOutput = '';
+  let renderScheduled = false;
   let inferenceStarted = 0;
-  const supportsPerf = typeof PerformanceObserver !== 'undefined';
-  let cls = 0;
+  let clsSessionValue = 0;
+  let clsSessionStart = 0;
+  let clsLastShift = 0;
+  let clsMax = 0;
   let longTasks = 0;
+  const supportsPerf = typeof PerformanceObserver !== 'undefined';
+
+  function flushOutput() {
+    renderScheduled = false;
+    if (!pendingOutput) return;
+    output += pendingOutput;
+    pendingOutput = '';
+    $('result').textContent = output;
+    $('result-metrics').textContent = output.length + ' characters';
+  }
+  function scheduleOutput() {
+    if (renderScheduled) return;
+    renderScheduled = true;
+    requestAnimationFrame(flushOutput);
+  }
+  function acceptChunk(data) {
+    sseBuffer += data;
+    const parsed = parseSseText(sseBuffer);
+    sseBuffer = parsed.remainder;
+    if (parsed.output) {
+      pendingOutput += parsed.output;
+      scheduleOutput();
+    }
+    if (parsed.error) $('request-state').textContent = parsed.error;
+  }
+  function finishUi(status, detail) {
+    const parsed = parseSseText(sseBuffer, true);
+    sseBuffer = '';
+    if (parsed.output) pendingOutput += parsed.output;
+    flushOutput();
+    if (detail) $('result').textContent = detail;
+    $('request-state').textContent = status;
+    if (inferenceStarted) $('inference-value').textContent = Math.round(performance.now() - inferenceStarted) + ' ms';
+    $('submit-query').disabled = false;
+    $('cancel-query').disabled = true;
+    activeId = null;
+  }
+
   if (supportsPerf) {
     try {
       const shifts = new PerformanceObserver(list => {
-        for (const entry of list.getEntries()) if (!entry.hadRecentInput) cls += entry.value;
-        $('cls-value').textContent = cls.toFixed(3);
+        for (const entry of list.getEntries()) {
+          if (entry.hadRecentInput) continue;
+          const startsNewSession = !clsLastShift ||
+            entry.startTime - clsLastShift >= 1000 ||
+            entry.startTime - clsSessionStart >= 5000;
+          if (startsNewSession) {
+            clsSessionValue = entry.value;
+            clsSessionStart = entry.startTime;
+          } else clsSessionValue += entry.value;
+          clsLastShift = entry.startTime;
+          clsMax = Math.max(clsMax, clsSessionValue);
+        }
+        $('cls-value').textContent = clsMax.toFixed(3);
       });
       shifts.observe({ type: 'layout-shift', buffered: true });
     } catch {}
@@ -40,46 +107,33 @@ export function init(port, boot) {
     } catch {}
   }
   $('boot-value').textContent = Math.max(0, Math.round(performance.now() - boot.startedAt)) + ' ms';
-  $('cls-value').textContent = supportsPerf ? cls.toFixed(3) : 'unsupported';
+  $('cls-value').textContent = supportsPerf ? clsMax.toFixed(3) : 'unsupported';
   $('long-task-value').textContent = supportsPerf ? '0' : 'unsupported';
+
   port.onmessage = ({ data }) => {
     if (!data || data.id !== activeId) return;
-    if (data.t === 'K' && typeof data.v === 'string') {
-      sseBuffer += data.v;
-      const parsed = parseSseText(sseBuffer);
-      sseBuffer = parsed.remainder;
-      if (parsed.output) {
-        output += parsed.output;
-        $('result').textContent = output;
-        $('result-metrics').textContent = output.length + ' characters';
-      } else if (!output && !sseBuffer.includes('data:')) {
-        $('result').textContent += data.v;
-      }
+    if (data.t === 'K' && typeof data.v === 'string' && Number.isInteger(data.seq)) {
+      acceptChunk(data.v);
+      port.postMessage({ t: 'D', id: activeId, seq: data.seq });
     } else if (data.t === 'C') {
-      $('request-state').textContent = 'Completed';
-      $('inference-value').textContent = Math.round(performance.now() - inferenceStarted) + ' ms';
-      $('submit-query').disabled = false;
-      $('cancel-query').disabled = true;
-      activeId = null;
+      finishUi('Completed');
     } else if (data.t === 'A') {
-      $('request-state').textContent = 'Cancelled';
-      $('submit-query').disabled = false;
-      $('cancel-query').disabled = true;
-      activeId = null;
+      finishUi('Cancelled');
     } else if (data.t === 'E') {
-      $('request-state').textContent = data.error || 'Inference failed';
-      if (data.detail) $('result').textContent = data.detail;
-      $('submit-query').disabled = false;
-      $('cancel-query').disabled = true;
-      activeId = null;
+      finishUi(data.error || 'Inference failed', data.detail || '');
     }
   };
+
   $('query-form').addEventListener('submit', event => {
     event.preventDefault();
     const content = $('query').value.trim();
     if (!content || activeId) return;
-    activeId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
-    output = ''; sseBuffer = ''; inferenceStarted = performance.now();
+    activeId = createRequestId();
+    output = '';
+    pendingOutput = '';
+    sseBuffer = '';
+    renderScheduled = false;
+    inferenceStarted = performance.now();
     $('result').textContent = '';
     $('request-state').textContent = 'Running';
     $('result-metrics').textContent = 'Streaming…';
@@ -92,4 +146,9 @@ export function init(port, boot) {
     if (!activeId) return;
     port.postMessage({ t: 'X', id: activeId });
   });
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    try { port.postMessage({ t: 'BYE' }); } catch {}
+    try { port.close(); } catch {}
+  }, { once: true });
 }
