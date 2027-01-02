@@ -63,3 +63,24 @@ test("wrong Host headers are rejected", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("Blender authoring endpoint fails closed when no executable is configured", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "hf-avatar-studio-blender-"));
+  const app = createAvatarStudioServer({ env: { PORT: "0", HF_AVATAR_STUDIO_DIR: directory } });
+  const address = await app.listen(0);
+  try {
+    const health = await fetch("http://127.0.0.1:" + address.port + "/api/health");
+    const info = await health.json();
+    assert.equal(info.blenderAuthoring.configured, false);
+    const response = await fetch("http://127.0.0.1:" + address.port + "/api/blender/blockout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ displayName: "Test Avatar" })
+    });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).error, "blender_executable_not_configured");
+  } finally {
+    await app.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

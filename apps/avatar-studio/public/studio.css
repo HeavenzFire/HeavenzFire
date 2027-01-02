@@ -39,3 +39,7 @@
 @media(max-width:1150px){.editor-layout{grid-template-columns:minmax(0,1fr) 165px}.editor-inspector{grid-template-columns:1fr 2fr}.material-section{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.material-section>small{grid-column:1/-1}}
 @media(max-width:850px){.editor-layout{grid-template-columns:minmax(0,1fr)}.editor-layout .view{height:54vh;min-height:330px}.editor-outliner{max-height:170px;min-height:120px}.editor-inspector{grid-template-columns:1fr}.material-section{grid-column:auto;display:block}.material-section>small{grid-column:auto}}
 @media(max-width:520px){.editor-toolbar{align-items:flex-start}.primitive-tools,.transform-tools{width:100%}.primitive-tools button{flex:1}.transform-tools select{flex:1}.transform-tools>button{flex:1}.axis-row{grid-template-columns:45px repeat(3,minmax(0,1fr))}.editor-layout .view{min-height:290px}}
+
+.blender-name{display:grid;gap:5px;width:100%;margin:9px 0 0;color:#aeb0c1;font-size:8px}.blender-name input{width:100%;background:#1a1b28;color:#eceaf5;border:1px solid #3a394e;border-radius:6px;padding:7px;font-size:9px}
+#build-avatar.primary{margin-top:8px;font-size:8px;padding:9px 7px}
+#blender-build-state{font-size:8px;color:#9b9caf;line-height:1.5;margin-top:7px}

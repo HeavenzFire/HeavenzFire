@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { AGENT_TOOLS, planCreativeTask, executeCreativePlan } from "./src/agent.mjs";
 import { publicIntegrationState, publicProviderState, validateAssetName, validateAssetBytes } from "./src/contracts.mjs";
 import { createTextTo3DTask, readTextTo3DTask } from "./src/providers.mjs";
+import { runBlenderBlockout } from "./src/blender-worker.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_DATA_DIR = process.platform === "win32" ? "D:\\HeavenzFire\\AvatarStudio" : path.join(ROOT, "data");
@@ -69,7 +70,57 @@ async function readCatalog(metaDir) {
     try { assets.push(JSON.parse(await readFile(path.join(metaDir, name), "utf8"))); } catch {}
   }
   return assets.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+} 
+async function storeAssetBytes(dataDir, metaDir, name, extension, bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 1 || bytes.length > MAX_ASSET_BYTES) {
+    throw Object.assign(new Error("generated_asset_size_invalid: " + name), { status: 507 });
+  }
+  const validatedName = validateAssetName(name);
+  if (validatedName.extension !== extension) throw Object.assign(new Error("generated_asset_extension_mismatch"), { status: 500 });
+  if (extension === "glb" || extension === "png" || extension === "jpg" || extension === "jpeg") validateAssetBytes(extension, bytes);
+  await mkdir(metaDir, { recursive: true });
+  const id = randomUUID();
+  const storageName = id + "." + extension;
+  const asset = {
+    schema: "heavenzfire.avatar-asset.v1",
+    id, name: validatedName.name, extension, bytes: bytes.length,
+    sha256: sha256(bytes), createdAt: new Date().toISOString(),
+    storageName, previewable: extension === "glb",
+    fileUrl: "/api/assets/" + id + "/file"
+  };
+  await writeFile(path.join(dataDir, storageName), bytes, { flag: "wx" });
+  try {
+    await writeFile(path.join(metaDir, id + ".json"), JSON.stringify(asset, null, 2) + "\n", { flag: "wx" });
+  } catch (error) {
+    const { rm } = await import("node:fs/promises");
+    await rm(path.join(dataDir, storageName), { force: true });
+    throw error;
+  }
+  return asset;
 }
+
+async function createBlenderAvatarBlockout(input, options) {
+  const generated = await runBlenderBlockout(input, {
+    env: options.env,
+    scriptPath: path.join(ROOT, "scripts", "blender-avatar-worker.py"),
+    taskRoot: path.join(options.dataDir, "blender-tasks"),
+    spawnImpl: options.spawnImpl
+  });
+  const safeName = generated.displayName.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48) || "HeavenzFire_Avatar";
+  const assets = [];
+  for (const file of generated.files) {
+    assets.push(await storeAssetBytes(options.dataDir, options.metaDir, safeName + "." + file.extension, file.extension, file.bytes));
+  }
+  return {
+    taskId: generated.taskId,
+    displayName: generated.displayName,
+    blenderVersion: generated.blenderVersion,
+    jointCount: generated.jointCount,
+    animations: generated.animations,
+    assets
+  };
+}
+
 function executableMap(env) {
   return {
     blender: { executable: env.BLENDER_EXE, project: env.BLENDER_PROJECT, projectArgs: value => [value] },
@@ -105,6 +156,7 @@ export function createAvatarStudioServer(options = {}) {
   const dataDir = path.resolve(env.HF_AVATAR_STUDIO_DIR || DATA_DIR);
   const metaDir = path.join(dataDir, "metadata");
   const fetchImpl = options.fetchImpl || fetch;
+  const spawnImpl = options.spawnImpl;
   const server = http.createServer(async (req, res) => {
     const port = server.address()?.port || Number(env.PORT || 8790);
     if (!isLoopbackHostHeader(req.headers.host, port)) return send(res, 403, { error: "loopback_host_required" });
@@ -133,6 +185,7 @@ export function createAvatarStudioServer(options = {}) {
           status: "not_probed",
           capabilities: AGENT_TOOLS
         },
+        blenderAuthoring: { configured: Boolean(env.BLENDER_EXE && path.isAbsolute(env.BLENDER_EXE) && existsSync(env.BLENDER_EXE)), operation: "rigged-humanoid-blockout", outputs: ["blend", "glb", "fbx"] },
         existingAvatarBody: { endpoint: "http://127.0.0.1:8799", integration: "API contract available; live connection not probed" },
         video: { status: "planned_after_avatar_pipeline", enabled: false }
       });
@@ -197,6 +250,14 @@ export function createAvatarStudioServer(options = {}) {
       } catch (error) { return send(res, error.status || 400, { error: error.message || "asset_import_failed" }); }
     }
 
+    if (req.method === "POST" && url.pathname === "/api/blender/blockout") {
+      try {
+        const body = await readJson(req);
+        const result = await createBlenderAvatarBlockout(body, { env, dataDir, metaDir, spawnImpl });
+        return send(res, 201, result);
+      } catch (error) { return send(res, error.status || 500, { error: error.message || "blender_blockout_failed" }); }
+    }
+
     if (req.method === "POST" && url.pathname === "/api/launch") {
       try {
         const body = await readJson(req);
@@ -224,7 +285,7 @@ export function createAvatarStudioServer(options = {}) {
     if (req.method === "POST" && url.pathname === "/api/agent/plan") {
       try {
         const body = await readJson(req);
-        const plan = await planCreativeTask(body.brief, { env, fetchImpl, assets: await readCatalog(metaDir), scene: body.scene });
+        const plan = await planCreativeTask(body.brief, { env, fetchImpl, assets: await readCatalog(metaDir), scene: body.scene, blenderAvailable: Boolean(env.BLENDER_EXE && path.isAbsolute(env.BLENDER_EXE) && existsSync(env.BLENDER_EXE)) });
         return send(res, 200, { plan });
       } catch (error) { return send(res, error.status || 502, { error: error.message || "agent_plan_failed" }); }
     }
@@ -240,7 +301,8 @@ export function createAvatarStudioServer(options = {}) {
           fetch: fetchImpl,
           listAssets: () => readCatalog(metaDir),
           launchIntegration: id => launchIntegration(id, env),
-          createTextTo3DTask: (provider, prompt) => createTextTo3DTask(provider, prompt, { env, fetchImpl })
+          createTextTo3DTask: (provider, prompt) => createTextTo3DTask(provider, prompt, { env, fetchImpl }),
+          createBlenderBlockout: input => createBlenderAvatarBlockout(input, { env, dataDir, metaDir, spawnImpl })
         });
         return send(res, 200, result);
       } catch (error) { return send(res, error.status || 400, { error: error.message || "agent_execute_failed" }); }

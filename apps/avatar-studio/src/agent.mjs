@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { primitiveSpec, parseTransformValue } from "./editor-contracts.mjs";
+import { validateBlockoutInput } from "./blender-worker.mjs";
 
 export const AGENT_TOOLS = Object.freeze([
   { name: "inspect_asset_library", description: "List imported local assets and their SHA-256 provenance." },
   { name: "inspect_avatar_agents", description: "Read the local Avatar Body agent registry, when its loopback service is available." },
   { name: "launch_desktop_tool", description: "Launch one configured desktop application: blender, unreal, unity, or krita." },
+  { name: "build_rigged_avatar_blockout", description: "Run the owned Blender worker to build a rigged humanoid blockout with Idle/Greet clips, save .blend, and export GLB plus FBX." },
   { name: "generate_3d_asset", description: "Submit a text-to-3D cloud job to configured Meshy or Tripo. Requires explicit credit approval at execution time." },
   { name: "load_scene_asset", description: "Load a GLB asset from the current local asset library into the browser scene editor." },
   { name: "create_scene_primitive", description: "Create a box, sphere, or cylinder in the browser 3D scene." },
@@ -124,7 +126,7 @@ function parseModelJson(value) {
   if (start < 0 || end <= start) throw new Error("agent_model_did_not_return_json");
   return JSON.parse(cleaned.slice(start, end + 1));
 }
-function normalizePlannerStep(step) {
+function normalizePlannerStep(step, options = {}) {
   if (!step || typeof step !== "object" || !TOOL_NAMES.has(step.tool)) invalid("agent_plan_contains_unknown_tool");
   const inputs = step.inputs && typeof step.inputs === "object" && !Array.isArray(step.inputs) ? step.inputs : {};
   let normalized;
@@ -134,6 +136,11 @@ function normalizePlannerStep(step) {
   } else if (step.tool === "launch_desktop_tool") {
     if (!onlyKeys(inputs, ["integration"]) || !APP_IDS.has(inputs.integration)) invalid("agent_plan_integration_invalid");
     normalized = { integration: inputs.integration };
+  } else if (step.tool === "build_rigged_avatar_blockout") {
+    if (options.blenderAvailable !== true) invalid("blender_authoring_not_configured");
+    if (!onlyKeys(inputs, ["displayName"])) invalid("blender_blockout_inputs_invalid");
+    try { normalized = validateBlockoutInput(inputs); }
+    catch (error) { invalid(error.message || "blender_blockout_inputs_invalid"); }
   } else if (step.tool === "generate_3d_asset") {
     if (!onlyKeys(inputs, ["provider", "prompt"]) || !PROVIDERS.has(inputs.provider) ||
         typeof inputs.prompt !== "string" || !inputs.prompt.trim() || inputs.prompt.length > 800) {
@@ -155,6 +162,8 @@ export async function planCreativeTask(prompt, options = {}) {
   if (typeof prompt !== "string" || !prompt.trim() || prompt.trim().length > 4000) {
     throw Object.assign(new Error("creative_brief_must_be_1_to_4000_characters"), { status: 400 });
   }
+  const blenderAvailable = options.blenderAvailable === true;
+  const capabilities = AGENT_TOOLS.filter(tool => tool.name !== "build_rigged_avatar_blockout" || blenderAvailable);
   const assets = Array.isArray(options.assets) ? options.assets.slice(0, 200).map(asset => ({
     id: asset.id, name: asset.name, extension: asset.extension, bytes: asset.bytes
   })) : [];
@@ -175,6 +184,7 @@ export async function planCreativeTask(prompt, options = {}) {
     "inspect_asset_library: {}",
     "inspect_avatar_agents: {}",
     "launch_desktop_tool: { integration: blender|unreal|unity|krita }",
+    "build_rigged_avatar_blockout: { displayName?: string } (only when the local Blender executable is verified)",
     "generate_3d_asset: { provider: meshy|tripo, prompt: string }",
     "load_scene_asset: { assetId: an exact id from the supplied local asset library; only choose a GLB }",
     "create_scene_primitive: { primitive: box|sphere|cylinder }",
@@ -185,6 +195,7 @@ export async function planCreativeTask(prompt, options = {}) {
     "export_scene_glb: {}",
     "Only propose tools that advance the brief. A transform or material edit needs a selected object; bone selection and skeleton visibility need a rigged GLB loaded first.",
     "Do not invent unavailable capabilities, claim any action is complete, or include shell commands, code execution, URLs, credentials, purchases, external posting, deletion, or physical actuation.",
+    "Verified Blender authoring availability: " + (blenderAvailable ? "available" : "unavailable; do not propose Blender background authoring") + ".",
     "A cloud generation action requires separate explicit user credit approval before execution.",
     "If a requested task cannot be achieved with the listed tools, explain that in summary rather than inventing a tool."
   ].join("\n");
@@ -197,7 +208,7 @@ export async function planCreativeTask(prompt, options = {}) {
       temperature: 0.2,
       max_tokens: 1100,
       messages: [
-        { role: "system", content: system + "\nTOOLS:\n" + JSON.stringify(AGENT_TOOLS) + "\nLOCAL_ASSETS:\n" + JSON.stringify(assets) + "\nCURRENT_SCENE:\n" + JSON.stringify(scene) },
+        { role: "system", content: system + "\nTOOLS:\n" + JSON.stringify(capabilities) + "\nLOCAL_ASSETS:\n" + JSON.stringify(assets) + "\nCURRENT_SCENE:\n" + JSON.stringify(scene) },
         { role: "user", content: prompt.trim() }
       ]
     })
@@ -206,7 +217,7 @@ export async function planCreativeTask(prompt, options = {}) {
   const payload = await response.json();
   const generated = parseModelJson(payload.choices?.[0]?.message?.content);
   if (!Array.isArray(generated.steps) || generated.steps.length > 8) invalid("agent_plan_steps_invalid");
-  const steps = generated.steps.map(normalizePlannerStep);
+  const steps = generated.steps.map(step => normalizePlannerStep(step, { blenderAvailable }));
   return {
     schema: "heavenzfire.avatar-studio.plan.v1",
     planId: randomUUID(),
@@ -223,7 +234,7 @@ export async function executeCreativePlan(input, services) {
   const results = [];
   for (const rawStep of input.steps) {
     if (!rawStep || typeof rawStep !== "object" || !TOOL_NAMES.has(rawStep.tool)) invalid("plan_tool_invalid", 400);
-    const normalized = normalizePlannerStep(rawStep);
+    const normalized = normalizePlannerStep(rawStep, { blenderAvailable: typeof services.createBlenderBlockout === "function" });
     const { tool, inputs } = normalized;
     if (tool === "inspect_asset_library") {
       results.push({ tool, result: await services.listAssets() });
@@ -233,6 +244,9 @@ export async function executeCreativePlan(input, services) {
       results.push({ tool, result: await response.json() });
     } else if (tool === "launch_desktop_tool") {
       results.push({ tool, result: await services.launchIntegration(inputs.integration) });
+    } else if (tool === "build_rigged_avatar_blockout") {
+      if (typeof services.createBlenderBlockout !== "function") invalid("blender_authoring_not_configured", 409);
+      results.push({ tool, result: await services.createBlenderBlockout(inputs) });
     } else if (tool === "generate_3d_asset") {
       if (input.allowCloudCredits !== true) {
         throw Object.assign(new Error("explicit_cloud_credit_approval_required"), { status: 400 });

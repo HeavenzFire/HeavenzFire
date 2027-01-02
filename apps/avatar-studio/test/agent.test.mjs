@@ -92,3 +92,47 @@ test("planner receives bounded local asset and current scene context", async () 
   assert.ok(system.includes("boneCount"));
   assert.equal(system.includes("private-internal-name"), false);
 });
+
+test("planner exposes the native Blender worker only when its executable is verified", async () => {
+  const responseFor = content => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+  const rawPlan = JSON.stringify({
+    summary: "Create a native rigged blockout.",
+    steps: [{ tool: "build_rigged_avatar_blockout", inputs: { displayName: "Hero" }, reason: "Create editable Blender source." }]
+  });
+  await assert.rejects(planCreativeTask("Build a rigged avatar", {
+    env: {},
+    blenderAvailable: false,
+    fetchImpl: async () => responseFor(rawPlan)
+  }), /blender_authoring_not_configured/);
+
+  let system;
+  const plan = await planCreativeTask("Build a rigged avatar named Hero", {
+    env: {},
+    blenderAvailable: true,
+    fetchImpl: async (_url, options) => {
+      system = JSON.parse(options.body).messages[0].content;
+      return responseFor(rawPlan);
+    }
+  });
+  assert.ok(system.includes("build_rigged_avatar_blockout"));
+  assert.deepEqual(plan.steps[0].inputs, { displayName: "Hero" });
+});
+
+test("approved Blender task runs only through the configured worker service", async () => {
+  let received;
+  const result = await executeCreativePlan({
+    approved: true,
+    steps: [{ tool: "build_rigged_avatar_blockout", inputs: { displayName: "Agent Avatar" } }]
+  }, {
+    createBlenderBlockout: async input => {
+      received = input;
+      return { blenderVersion: "test", jointCount: 16, assets: [{ extension: "blend" }, { extension: "glb" }, { extension: "fbx" }] };
+    }
+  });
+  assert.deepEqual(received, { displayName: "Agent Avatar" });
+  assert.equal(result.results[0].result.jointCount, 16);
+  await assert.rejects(executeCreativePlan({
+    approved: true,
+    steps: [{ tool: "build_rigged_avatar_blockout", inputs: { displayName: "No Worker" } }]
+  }, {}), /blender_authoring_not_configured/);
+});

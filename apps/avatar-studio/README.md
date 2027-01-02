@@ -57,6 +57,8 @@ node .\apps\avatar-studio\server.mjs
 
 Project paths are optional. When configured, they must exist. An integration is not marked installed unless its configured executable exists.
 
+The Blender authoring endpoint is `POST /api/blender/blockout` with `{"displayName":"Hero"}`. It creates a base humanoid blockout (16 bones), two simple animation clips (Idle/Greet), and three files: the editable `.blend`, a rigged/animated `.glb`, and an `.fbx` interchange export. This is a starting rig/blockout, not a finished custom sculpt, retopologized production character, or captured motion performance. The worker is a fixed, repository-owned Python script; it does not execute model-written Python or accept arbitrary Blender commands. Its outputs are imported to the local asset library with SHA-256 provenance.
+
 ## Agent director
 
 The planner defaults to `http://127.0.0.1:11800/v1/chat/completions` and model `heavenzfire-qwen-0.5b`. Override with `HEAVENZFIRE_AI_URL` and `HEAVENZFIRE_AI_MODEL`. The model gateway URL must be HTTP loopback. Plans are parsed and validated against a static capability allowlist. The model cannot issue shell commands, execute arbitrary code, open arbitrary paths, publish externally, or control physical devices. Gateway status remains unverified until a live planning request succeeds.
