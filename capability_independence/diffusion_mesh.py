@@ -10,6 +10,7 @@ import base64
 import binascii
 import ipaddress
 import json
+import re
 from dataclasses import dataclass
 from typing import Callable
 from urllib.error import HTTPError, URLError
@@ -198,7 +199,7 @@ class OpenAICompatibleLocalImageProvider:
             raise ValueError("prompt must be a non-empty string")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty string")
-        if not isinstance(size, str) or not __import__("re").fullmatch(r"[1-9][0-9]{1,3}x[1-9][0-9]{1,3}", size):
+        if not isinstance(size, str) or not re.fullmatch(r"[1-9][0-9]{1,3}x[1-9][0-9]{1,3}", size):
             raise ValueError("size must be WIDTHxHEIGHT with positive dimensions")
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 4:
             raise ValueError("n must be an integer from 1 to 4")
