@@ -49,6 +49,10 @@ test('Browser Intelligence shell reserves result geometry and defers UI module c
   assert.match(html, /id="result-stage"/);
   assert.match(core, /requestAnimationFrame/);
   assert.match(core, /requestIdleCallback/);
+  assert.match(core, /observe\(\{ type: 'layout-shift', buffered: true \}\)/);
+  assert.match(core, /entry.startTime - clsLastShift >= 1000/);
+  assert.match(core, /entry.startTime - clsSessionStart >= 5000/);
+  assert.match(ui, /hf:metrics/);
   assert.match(core, /import\('\.\/ui\.js'\)/);
   assert.doesNotMatch(core, /import\s+.*from\s+['"]\.\/ui\.js/);
 });
