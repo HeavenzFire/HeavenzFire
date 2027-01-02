@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test creative-suite/*.test.mjs",
-    "check": "node --check creative-suite/agent.mjs"
+    "test": "node --test *.test.mjs",
+    "check": "node --check agent.mjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }
