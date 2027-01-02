@@ -1,0 +1,179 @@
+name: Gemma 100 inference receipt gate
+
+on:
+  workflow_dispatch:
+  # PR synchronize runs on every feature-branch push while this PR is open.
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: gemma-100-inference-gate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate workflow structure and receipt contract through GitHub API
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const path = ".github/workflows/gemma-live-inference-gate.yml";
+            const ref = context.payload.pull_request.head.sha;
+            const response = await github.rest.repos.getContent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path,
+              ref
+            });
+            const source = Buffer.from(response.data.content, "base64").toString("utf8");
+            const required = ["gemma3:1b", "attempted", "succeeded", "failed", "receipts.jsonl", "ollama serve", "ollama pull"];
+            const missing = required.filter(value => !source.includes(value));
+            if (missing.length) core.setFailed("Missing contract markers: " + missing.join(", "));
+            else core.info("Workflow contract markers: PASS");
+
+  gemma-100:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama --version
+      - name: Start Ollama and pull Gemma
+        run: |
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull gemma3:1b
+          ollama list
+      - name: Execute 100 real Gemma inferences and write one receipt per attempt
+        run: |
+          mkdir -p artifacts/gemma-inference
+          python3 - <<'PY'
+          import json, time, urllib.request
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import os
+
+          MODEL = "gemma3:1b"
+          TOTAL = 100
+          BASE = "http://127.0.0.1:11434"
+          out = Path("artifacts/gemma-inference/receipts.jsonl")
+          out.parent.mkdir(parents=True, exist_ok=True)
+
+          def get_json(url):
+              with urllib.request.urlopen(url, timeout=20) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          tags = get_json(BASE + "/api/tags")
+          found = next((m for m in tags.get("models", []) if m.get("name") == MODEL), None)
+          if not found:
+              raise SystemExit("pulled Gemma model missing from Ollama tags")
+          digest = found.get("digest")
+          attempted = succeeded = failed = receipts = 0
+
+          with out.open("w", encoding="utf-8") as f:
+              for i in range(1, TOTAL + 1):
+                  attempted += 1
+                  started = time.monotonic()
+                  record = {
+                      "dot_id": f"gemma-gate-100-dot-{i:03d}",
+                      "run_id": os.environ.get("GITHUB_RUN_ID"),
+                      "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+                      "model": MODEL,
+                      "model_digest": digest,
+                      "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                      "status": "failure",
+                  }
+                  try:
+                      payload = json.dumps({
+                          "model": MODEL,
+                          "prompt": f"Reply with exactly: HEAVENZFIRE_GEMMA_OK_{i:03d}",
+                          "stream": False,
+                          "options": {"temperature": 0, "num_predict": 32}
+                      }).encode()
+                      req = urllib.request.Request(BASE + "/api/generate", data=payload,
+                          headers={"Content-Type": "application/json"}, method="POST")
+                      with urllib.request.urlopen(req, timeout=180) as resp:
+                          result = json.loads(resp.read().decode("utf-8"))
+                      record["latency_ms"] = round((time.monotonic() - started) * 1000, 2)
+                      record["prompt_tokens"] = result.get("prompt_eval_count")
+                      record["completion_tokens"] = result.get("eval_count")
+                      record["response_marker_match"] = result.get("response", "").strip() == f"HEAVENZFIRE_GEMMA_OK_{i:03d}"
+                      record["status"] = "success" if record["response_marker_match"] else "failure"
+                      if record["status"] == "success":
+                          succeeded += 1
+                      else:
+                          failed += 1
+                          record["error"] = "response marker mismatch"
+                  except Exception as e:
+                      record["latency_ms"] = round((time.monotonic() - started) * 1000, 2)
+                      record["error"] = type(e).__name__ + ": " + str(e)[:500]
+                      failed += 1
+                  f.write(json.dumps(record, separators=(",", ":")) + "\n")
+                  f.flush()
+                  receipts += 1
+
+          # Independently reopen the on-disk JSONL and validate every receipt before passing.
+          raw_lines = out.read_text(encoding="utf-8").splitlines()
+          if len(raw_lines) != TOTAL:
+              raise SystemExit(f"receipt line count mismatch: expected={TOTAL} actual={len(raw_lines)}")
+          try:
+              records = [json.loads(line) for line in raw_lines]
+          except json.JSONDecodeError as e:
+              raise SystemExit(f"receipt JSONL parse failed: {e}")
+          expected_ids = {f"gemma-gate-100-dot-{i:03d}" for i in range(1, TOTAL + 1)}
+          actual_ids = [record.get("dot_id") for record in records]
+          if len(set(actual_ids)) != TOTAL or set(actual_ids) != expected_ids:
+              raise SystemExit("receipt IDs are missing, duplicated, or outside the expected 100-dot set")
+          for record in records:
+              if record.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+                  raise SystemExit("receipt run_id mismatch")
+              if record.get("run_attempt") != os.environ.get("GITHUB_RUN_ATTEMPT"):
+                  raise SystemExit("receipt run_attempt mismatch")
+              if record.get("model") != MODEL or record.get("model_digest") != digest or not digest:
+                  raise SystemExit("receipt model identity/digest mismatch")
+              if record.get("status") != "success" or record.get("response_marker_match") is not True:
+                  raise SystemExit(f"receipt is not a verified success: {record.get('dot_id')}")
+              if not isinstance(record.get("latency_ms"), (int, float)):
+                  raise SystemExit(f"receipt latency missing: {record.get('dot_id')}")
+              if not isinstance(record.get("prompt_tokens"), int) or not isinstance(record.get("completion_tokens"), int):
+                  raise SystemExit(f"receipt token counts missing: {record.get('dot_id')}")
+
+          validated_receipts = len(records)
+          if attempted != TOTAL or succeeded != TOTAL or failed != 0 or receipts != TOTAL or validated_receipts != TOTAL:
+              raise SystemExit(
+                  f"100 gate invariant failed: attempted={attempted} succeeded={succeeded} "
+                  f"failed={failed} receipts={receipts} validated={validated_receipts}"
+              )
+
+          summary = {
+              "logical_dots": TOTAL, "attempted": attempted, "succeeded": succeeded,
+              "failed": failed, "receipts": receipts, "validated_receipts": validated_receipts, "model": MODEL,
+              "model_digest": digest, "run_id": os.environ.get("GITHUB_RUN_ID")
+          }
+          Path("artifacts/gemma-inference/summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+          print(json.dumps(summary))
+          saved_summary = json.loads(Path("artifacts/gemma-inference/summary.json").read_text(encoding="utf-8"))
+          if saved_summary != summary:
+              raise SystemExit("terminal summary does not match the validated in-memory summary")
+          if saved_summary.get("validated_receipts") != TOTAL:
+              raise SystemExit("terminal summary does not attest all 100 independently parsed receipts")
+          PY
+      - name: Upload per-inference receipts and terminal summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemma-100-inference-receipts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/gemma-inference/
+          if-no-files-found: error
+          retention-days: 30
