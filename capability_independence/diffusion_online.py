@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import base64
 import binascii
-import ipaddress
 import json
 import math
 import os
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
@@ -108,7 +108,7 @@ class RemoteSGLangDiffusionProvider:
                        n: int = 1, quality: str = "lossless") -> tuple[bytes, ...]:
         if not isinstance(prompt, str) or not prompt.strip() or not isinstance(model, str) or not model.strip():
             raise ValueError("prompt and model must be non-empty strings")
-        if not isinstance(size, str) or not __import__("re").fullmatch(r"[1-9][0-9]{1,3}x[1-9][0-9]{1,3}", size):
+        if not isinstance(size, str) or not re.fullmatch(r"[1-9][0-9]{1,3}x[1-9][0-9]{1,3}", size):
             raise ValueError("size must be WIDTHxHEIGHT")
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 4:
             raise ValueError("n must be an integer from 1 to 4")
@@ -145,7 +145,6 @@ class RemoteSGLangDiffusionProvider:
 
     @staticmethod
     def _safe_job_id(job_id: str) -> str:
-        import re
         if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", job_id):
             raise ValueError("job ID contains unsupported characters")
         return job_id
@@ -156,3 +155,22 @@ class RemoteSGLangDiffusionProvider:
     def download_video(self, job_id: str) -> bytes:
         return self._request("/videos/" + quote(self._safe_job_id(job_id), safe="") + "/content",
                              binary=True)
+
+
+def remote_provider_from_environment() -> RemoteSGLangDiffusionProvider:
+    """Build the remote provider only when all three explicit opt-in settings exist."""
+    base_url = os.environ.get("HF_DIFFUSION_REMOTE_BASE_URL", "").strip()
+    allowed_hosts = tuple(
+        item.strip().lower()
+        for item in os.environ.get("HF_DIFFUSION_REMOTE_ALLOWED_HOSTS", "").split(",")
+        if item.strip()
+    )
+    api_key = os.environ.get("HF_DIFFUSION_REMOTE_API_KEY", "")
+    if not base_url or not allowed_hosts or not api_key:
+        raise RemoteEndpointRequired(
+            "set HF_DIFFUSION_REMOTE_BASE_URL, HF_DIFFUSION_REMOTE_ALLOWED_HOSTS and "
+            "HF_DIFFUSION_REMOTE_API_KEY to explicitly enable remote diffusion"
+        )
+    return RemoteSGLangDiffusionProvider(
+        base_url, allowed_hosts=allowed_hosts, api_key=api_key
+    )
