@@ -4,6 +4,7 @@ from pathlib import Path
 from capability_independence.browser_observability import normalize_browser_observation,ingest_browser_observation
 from capability_independence.ledger import EvidenceLedger
 from capability_independence.knowledge import KnowledgeStore
+from capability_independence.knowledge_service import KnowledgeService
 def sample():
  return {"tabId":7,"origin":"https://example.test","title":"Status","observedAt":"2027-01-02T13:00:00Z","document":{"readyState":"complete","visibilityState":"visible"},"storage":{"usageBytes":1200,"quotaBytes":9000,"indexedDbCount":2,"serviceWorkerCount":1,"serviceWorkerControlled":True},"resources":{"byType":[{"type":"script","count":4,"durationMs":800}]}}
 class BrowserObservationTests(unittest.TestCase):
@@ -24,10 +25,12 @@ class BrowserObservationTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,"resource_type_entry"):normalize_browser_observation(d)
  def test_ingestion_writes_knowledge_and_hash_ledger_receipt(self):
   with tempfile.TemporaryDirectory() as tmp:
-   ledger=EvidenceLedger(Path(tmp)/"evidence.jsonl")
-   class Service: pass
-   service=Service();service.ledger=ledger;service.store=KnowledgeStore(Path(tmp)/"knowledge.sqlite3",ledger)
+   service=KnowledgeService(Path(tmp)/'corpus',Path(tmp)/'knowledge.sqlite3',Path(tmp)/'evidence.jsonl')
    try:
-    result=ingest_browser_observation(service,sample());self.assertEqual(result["receipt"]["chunk_count"],1);self.assertEqual(service.store.counts(),{"documents":1,"chunks":1});self.assertTrue(ledger.verify());self.assertEqual(ledger.records()[-1]["event"]["kind"],"browser_observation_ingested")
-   finally:service.store.close()
+    result=service.ingest_browser_observation(sample())
+    self.assertEqual(result['receipt']['chunk_count'],1)
+    self.assertEqual(service.store.counts(),{'documents':1,'chunks':1})
+    self.assertTrue(service.ledger.verify())
+    self.assertEqual(service.ledger.records()[-1]['event']['kind'],'browser_observation_ingested')
+   finally:service.close()
 if __name__=="__main__":unittest.main()
