@@ -22,6 +22,10 @@ def create_server():
         """Ingest one file beneath the configured corpus root; Docling is optional."""
         return json.dumps(service.ingest_document(relative_path,max_chars,overlap_chars),ensure_ascii=False)
     @server.tool()
+    def ingest_browser_evidence(relative_path:str)->str:
+        """Ingest schema-only CDP evidence JSONL beneath the corpus root; rejects private or unknown fields."""
+        return json.dumps(service.ingest_browser_evidence(relative_path),ensure_ascii=False)
+    @server.tool()
     def retrieve_context(query:str,limit:int=5)->str:
         """Return lexical and available vector context with source spans and chunk IDs."""
         return json.dumps(service.retrieve_context(query,limit),ensure_ascii=False)

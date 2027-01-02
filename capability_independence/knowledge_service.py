@@ -61,7 +61,8 @@ class KnowledgeService:
                  llama_url="http://127.0.0.1:8080",llama_model="local",llama_model_sha256=None,
                  cloud_enabled=False,docling_converter=None):
         self.root=Path(corpus_root).expanduser().resolve(); self.root.mkdir(parents=True,exist_ok=True)
-        self.ledger=EvidenceLedger(ledger_path); self.store=KnowledgeStore(database,self.ledger)
+        self.database=Path(database); self.ledger_path=Path(ledger_path)
+        self.ledger=EvidenceLedger(self.ledger_path); self.store=KnowledgeStore(self.database,self.ledger)
         self.qdrant_url=qdrant_url; self.llama_url=llama_url; self.llama_model=llama_model
         self.llama_model_sha256=llama_model_sha256 or os.getenv("LLAMA_MODEL_SHA256","")
         self.cloud_enabled=cloud_enabled; self.docling_converter=docling_converter
@@ -88,6 +89,11 @@ class KnowledgeService:
                 self.ledger.append({"kind":"vector_index_unavailable","source":doc.source_name,"reason":type(exc).__name__})
                 receipt["vector_index"]={"status":"unavailable","reason":type(exc).__name__}
         return receipt
+    def ingest_browser_evidence(self,relative_path):
+        """Import strict schema-only CDP JSONL from beneath the configured corpus root."""
+        from .browser_evidence import ingest_browser_evidence_file
+        path=resolve_corpus_file(self.root,relative_path)
+        return ingest_browser_evidence_file(path,self.database,self.ledger_path)
     def retrieve_context(self,query,limit=5):
         lexical=self.store.search(query,limit)
         items=[{"chunk_id":x.chunk_id,"text":x.text,"score":x.score,"citation":x.citation,"lane":"lexical"} for x in lexical]
