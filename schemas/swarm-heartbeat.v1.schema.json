@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.dev/schemas/swarm-heartbeat.v1.schema.json",
+  "title": "HeavenzFire swarm heartbeat v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workerId",
+    "observedAt",
+    "sequence",
+    "status"
+  ],
+  "properties": {
+    "workerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "idle",
+        "running",
+        "blocked"
+      ]
+    },
+    "currentTaskId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "leaseGeneration": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "runtimeVersion": {
+      "type": "string",
+      "maxLength": 80
+    }
+  }
+}

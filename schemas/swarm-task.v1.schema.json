@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heavenzfire.dev/schemas/swarm-task.v1.schema.json",
+  "title": "HeavenzFire swarm task v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskId",
+    "idempotencyKey",
+    "targetKind",
+    "requiredCapabilities",
+    "payloadSha256",
+    "status",
+    "createdAt"
+  ],
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "targetKind": {
+      "enum": [
+        "dots",
+        "service"
+      ]
+    },
+    "requiredCapabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "payloadSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "leased",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "assignedWorkerId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "completedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "inferenceEventId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "receiptId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

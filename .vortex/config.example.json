@@ -1,0 +1,9 @@
+{
+  "repo":"HeavenzFire/HeavenzFire",
+  "branch":"feat/first-green-receipt",
+  "edge_url":"https://heavenzfire-mcp.hulszach51.workers.dev",
+  "ollama_url":"http://127.0.0.1:11434/v1/chat/completions",
+  "model":"qwen2.5:0.5b",
+  "rss_cap_mb":6144,
+  "out_dir":".vortex/receipts"
+}

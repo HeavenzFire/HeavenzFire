@@ -1,0 +1,20 @@
+{
+  "schema_version":"1.0",
+  "receipt_id":"00000000-0000-4000-8000-000000000001",
+  "seq":1,
+  "timestamp_utc":"2026-01-01T00:00:00Z",
+  "repo":"HeavenzFire/HeavenzFire",
+  "branch":"feat/first-green-receipt",
+  "prev_hash":"GENESIS",
+  "receipt_hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "machine":{"machine_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","hostname":"zdh","os":"Windows","arch":"AMD64","ram_mb":8192},
+  "git":{"repo":"HeavenzFire/HeavenzFire","branch":"feat/first-green-receipt","commit":"0123456789abcdef0123456789abcdef01234567","dirty":false},
+  "checks":[
+    {"name":"git_clean_check","passed":true,"duration_ms":2,"evidence_hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+    {"name":"manifest_hash","passed":true,"duration_ms":3,"evidence_hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},
+    {"name":"slice_smoke","passed":true,"duration_ms":20,"evidence_hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"},
+    {"name":"chain_self_check","passed":true,"duration_ms":1,"evidence_hash":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}
+  ],
+  "inference_counters":[{"brain":"dots-router:qwen2.5:0.5b","calls":1,"input_tokens":8,"output_tokens":3}],
+  "green":true
+}

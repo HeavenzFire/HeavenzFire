@@ -1,0 +1,12 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"urn:heavenzfire:schemas:consensus-dissent:v1",
+ "title":"HeavenzFire Consensus Dissent","type":"object","additionalProperties":false,
+ "required":["proposal_hash","brain","disputed_claim_ids","reason_code"],
+ "properties":{
+  "proposal_hash":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+  "brain":{"type":"string","minLength":1},
+  "disputed_claim_ids":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},
+  "reason_code":{"type":"string","minLength":1}
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"urn:heavenzfire:schemas:consensus-receipt:v1",
+ "title":"HeavenzFire Consensus Receipt","type":"object","additionalProperties":false,
+ "required":["proposal_hash","quorum_threshold","tally","prev_receipt_hash","vortex_receipt_hash","status","receipt_hash"],
+ "properties":{
+  "proposal_hash":{"$ref":"#/$defs/hash"},"quorum_threshold":{"type":"integer","minimum":1},
+  "tally":{"type":"object","required":["eligible_votes","quorum_threshold","agree","reject","abstain","claims","resolution","tie_break"],
+   "properties":{
+    "eligible_votes":{"type":"integer","minimum":0},"quorum_threshold":{"type":"integer","minimum":1},
+    "agree":{"type":"integer","minimum":0},"reject":{"type":"integer","minimum":0},"abstain":{"type":"integer","minimum":0},
+    "resolution":{"enum":["AGREE","REJECT","ABSTAIN"]},"tie_break":{"type":["string","null"]},"claims":{"type":"object"}
+   },"additionalProperties":true},
+  "prev_receipt_hash":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/hash"}]},
+  "vortex_receipt_hash":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/hash"}]},
+  "status":{"enum":["COMMITTED","QUARANTINED"]},"receipt_hash":{"$ref":"#/$defs/hash"}
+ },
+ "$defs":{"hash":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+}

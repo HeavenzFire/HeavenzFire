@@ -1,0 +1,23 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://heavenzfire.dev/schemas/receipt.v1.json",
+  "title":"HeavenzFire VORTEX receipt v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema_version","receipt_id","seq","timestamp_utc","repo","branch","prev_hash","receipt_hash","machine","git","checks","inference_counters","green"],
+  "properties":{
+    "schema_version":{"const":"1.0"},
+    "receipt_id":{"type":"string","format":"uuid"},
+    "seq":{"type":"integer","minimum":1},
+    "timestamp_utc":{"type":"string","format":"date-time"},
+    "repo":{"type":"string","const":"HeavenzFire/HeavenzFire"},
+    "branch":{"type":"string","minLength":1},
+    "prev_hash":{"type":"string","pattern":"^(GENESIS|[0-9a-f]{64})$"},
+    "receipt_hash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "machine":{"type":"object","additionalProperties":false,"required":["machine_id","hostname","os","arch","ram_mb"],"properties":{"machine_id":{"type":"string","pattern":"^[0-9a-f]{64}$"},"hostname":{"type":"string"},"os":{"type":"string"},"arch":{"type":"string"},"ram_mb":{"type":"integer","minimum":1}}},
+    "git":{"type":"object","additionalProperties":false,"required":["repo","branch","commit","dirty"],"properties":{"repo":{"type":"string","const":"HeavenzFire/HeavenzFire"},"branch":{"type":"string","minLength":1},"commit":{"type":"string","pattern":"^[0-9a-f]{7,40}$"},"dirty":{"type":"boolean"}}},
+    "checks":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","passed","duration_ms","evidence_hash"],"properties":{"name":{"enum":["git_clean_check","manifest_hash","slice_smoke","chain_self_check"]},"passed":{"type":"boolean"},"duration_ms":{"type":"integer","minimum":0},"evidence_hash":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}},
+    "inference_counters":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["brain","calls","input_tokens","output_tokens"],"properties":{"brain":{"type":"string","minLength":1},"calls":{"type":"integer","minimum":0},"input_tokens":{"type":"integer","minimum":0},"output_tokens":{"type":"integer","minimum":0}}}},
+    "green":{"type":"boolean"}
+  }
+}
