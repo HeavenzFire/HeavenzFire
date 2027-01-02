@@ -3,12 +3,18 @@ on:
   push:
     paths:
       - 'UnifiedField/BrowserPlatform/**'
-      - 'UnifiedField/BrowserIntelligence/**'
       - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/BrowserBridge/intelligence/**'
+      - 'UnifiedField/BrowserBridge/devtools-snapshot-server.*'
+      - 'UnifiedField/BrowserBridge/intelligence-runtime.test.cjs'
       - '.github/workflows/browser-platform.yml'
   pull_request:
     paths:
       - 'UnifiedField/BrowserPlatform/**'
+      - 'UnifiedField/InferenceFabric/**'
+      - 'UnifiedField/BrowserBridge/intelligence/**'
+      - 'UnifiedField/BrowserBridge/devtools-snapshot-server.*'
+      - 'UnifiedField/BrowserBridge/intelligence-runtime.test.cjs'
       - '.github/workflows/browser-platform.yml'
   workflow_dispatch:
 permissions:
@@ -30,5 +36,12 @@ jobs:
       - run: node --check UnifiedField/PeerLink/heavenzfire-mcp.cjs && node --test UnifiedField/PeerLink/heavenzfire-mcp.test.cjs
         working-directory: .
       - name: Verify Browser Intelligence and streamed Inference Fabric
-        run: node --check UnifiedField/BrowserIntelligence/heavenzfire-core.js && node --check UnifiedField/BrowserIntelligence/shared-agent.js && node --check UnifiedField/BrowserIntelligence/inference-client.js && node --check UnifiedField/BrowserIntelligence/service-worker.js && node --test UnifiedField/InferenceFabric/heavenzfire-inference-fabric.streaming.test.cjs
+        run: |
+          node --input-type=module --check < UnifiedField/BrowserBridge/intelligence/core.js
+          node --input-type=module --check < UnifiedField/BrowserBridge/intelligence/hub.js
+          node --input-type=module --check < UnifiedField/BrowserBridge/intelligence/ui.js
+          node --check UnifiedField/BrowserBridge/intelligence/sw.js
+          node --check UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs
+          node --test UnifiedField/BrowserBridge/intelligence-runtime.test.cjs UnifiedField/BrowserBridge/devtools-snapshot-server.test.cjs UnifiedField/InferenceFabric/heavenzfire-inference-fabric.streaming.test.cjs UnifiedField/InferenceFabric/heavenzfire-ai-gateway.streaming.test.cjs
         working-directory: .
