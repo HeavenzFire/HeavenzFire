@@ -223,6 +223,131 @@ async function chatWithProvider(target, body) {
   };
 }
 
+
+async function streamChatWithProvider(target, body, req, res) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  const abort = () => { if (!res.writableEnded) controller.abort(); };
+  req.on('aborted', abort);
+  res.on('close', abort);
+  const id = 'hf-fabric-' + Date.now();
+  const created = Math.floor(Date.now() / 1000);
+  let finishReason = 'stop';
+  const write = async text => {
+    if (res.destroyed) throw new Error('client_disconnected');
+    if (!res.write(text)) await new Promise((resolve, reject) => {
+      const drain = () => { cleanup(); resolve(); };
+      const close = () => { cleanup(); reject(new Error('client_disconnected')); };
+      const cleanup = () => { res.off('drain', drain); res.off('close', close); };
+      res.once('drain', drain);
+      res.once('close', close);
+    });
+  };
+  const data = value => write('data: ' + JSON.stringify({
+    id, object: 'chat.completion.chunk', created, model: body.model,
+    choices: [{ index: 0, delta: value, finish_reason: null }]
+  }) + '\\n\\n');
+  const text = value => value ? data({ content: value }) : Promise.resolve();
+  try {
+    const messages = normalizeMessages(body.messages);
+    const maxTokens = Math.max(1, Math.min(Number(body.max_tokens || 512), 2048));
+    const temperature = typeof body.temperature === 'number' ? body.temperature : 0.2;
+    const ollama = target.provider === 'ollama';
+    const upstream = await fetch(
+      ollama ? OLLAMA + '/api/chat' : LLAMACPP + '/v1/chat/completions',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: ollama ? 'application/x-ndjson' : 'text/event-stream' },
+        body: JSON.stringify(ollama
+          ? { model: target.model, messages, stream: true, keep_alive: 0, options: { num_predict: maxTokens, num_ctx: OLLAMA_NUM_CTX, num_gpu: OLLAMA_NUM_GPU, temperature } }
+          : { model: target.model, messages, stream: true, max_tokens: maxTokens, temperature }),
+        signal: controller.signal
+      }
+    );
+    if (!upstream.ok || !upstream.body) {
+      const detail = (await upstream.text().catch(() => '')).slice(0, 800);
+      throw Object.assign(new Error(target.provider + ' stream HTTP ' + upstream.status + (detail ? ': ' + detail : '')), { status: 502 });
+    }
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-store',
+      'connection': 'keep-alive',
+      'access-control-allow-origin': 'http://127.0.0.1:8800',
+      'access-control-allow-methods': 'GET,POST,OPTIONS',
+      'access-control-allow-headers': 'content-type,authorization',
+      'x-accel-buffering': 'no'
+    });
+    await data({ role: 'assistant' });
+    const reader = upstream.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let dataLines = [];
+    let totalBytes = 0;
+    let finished = false;
+    const handleOllama = async line => {
+      if (!line.trim()) return;
+      const item = JSON.parse(line);
+      if (item.error) throw new Error(String(item.error).slice(0, 240));
+      if (typeof item.message?.content === 'string') await text(item.message.content);
+      if (item.done) {
+        finished = true;
+        finishReason = item.done_reason === 'length' ? 'length' : 'stop';
+      }
+    };
+    const handleOpenAI = async raw => {
+      const value = raw.trim();
+      if (!value) return;
+      if (value === '[DONE]') { finished = true; return; }
+      const item = JSON.parse(value);
+      if (item.error) throw new Error(String(item.error.message || item.error).slice(0, 240));
+      const choice = (item.choices || [])[0] || {};
+      if (typeof choice.delta?.content === 'string') await text(choice.delta.content);
+      if (choice.finish_reason) { finishReason = choice.finish_reason; finished = true; }
+    };
+    while (!finished) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > 8 * 1024 * 1024) throw new Error('inference_stream_limit_exceeded');
+      buffer += decoder.decode(part.value, { stream: true });
+      const lines = buffer.split('\\n');
+      buffer = lines.pop() || '';
+      for (const rawLine of lines) {
+        const line = rawLine.replace(/\\r$/, '');
+        if (ollama) await handleOllama(line);
+        else if (!line) {
+          if (dataLines.length) { await handleOpenAI(dataLines.join('\\n')); dataLines = []; }
+        } else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
+        if (finished) break;
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      if (ollama) await handleOllama(buffer);
+      else if (buffer.startsWith('data:')) dataLines.push(buffer.slice(5).trimStart());
+    }
+    if (!ollama && dataLines.length && !finished) await handleOpenAI(dataLines.join('\\n'));
+    await write('data: ' + JSON.stringify({
+      id, object: 'chat.completion.chunk', created, model: body.model,
+      choices: [{ index: 0, delta: {}, finish_reason: finishReason }]
+    }) + '\\n\\n');
+    await write('data: [DONE]\\n\\n');
+    res.end();
+  } catch (error) {
+    if (!res.headersSent) throw error;
+    if (controller.signal.aborted || res.destroyed) { if (!res.destroyed) res.destroy(); return; }
+    try {
+      await write('data: ' + JSON.stringify({ error: { message: String(error.message || 'provider_stream_failed').slice(0, 240) } }) + '\\n\\n');
+      await write('data: [DONE]\\n\\n');
+      res.end();
+    } catch { res.destroy(); }
+  } finally {
+    clearTimeout(timer);
+    req.off('aborted', abort);
+    res.off('close', abort);
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -290,6 +415,10 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      if (body.stream === true) {
+        await enqueueInference(() => streamChatWithProvider(target, body, req, res));
+        return;
+      }
       const result = await enqueueInference(() => chatWithProvider(target, body));
       const totalTokens = result.prompt_tokens + result.completion_tokens;
       return send(res, 200, {
@@ -318,6 +447,10 @@ const server = http.createServer(async (req, res) => {
 
     return send(res, 404, { error: { message: 'Not found', type: 'not_found' } });
   } catch (error) {
+    if (res.headersSent) {
+      if (!res.writableEnded && !res.destroyed) res.destroy();
+      return;
+    }
     const status = error.status || (error.name === 'AbortError' ? 504 : 502);
     return send(res, status, {
       error: {
