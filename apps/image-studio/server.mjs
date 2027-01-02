@@ -130,7 +130,7 @@ async function runComfy(base, workflow) {
   } finally {
     socket.removeEventListener("message", onMessage);
     socket.removeEventListener("error", onError);
-    socket.close();
+    if (socket.readyState === WebSocket.OPEN) socket.close();
   }
 }
 export function createImageStudioServer({ env = process.env } = {}) {
