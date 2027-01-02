@@ -2,6 +2,7 @@
   "name": "@heavenzfire/image-studio",
   "private": true,
   "version": "0.1.0",
+  "type": "module",
   "description": "HeavenzFire hosted image studio on Cloudflare Workers AI",
   "scripts": {
     "test": "node --test test/*.test.js",
