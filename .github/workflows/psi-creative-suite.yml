@@ -29,6 +29,8 @@ jobs:
           node-version: 22
       - name: Syntax check
         run: node --check creative-suite/agent.mjs
+      - name: Adapter syntax check
+        run: node --check creative-suite/comfyui-adapter.mjs
       - name: Agent contract tests
         run: node --test creative-suite/agent.test.mjs
       - name: Receipt schema JSON parse
