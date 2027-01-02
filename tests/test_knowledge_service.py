@@ -7,6 +7,7 @@ from capability_independence.knowledge_service import resolve_corpus_file,valida
 from capability_independence.ledger import EvidenceLedger
 from capability_independence.qdrant_store import collection_for
 from capability_independence.ollama_client import OllamaChatClient
+from capability_independence.knowledge_receipts import verify_brain_receipts
 class FakeProvider:
     model_id="local/test"; model_sha256="a"*64
     def __init__(self,fail=False): self.fail=fail
@@ -95,6 +96,7 @@ class BrainReceiptTests(unittest.TestCase):
                 self.assertEqual(records[-1]["event"]["chunk_ids"], [chunk_id])
                 self.assertEqual(len(records[-1]["event"]["output_sha256"]), 64)
                 self.assertTrue(service.ledger.verify())
+                self.assertTrue(verify_brain_receipts(records)["all_verified"])
             finally:
                 service.close()
 
