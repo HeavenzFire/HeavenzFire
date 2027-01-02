@@ -28,7 +28,7 @@ const STATIC_FILES = new Map([
 function validateInferenceUrl(value) {
   const url = new URL(value);
   const host = url.hostname.replace('[', '').replace(']', '').toLowerCase();
-  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '::1'].includes(host) ||
+  if (url.protocol !== 'http:' || !['127.0.0.1', '::1'].includes(host) ||
       url.username || url.password || url.search || url.hash) {
     throw new TypeError('Browser Intelligence inference upstream must be a plain HTTP loopback URL.');
   }
@@ -50,7 +50,7 @@ function validateInferencePayload(input, defaultModel = INFERENCE_MODEL) {
   });
   if (total > 80000) throw new RangeError('Inference content exceeds the 80000 character limit.');
   return {
-    model: typeof input.model === 'string' && input.model.length <= 200 ? input.model : defaultModel,
+    model: typeof input.model === 'string' && input.model.trim().length > 0 && input.model.length <= 200 ? input.model.trim() : defaultModel,
     messages,
     stream: true,
     ...(Number.isFinite(input.temperature) ? { temperature: Math.max(0, Math.min(2, input.temperature)) } : {}),
@@ -162,6 +162,7 @@ function createDevtoolsSnapshotServer(options = {}) {
           headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
           body: JSON.stringify(payload),
           cache: 'no-store',
+          redirect: 'error',
           signal: controller.signal
         });
         if (!upstream.ok || !upstream.body) {
