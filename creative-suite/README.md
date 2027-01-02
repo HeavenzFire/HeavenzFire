@@ -57,3 +57,46 @@ Use `receipt.schema.json` for a common receipt envelope. Each engine adapter rec
 - [ ] Completion is event-driven; receipt is written only after output verification and SHA-256 calculation.
 - [ ] Browser can retrieve the exact asset and receipt through the authenticated edge.
 - [ ] No paid inference provider, new model download, or public local-service listener is introduced.
+
+## Unified agent core (implemented on this branch)
+
+`agent.mjs` is a dependency-free Node.js orchestration core. It is not yet the online broker or a live engine adapter. It provides:
+
+- One serialized execution lane shared by image, video, and explicitly allowlisted workflow adapters.
+- Server-side operation and parameter allowlists; client-supplied workflow graphs, arbitrary node graphs, shell, Python, paths, and URLs are not accepted by this core.
+- Resource admission before queueing (default 1.25 GiB free system RAM and 512 MiB free VRAM).
+- Per-user queue limits, daily weighted quota accounting, idempotency keys, and failed-attempt quota consumption.
+- Atomic local job-state persistence across restarts. Jobs interrupted while queued/running are marked failed and are never silently replayed.
+- Output canonicalization under the shared assets root, size validation, SHA-256 receipts, and atomic receipt writes.
+- Failure receipts contain an error and no fabricated output metadata.
+
+### Default quota weights
+
+| Operation | Units |
+|---|---:|
+| Text-to-image | 1 |
+| Image-to-image | 1 |
+| Comfy workflow (server-allowlisted ID only) | 2 |
+| Text-to-animation | 4 |
+| Image-to-video | 4 |
+
+Default daily allowance is 12 units per authenticated user; default queued+running allowance is 2. These are policy defaults, not a claim of an active production quota service. Production identity and durable quota enforcement must be anchored at the authenticated broker/edge, with the local ledger treated as the execution-side record.
+
+### Local test
+
+From this directory, run:
+
+```powershell
+node --check agent.mjs
+node --test agent.test.mjs
+```
+
+The tests use mock adapters and temporary directories; they do not invoke ComfyUI or consume GPU inference quota.
+
+### Not yet connected / NOT RUN
+
+- No live Image Studio, Video Studio, or ComfyUI adapter is wired into this core yet.
+- No local HTTP broker, Cloudflare Worker, Pages deployment, Access JWT validation, or tunnel route is deployed.
+- No live image or video generation is triggered by these tests.
+- Agent core state is persisted locally; cross-device, multi-instance quota coordination still requires a single authoritative ledger/lock or database with transactional reservations before horizontal scaling.
+- Receipts are SHA-256 integrity records, not cryptographic signatures or proof of trusted authorship.
