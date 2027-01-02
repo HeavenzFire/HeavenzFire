@@ -117,3 +117,178 @@ class KnowledgeStore:
     def counts(self)->dict[str,int]:
         return {"documents":int(self._db.execute("SELECT COUNT(*) FROM documents").fetchone()[0]),
                 "chunks":int(self._db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])}
+
+
+# Local model and vector-store adapters. These clients reject non-loopback URLs and
+# never follow redirects or use configured HTTP proxies.
+import json
+import re
+import uuid
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+_LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req: Request, fp: Any, code: int,
+                         msg: str, headers: Any, newurl: str) -> None:
+        return None
+
+def _validate_local_base(url: str) -> str:
+    parsed = urlsplit(url)
+    if parsed.scheme != "http" or parsed.hostname not in _LOCAL_HOSTS:
+        raise ValueError("only_plain_http_loopback_services_are_allowed")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("service_url_credentials_query_and_fragment_are_forbidden")
+    if not parsed.port:
+        raise ValueError("service_port_is_required")
+    if parsed.path not in ("", "/"):
+        raise ValueError("service_base_url_must_not_contain_a_path")
+    return url.rstrip("/")
+
+def _local_json_request(method: str, url: str, payload: dict[str, Any] | None = None,
+                        timeout_seconds: float = 5.0,
+                        allowed_status: tuple[int, ...] = (200, 201)) -> tuple[int, dict[str, Any] | None]:
+    data = None if payload is None else json.dumps(payload, allow_nan=False).encode("utf-8")
+    headers = {"Accept": "application/json"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    request = Request(url, data=data, headers=headers, method=method)
+    opener = build_opener(ProxyHandler({}), _NoRedirect())
+    try:
+        with opener.open(request, timeout=max(0.1, min(float(timeout_seconds), 15.0))) as response:
+            status = int(response.status)
+            raw = response.read(4_000_001)
+    except HTTPError as exc:
+        if exc.code not in allowed_status:
+            raise RuntimeError(f"local_service_http_error:{exc.code}") from None
+        raw = exc.read(4_000_001)
+        status = exc.code
+    except (URLError, OSError, TimeoutError) as exc:
+        raise RuntimeError(f"local_service_unavailable:{type(exc).__name__}") from None
+    if len(raw) > 4_000_000:
+        raise RuntimeError("local_service_response_exceeds_4mb")
+    if status not in allowed_status:
+        raise RuntimeError(f"local_service_unexpected_status:{status}")
+    if not raw:
+        return status, None
+    try:
+        result = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise RuntimeError("local_service_returned_invalid_json") from None
+    if not isinstance(result, dict):
+        raise RuntimeError("local_service_json_must_be_an_object")
+    return status, result
+
+class OllamaEmbeddingProvider:
+    """Real Ollama /api/embed client restricted to a local loopback service."""
+    def __init__(self, base_url: str, model: str, model_sha256: str,
+                 timeout_seconds: float = 15.0) -> None:
+        self.base_url = _validate_local_base(base_url)
+        if not model.strip():
+            raise ValueError("embedding_model_id_is_required")
+        if not re.fullmatch(r"[0-9a-f]{64}", model_sha256):
+            raise ValueError("embedding_model_sha256_must_be_64_lowercase_hex")
+        self._model = model
+        self._digest = model_sha256
+        self.timeout_seconds = timeout_seconds
+
+    @property
+    def model_id(self) -> str:
+        return self._model
+
+    @property
+    def model_sha256(self) -> str:
+        return self._digest
+
+    def embed(self, texts: Sequence[str]) -> tuple[tuple[float, ...], ...]:
+        if not texts or any(not isinstance(item, str) or not item.strip() for item in texts):
+            raise ValueError("embedding_inputs_must_be_non_empty_texts")
+        _, response = _local_json_request(
+            "POST", self.base_url + "/api/embed",
+            {"model": self._model, "input": list(texts)}, self.timeout_seconds,
+        )
+        vectors = response.get("embeddings") if response else None
+        if not isinstance(vectors, list) or len(vectors) != len(texts):
+            raise RuntimeError("ollama_embedding_response_count_mismatch")
+        normalized: list[tuple[float, ...]] = []
+        dimension: int | None = None
+        for vector in vectors:
+            if not isinstance(vector, list) or not vector:
+                raise RuntimeError("ollama_embedding_vector_is_empty_or_invalid")
+            values = tuple(float(value) for value in vector)
+            if not all(math.isfinite(value) for value in values):
+                raise RuntimeError("ollama_embedding_contains_non_finite_values")
+            if dimension is None:
+                dimension = len(values)
+            elif len(values) != dimension:
+                raise RuntimeError("ollama_embedding_dimensions_are_inconsistent")
+            normalized.append(values)
+        return tuple(normalized)
+
+class QdrantVectorIndex:
+    """Local-only Qdrant REST adapter with deterministic UUIDs for SHA-256 chunk IDs."""
+    def __init__(self, base_url: str, collection: str, vector_size: int,
+                 timeout_seconds: float = 5.0) -> None:
+        self.base_url = _validate_local_base(base_url)
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", collection):
+            raise ValueError("invalid_qdrant_collection_name")
+        if not isinstance(vector_size, int) or isinstance(vector_size, bool) or vector_size < 1:
+            raise ValueError("qdrant_vector_size_must_be_positive")
+        self.collection = collection
+        self.vector_size = vector_size
+        self.timeout_seconds = timeout_seconds
+
+    def _url(self, suffix: str) -> str:
+        return f"{self.base_url}/collections/{self.collection}{suffix}"
+
+    def ensure_collection(self) -> bool:
+        status, _ = _local_json_request("GET", self._url(""), timeout_seconds=self.timeout_seconds,
+                                        allowed_status=(200, 404))
+        if status == 200:
+            return False
+        _local_json_request("PUT", self._url(""), {
+            "vectors": {"size": self.vector_size, "distance": "Cosine"}
+        }, self.timeout_seconds, (200, 201))
+        return True
+
+    def upsert(self, chunk_ids: Sequence[str], vectors: Sequence[Sequence[float]],
+               metadata: Sequence[dict[str, Any]]) -> None:
+        if not (len(chunk_ids) == len(vectors) == len(metadata)):
+            raise ValueError("qdrant_upsert_input_lengths_must_match")
+        points = []
+        for chunk_id, vector, payload in zip(chunk_ids, vectors, metadata):
+            if not re.fullmatch(r"[0-9a-f]{64}", chunk_id):
+                raise ValueError("chunk_id_must_be_sha256_hex")
+            values = [float(value) for value in vector]
+            if len(values) != self.vector_size or not all(math.isfinite(v) for v in values):
+                raise ValueError("qdrant_vector_dimension_or_value_invalid")
+            if not isinstance(payload, dict):
+                raise ValueError("qdrant_payload_must_be_an_object")
+            point_id = str(uuid.UUID(bytes=sha256(chunk_id.encode()).digest()[:16], version=5))
+            points.append({"id": point_id, "vector": values,
+                           "payload": {**payload, "chunk_id": chunk_id}})
+        if points:
+            _local_json_request("PUT", self._url("/points?wait=true"), {"points": points},
+                                self.timeout_seconds, (200, 201))
+
+    def search(self, vector: Sequence[float], limit: int,
+               filters: dict[str, Any] | None = None) -> tuple[dict[str, Any], ...]:
+        values = [float(value) for value in vector]
+        if len(values) != self.vector_size or not all(math.isfinite(v) for v in values):
+            raise ValueError("qdrant_query_vector_dimension_or_value_invalid")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ValueError("qdrant_limit_must_be_between_1_and_100")
+        payload: dict[str, Any] = {"query": values, "limit": limit, "with_payload": True}
+        if filters is not None:
+            if not isinstance(filters, dict):
+                raise ValueError("qdrant_filters_must_be_an_object")
+            payload["filter"] = filters
+        _, response = _local_json_request("POST", self._url("/points/query"), payload,
+                                          self.timeout_seconds, (200,))
+        result = response.get("result", {}) if response else {}
+        points = result.get("points", []) if isinstance(result, dict) else []
+        if not isinstance(points, list):
+            raise RuntimeError("qdrant_search_response_points_invalid")
+        return tuple(point for point in points if isinstance(point, dict))
