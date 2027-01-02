@@ -49,6 +49,18 @@ node online-coordinator.cjs
 ```
 Task admission returns HTTP 503 unless `HF_ONLINE_FLEET_EVIDENCE_PATH` names a writable append-only ledger. Remote workers require a trusted TLS reverse proxy, network restrictions, token rotation, and durable shared storage before multi-instance production.
 
+## Launch through the HeavenzFire Gemini project
+
+From the repository root, install the pinned BrowserBridge dependency once:
+
+```powershell
+npm ci --prefix UnifiedField/BrowserBridgeMV3
+```
+
+Load the unpacked extension in Chrome and complete the owner-controlled pairing steps below. Then set the exact generated extension ID in `HF_EXTENSION_ID` and the same 32+ byte secret saved in Extension Options in `HF_BRIDGE_TOKEN`, both in the local Gemini CLI process environment. Start Gemini CLI from the repository root; `.gemini/settings.json` invokes `tools/mcp-launcher.cjs browser`, which resolves the server/package working directory and validates pairing before startup. Missing or unresolved values fail closed. The launcher never creates, rotates, or stores credentials.
+
+The separate `heavenzfire-browser-platform` MCP entry starts the owned Playwright Browser Platform in local loopback mode and exposes its 13 tools. Install its dependencies and Chromium first using `UnifiedField/BrowserPlatform/Install-HeavenzFire-Browser.ps1`. The launcher does not start an online deployment.
+
 ## MCP tools
 - list_tabs {} -> HTTP(S) tabs only.
 - get_metrics {} -> browser-local read/navigation/denial counters.

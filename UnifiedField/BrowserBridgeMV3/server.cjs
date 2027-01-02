@@ -64,22 +64,37 @@ function createToolApi(bridge, snapshot=collectSnapshot) {
   catch(e){return error(e.code||'BRIDGE_FAILURE',e.message||'Browser operation failed.');}
  };
 }
-function startStdio(api) {
- const rl=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
- rl.on('line',async line=>{
-  if(Buffer.byteLength(line)>MAX_FRAME)return;let m;try{m=JSON.parse(line);}catch{return;}
-  if(!m||m.jsonrpc!=='2.0'||typeof m.method!=='string'||m.method.startsWith('notifications/'))return;
-  let res,err;
-  try{
-   if(m.method==='initialize')res={protocolVersion:'2024-11-05',capabilities:{tools:{listChanged:false}},serverInfo:{name:'heavenzfire-browser-bridge',version:'1.1.0'}};
-   else if(m.method==='ping')res={};
-   else if(m.method==='tools/list')res={tools:TOOLS};
-   else if(m.method==='tools/call'){if(typeof m.params?.name!=='string')throw Object.assign(new Error('Tool name required.'),{code:-32602});res=await api(m.params.name,m.params.arguments||{});}
-   else throw Object.assign(new Error('Method not found.'),{code:-32601});
-  }catch(e){err={code:e.code||-32603,message:String(e.message||e)};}
-  if(m.id!==undefined)process.stdout.write(JSON.stringify(err?{jsonrpc:'2.0',id:m.id,error:err}:{jsonrpc:'2.0',id:m.id,result:res})+'\n');
- });
+async function handleRpcMessage(api, message) {
+  if (!message || message.jsonrpc !== '2.0' || typeof message.method !== 'string' || message.method.startsWith('notifications/')) return null;
+  let response, failure;
+  try {
+    if (message.method === 'initialize') {
+      response = { protocolVersion: '2024-11-05', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'heavenzfire-browser-bridge', version: '1.1.0' } };
+    } else if (message.method === 'ping') {
+      response = {};
+    } else if (message.method === 'tools/list') {
+      response = { tools: TOOLS };
+    } else if (message.method === 'tools/call') {
+      if (typeof message.params?.name !== 'string') throw Object.assign(new Error('Tool name required.'), { code: -32602 });
+      response = await api(message.params.name, message.params.arguments || {});
+    } else {
+      throw Object.assign(new Error('Method not found.'), { code: -32601 });
+    }
+  } catch (error) {
+    failure = { code: error.code || -32603, message: String(error.message || error) };
+  }
+  if (message.id === undefined) return null;
+  return failure ? { jsonrpc: '2.0', id: message.id, error: failure } : { jsonrpc: '2.0', id: message.id, result: response };
 }
-async function main(){const bridge=createBridge({token:process.env.HF_BRIDGE_TOKEN||'',extensionId:process.env.HF_EXTENSION_ID||'',port:Number(process.env.HF_BRIDGE_PORT||18796)});const addr=await bridge.listen();process.stderr.write('Browser bridge on '+addr.address+':'+addr.port+' (loopback only)\n');startStdio(createToolApi(bridge));}
+function startStdio(api) {
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on('line', async line => {
+    if (Buffer.byteLength(line) > MAX_FRAME) return;
+    let message;
+    try { message = JSON.parse(line); } catch { return; }
+    const response = await handleRpcMessage(api, message);
+    if (response) process.stdout.write(JSON.stringify(response) + '\n');
+  });
+}
 if(require.main===module)main().catch(e=>{process.stderr.write(String(e.stack||e)+'\n');process.exitCode=1;});
-module.exports={createBridge,createToolApi,TOOLS};
+module.exports={createBridge,createToolApi,handleRpcMessage,TOOLS};

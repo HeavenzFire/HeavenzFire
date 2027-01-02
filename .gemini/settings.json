@@ -1,11 +1,12 @@
 {
   "mcpServers": {
     "heavenzfire-knowledge": {
-      "command": "python",
+      "command": "node",
       "args": [
-        "-m",
-        "capability_independence.knowledge_mcp"
+        "tools/mcp-launcher.cjs",
+        "knowledge"
       ],
+      "cwd": ".",
       "env": {
         "HEAVENZFIRE_CORPUS_ROOT": "${HEAVENZFIRE_CORPUS_ROOT}",
         "HEAVENZFIRE_KNOWLEDGE_DB": "${HEAVENZFIRE_KNOWLEDGE_DB}",
@@ -14,27 +15,37 @@
         "LLAMA_BASE_URL": "${LLAMA_BASE_URL}",
         "LLAMA_MODEL": "${LLAMA_MODEL}",
         "LLAMA_MODEL_SHA256": "${LLAMA_MODEL_SHA256}",
-        "HEAVENZFIRE_CLOUD_FALLBACK": "${HEAVENZFIRE_CLOUD_FALLBACK}",
-        "GEMINI_API_KEY": "${GEMINI_API_KEY}"
+        "HEAVENZFIRE_CLOUD_FALLBACK": "${HEAVENZFIRE_CLOUD_FALLBACK}"
       }
     },
     "heavenzfire-browser": {
       "command": "node",
       "args": [
-        "UnifiedField/BrowserBridgeMV3/server.cjs"
+        "tools/mcp-launcher.cjs",
+        "browser"
       ],
+      "cwd": ".",
       "env": {
         "HF_EXTENSION_ID": "${HF_EXTENSION_ID}",
         "HF_BRIDGE_TOKEN": "${HF_BRIDGE_TOKEN}",
         "HF_BRIDGE_PORT": "${HF_BRIDGE_PORT}",
         "HF_CDP_ENDPOINT": "${HF_CDP_ENDPOINT}"
       }
+    },
+    "heavenzfire-browser-platform": {
+      "command": "node",
+      "args": [
+        "tools/mcp-launcher.cjs",
+        "browser-platform"
+      ],
+      "cwd": "."
     }
   },
   "mcp": {
     "allowed": [
       "heavenzfire-knowledge",
-      "heavenzfire-browser"
+      "heavenzfire-browser",
+      "heavenzfire-browser-platform"
     ],
     "excluded": []
   }
