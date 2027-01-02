@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - "feat/heavenzfire-image-studio-cloudflare"
+      - "feat/heavenzfire-owned-image-route"
     paths:
       - "apps/image-studio/**"
       - "docs/ai-studio/CLOUDFLARE-RUNTIME.md"
