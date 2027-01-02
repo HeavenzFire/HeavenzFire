@@ -10,7 +10,8 @@ import { publicIntegrationState, publicProviderState, validateAssetName, validat
 import { createTextTo3DTask, readTextTo3DTask } from "./src/providers.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(process.env.HF_AVATAR_STUDIO_DIR || path.join(ROOT, "data"));
+const DEFAULT_DATA_DIR = process.platform === "win32" ? "D:\\HeavenzFire\\AvatarStudio" : path.join(ROOT, "data");
+const DATA_DIR = path.resolve(process.env.HF_AVATAR_STUDIO_DIR || DEFAULT_DATA_DIR);
 const MAX_ASSET_BYTES = 48 * 1024 * 1024;
 const MAX_BODY_BYTES = 66 * 1024 * 1024;
 const MIME = {

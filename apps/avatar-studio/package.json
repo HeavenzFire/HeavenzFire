@@ -6,7 +6,7 @@
   "description": "HeavenzFire unified avatar, 3D asset, painting, engine, and agent workspace",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test",
     "check": "node --check server.mjs && node --check src/contracts.mjs && node --check src/providers.mjs && node --check src/agent.mjs && node --check public/app.js"
   },
   "engines": { "node": ">=22" }
