@@ -70,6 +70,7 @@ export class CreativeAgent {
     await mkdir(this.#assets, { recursive: true });
     await mkdir(this.#receipts, { recursive: true });
     this.#root = await realpath(this.#root);
+    this.#stateFile = path.join(this.#root, 'agent-state.json');
     this.#assets = await realpath(this.#assets);
     this.#receipts = await realpath(this.#receipts);
     try {
