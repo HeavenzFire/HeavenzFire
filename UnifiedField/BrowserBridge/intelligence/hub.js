@@ -99,6 +99,7 @@ async function runJob(job) {
     }
     const contentType = response.headers && response.headers.get('content-type') || '';
     if (!/^text\/event-stream(?:\s*;|$)/i.test(contentType)) {
+      job.done = true;
       setTerminal(job, { t: 'E', error: 'inference_content_type_invalid' });
       return;
     }
