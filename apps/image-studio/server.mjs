@@ -64,31 +64,74 @@ export function makeWorkflow(input, env) {
   return { workflow, seed };
 }
 async function comfyRequest(base, route, options = {}) {
-  const response = await fetch(base + route, { ...options, signal: AbortSignal.timeout(options.timeout || 30_000) });
+  const response = await fetch(base + route, options);
   if (!response.ok) throw new Error("ComfyUI " + route + " returned HTTP " + response.status);
   return response;
 }
 async function runComfy(base, workflow) {
-  const submit = await comfyRequest(base, "/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: workflow }), timeout: 30_000 });
-  const { prompt_id } = await submit.json();
-  if (typeof prompt_id !== "string" || !prompt_id) throw new Error("ComfyUI did not return a prompt_id");
-  const deadline = Date.now() + 180_000;
-  while (Date.now() < deadline) {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    const historyResponse = await comfyRequest(base, "/history/" + encodeURIComponent(prompt_id), { timeout: 15_000 });
+  if (typeof WebSocket !== "function") throw new Error("This Image Studio runtime requires Node.js 22 or newer with native WebSocket support");
+  const clientId = randomUUID();
+  const wsBase = base.replace(/^http:/, "ws:");
+  const socket = new WebSocket(wsBase + "/ws?clientId=" + encodeURIComponent(clientId));
+  let promptId = null;
+  const pending = [];
+  let settle;
+  const completion = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+  const onMessage = event => {
+    let message;
+    try { message = JSON.parse(typeof event.data === "string" ? event.data : String(event.data)); }
+    catch { return; }
+    const data = message?.data || {};
+    if (!promptId) { pending.push(message); return; }
+    if (data.prompt_id !== promptId) return;
+    if (message.type === "execution_success") settle.resolve(data);
+    if (message.type === "execution_error" || message.type === "execution_interrupted") {
+      settle.reject(new Error(data.exception_message || ("ComfyUI job " + message.type)));
+    }
+  };
+  const onClose = () => settle.reject(new Error("ComfyUI event stream closed before job completion"));
+  const onError = () => settle.reject(new Error("ComfyUI event stream failed"));
+  try {
+    await new Promise((resolve, reject) => {
+      socket.addEventListener("open", resolve, { once: true });
+      socket.addEventListener("error", reject, { once: true });
+    });
+    socket.addEventListener("message", onMessage);
+    socket.addEventListener("close", onClose, { once: true });
+    socket.addEventListener("error", onError);
+    const submit = await comfyRequest(base, "/prompt", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prompt: workflow, client_id: clientId })
+    });
+    const result = await submit.json();
+    promptId = result.prompt_id;
+    if (typeof promptId !== "string" || !promptId) throw new Error("ComfyUI did not return a prompt_id");
+    const buffered = pending.find(message => message?.data?.prompt_id === promptId &&
+      ["execution_success", "execution_error", "execution_interrupted"].includes(message.type));
+    if (buffered) {
+      if (buffered.type === "execution_success") settle.resolve(buffered.data);
+      else settle.reject(new Error(buffered.data.exception_message || ("ComfyUI job " + buffered.type)));
+    }
+    await completion;
+    const historyResponse = await comfyRequest(base, "/history/" + encodeURIComponent(promptId));
     const history = await historyResponse.json();
-    const outputs = history[prompt_id]?.outputs || {};
+    const outputs = history[promptId]?.outputs || {};
     for (const node of Object.values(outputs)) {
       for (const item of node.images || []) {
         const query = new URLSearchParams({ filename: item.filename, subfolder: item.subfolder || "", type: item.type || "output" });
-        const imageResponse = await comfyRequest(base, "/view?" + query.toString(), { timeout: 60_000 });
+        const imageResponse = await comfyRequest(base, "/view?" + query.toString());
         const bytes = Buffer.from(await imageResponse.arrayBuffer());
         if (!imageExt(bytes) || bytes.length > MAX_IMAGE) throw new Error("ComfyUI returned an invalid or oversized image");
-        return { bytes, promptId: prompt_id };
+        return { bytes, promptId };
       }
     }
+    throw new Error("ComfyUI reported completion without a saved image output");
+  } finally {
+    socket.removeEventListener("message", onMessage);
+    socket.removeEventListener("error", onError);
+    socket.close();
   }
-  throw new Error("ComfyUI generation timed out after 180 seconds");
 }
 export function createImageStudioServer({ env = process.env } = {}) {
   const token = String(env.STUDIO_API_TOKEN || "");
@@ -111,7 +154,7 @@ export function createImageStudioServer({ env = process.env } = {}) {
     if (req.method === "GET" && url.pathname === "/api/health") {
       if (!String(env.COMFY_CHECKPOINT || "").trim()) return send(res, 503, { ok: false, engine: "LOCAL_COMFYUI", generationEnabled: false, error: "COMFY_CHECKPOINT is not configured" });
       try {
-        await comfyRequest(comfy, "/system_stats", { timeout: 3000 });
+        await comfyRequest(comfy, "/system_stats");
         return send(res, 200, { ok: true, engine: "LOCAL_COMFYUI", generationEnabled: true, model: env.COMFY_CHECKPOINT || null, storage: dataDir });
       } catch (error) { return send(res, 503, { ok: false, engine: "LOCAL_COMFYUI", generationEnabled: false, error: error.message }); }
     }
