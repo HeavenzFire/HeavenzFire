@@ -1,6 +1,7 @@
 name: Image Studio checks
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/image-studio/**"
