@@ -1,16 +1,22 @@
 import base64
+import importlib.util
 import io
 import json
+import sys
 import unittest
+from pathlib import Path
 
-from capability_independence.diffusion_mesh import (
-    DiffusionError,
-    InvalidGenerationResponse,
-    LocalEndpointRequired,
-    OpenAICompatibleLocalImageProvider,
-    implemented_image_providers,
-    provider_catalog,
-)
+module_path = Path(__file__).resolve().parents[1] / "capability_independence" / "diffusion_mesh.py"
+spec = importlib.util.spec_from_file_location("heavenzfire_diffusion_mesh_tested", module_path)
+diffusion_mesh = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = diffusion_mesh
+spec.loader.exec_module(diffusion_mesh)
+DiffusionError = diffusion_mesh.DiffusionError
+InvalidGenerationResponse = diffusion_mesh.InvalidGenerationResponse
+LocalEndpointRequired = diffusion_mesh.LocalEndpointRequired
+OpenAICompatibleLocalImageProvider = diffusion_mesh.OpenAICompatibleLocalImageProvider
+implemented_image_providers = diffusion_mesh.implemented_image_providers
+provider_catalog = diffusion_mesh.provider_catalog
 
 
 class FakeResponse(io.BytesIO):
