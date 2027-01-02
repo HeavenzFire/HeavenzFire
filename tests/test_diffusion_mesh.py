@@ -81,7 +81,7 @@ class DiffusionMeshTests(unittest.TestCase):
 
         def opener(request, timeout):
             seen["url"] = request.full_url
-            seen["method"] = request.method
+            seen["method"] = request.get_method()
             seen["body"] = json.loads(request.data.decode("utf-8"))
             return FakeResponse(json.dumps({
                 "data": [{"b64_json": base64.b64encode(png).decode("ascii")}]
@@ -129,8 +129,8 @@ class DiffusionMeshTests(unittest.TestCase):
     def test_fastvideo_video_job_lifecycle_uses_documented_routes(self):
         seen = []
         def opener(request, timeout):
-            seen.append((request.full_url, request.method, request.data))
-            if request.method == "POST":
+            seen.append((request.full_url, request.get_method(), request.data))
+            if request.get_method() == "POST":
                 return FakeResponse(b'{"id":"job-1","status":"queued"}')
             if request.full_url.endswith("/content"):
                 return FakeResponse(b"video-bytes")
@@ -158,7 +158,7 @@ class DiffusionMeshTests(unittest.TestCase):
         def opener(request, timeout):
             seen["url"] = request.full_url
             seen["body"] = json.loads(request.data.decode("utf-8")) if request.data else None
-            if request.method == "POST":
+            if request.get_method() == "POST":
                 return FakeResponse(b'{"task_id":"lx-task","status":"PENDING"}')
             if request.full_url.endswith("/result"):
                 return FakeResponse(b"lightx2v-output")
@@ -176,7 +176,7 @@ class DiffusionMeshTests(unittest.TestCase):
     def test_comfyui_workflow_submission_history_and_output(self):
         seen = []
         def opener(request, timeout):
-            seen.append((request.full_url, request.method, request.data))
+            seen.append((request.full_url, request.get_method(), request.data))
             if request.full_url.endswith("/prompt"):
                 return FakeResponse(b'{"prompt_id":"prompt-1","number":1}')
             if "/history/" in request.full_url:
