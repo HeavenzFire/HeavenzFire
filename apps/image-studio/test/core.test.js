@@ -45,3 +45,7 @@ test("validates asset IDs and JPEG signatures", () => {
   assert.equal(isJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0x00])), true);
   assert.equal(isJpeg(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), false);
 });
+
+test("accepts the full local sampler range", () => {
+  assert.deepEqual(parseGenerateInput({ prompt: "test", steps: 30 }), { prompt: "test", steps: 30, seed: null });
+});
