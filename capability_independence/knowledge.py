@@ -300,8 +300,8 @@ class QdrantVectorIndex:
             _local_json_request("PUT", self._url("/points?wait=true"), {"points": points},
                                 self.timeout_seconds, (200, 201))
 
-    def search(self, vector: Sequence[float], limit: int,
-               filters: dict[str, Any] | None = None) -> tuple[dict[str, Any], ...]:
+    def query_points(self, vector: Sequence[float], limit: int,
+                     filters: dict[str, Any] | None = None) -> tuple[dict[str, Any], ...]:
         values = [float(value) for value in vector]
         if len(values) != self.vector_size or not all(math.isfinite(v) for v in values):
             raise ValueError("qdrant_query_vector_dimension_or_value_invalid")
@@ -317,8 +317,13 @@ class QdrantVectorIndex:
         result = response.get("result", {}) if response else {}
         points = result.get("points", []) if isinstance(result, dict) else []
         if not isinstance(points, list):
-            raise RuntimeError("qdrant_search_response_points_invalid")
+            raise RuntimeError("qdrant_query_points_response_invalid")
         return tuple(point for point in points if isinstance(point, dict))
+
+    def search(self, vector: Sequence[float], limit: int,
+               filters: dict[str, Any] | None = None) -> tuple[dict[str, Any], ...]:
+        """Compatibility alias; requests still use the current Qdrant Query API."""
+        return self.query_points(vector, limit, filters)
 
 def index_chunks(chunks: Sequence[ChunkRecord], embedding: EmbeddingProvider,
                  index: VectorIndex) -> dict[str, Any]:

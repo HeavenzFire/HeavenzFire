@@ -19,4 +19,4 @@ class QdrantStore:
         self.index.upsert(chunk_ids,vectors,metadata)
     def query_points(self,vector,limit=5,filters:dict[str,Any]|None=None):
         """REST Query API endpoint, counterpart of qdrant-client query_points()."""
-        return self.index.search(vector,limit,filters)
+        return self.index.query_points(vector,limit,filters)
