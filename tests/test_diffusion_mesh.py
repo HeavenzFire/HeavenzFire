@@ -72,14 +72,14 @@ class DiffusionMeshTests(unittest.TestCase):
                 "data": [{"b64_json": base64.b64encode(png).decode("ascii")}]
             }).encode("utf-8"))
 
-        provider = OpenAICompatibleLocalImageProvider("stable-diffusion-cpp", opener=opener)
+        provider = OpenAICompatibleLocalImageProvider("sglang-diffusion", opener=opener)
         result = provider.generate("a red fox", "local-sdxl", size="512x512", quality="exact")
         self.assertEqual(seen["url"], "http://127.0.0.1:30000/v1/images/generations")
         self.assertEqual(seen["method"], "POST")
         self.assertEqual(seen["body"]["quality"], "exact")
         self.assertEqual(seen["body"]["response_format"], "b64_json")
         self.assertEqual(result.images, (png,))
-        self.assertEqual(result.provider_id, "stable-diffusion-cpp")
+        self.assertEqual(result.provider_id, "sglang-diffusion")
 
     def test_generation_rejects_invalid_request_and_malformed_response(self):
         provider = OpenAICompatibleLocalImageProvider(
