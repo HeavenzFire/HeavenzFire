@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createOllamaAdapter, createLocalOpenAICompatibleAdapter, createOpenAICompatibleAdapter } = require('./hybrid-provider-adapters.cjs');
+const { createOllamaAdapter, createLocalOpenAICompatibleAdapter, createOpenAICompatibleAdapter, createLMStudioAdapter, createLocalAIAdapter, createVllmAdapter, createSGLangAdapter, createLemonadeAdapter } = require('./hybrid-provider-adapters.cjs');
 
 function response(status, body, headers = {}) {
   return {
@@ -202,5 +202,60 @@ test('local OpenAI-compatible adapter refuses non-loopback hosts', async () => {
     endpoint: 'http://192.168.1.30:11800/v1',
     model: 'local-model',
     payload: { input: 'hello' }
+  }), /local_openai_endpoint_must_be_loopback/);
+});
+
+test('LM Studio, LocalAI, vLLM, and SGLang adapters share the safe loopback OpenAI contract', async () => {
+  const engines = [
+    ['LM Studio', createLMStudioAdapter, 'http://127.0.0.1:1234/v1/chat/completions'],
+    ['LocalAI', createLocalAIAdapter, 'http://127.0.0.1:8080/v1/chat/completions'],
+    ['vLLM', createVllmAdapter, 'http://127.0.0.1:8000/v1/chat/completions'],
+    ['SGLang', createSGLangAdapter, 'http://127.0.0.1:30000/v1/chat/completions']
+  ];
+  for (const [name, factory, expectedUrl] of engines) {
+    let captured;
+    const adapter = factory({
+      fetchImpl: async (url, options) => {
+        captured = { url: String(url), options };
+        return response(200, { choices: [{ message: { content: name + '-ok' } }] });
+      }
+    });
+    const result = await adapter({
+      endpoint: expectedUrl.replace('/chat/completions', ''),
+      model: 'small-local-model',
+      payload: { messages: [{ role: 'user', content: 'probe' }] }
+    });
+    assert.equal(captured.url, expectedUrl);
+    assert.equal(captured.options.headers.authorization, undefined);
+    assert.equal(captured.options.redirect, 'manual');
+    assert.equal(result.choices[0].message.content, name + '-ok');
+    await assert.rejects(factory({ fetchImpl: async () => response(200, {}) })({
+      endpoint: 'http://192.0.2.10:8000/v1',
+      model: 'small-local-model',
+      payload: { input: 'probe' }
+    }), /local_openai_endpoint_must_be_loopback/);
+  }
+});
+
+test('Lemonade adapter supports its Windows /api/v1 OpenAI-compatible endpoint', async () => {
+  let captured;
+  const adapter = createLemonadeAdapter({
+    fetchImpl: async (url, options) => {
+      captured = { url: String(url), options };
+      return response(200, { choices: [{ message: { content: 'lemonade-ok' } }] });
+    }
+  });
+  const result = await adapter({
+    endpoint: 'http://127.0.0.1:8000/api/v1',
+    model: 'local-model',
+    payload: { messages: [{ role: 'user', content: 'probe' }] }
+  });
+  assert.equal(captured.url, 'http://127.0.0.1:8000/api/v1/chat/completions');
+  assert.equal(captured.options.headers.authorization, undefined);
+  assert.equal(result.choices[0].message.content, 'lemonade-ok');
+  await assert.rejects(adapter({
+    endpoint: 'http://192.0.2.20:8000/api/v1',
+    model: 'local-model',
+    payload: { input: 'probe' }
   }), /local_openai_endpoint_must_be_loopback/);
 });

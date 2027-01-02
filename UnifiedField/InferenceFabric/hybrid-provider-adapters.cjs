@@ -304,4 +304,23 @@ function createOpenAICompatibleLocalAdapter(options) {
   return createLocalOpenAICompatibleAdapter(options);
 }
 
-module.exports = { createOllamaAdapter, createOllamaEmbeddingsAdapter, createWhisperTranscriptionAdapter, createLlamaCppAdapter, createOpenAICompatibleLocalAdapter, createLocalOpenAICompatibleAdapter, createLocalOpenAICompatibleEmbeddingsAdapter, createOpenAICompatibleAdapter };
+// These runtimes expose the OpenAI chat-completions contract when configured
+// with their local API server. They deliberately inherit the loopback-only,
+// no-credential policy of createLocalOpenAICompatibleAdapter.
+function createLMStudioAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+function createLocalAIAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+function createVllmAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+function createSGLangAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+function createLemonadeAdapter(options) {
+  return createLocalOpenAICompatibleAdapter(options);
+}
+
+module.exports = { createOllamaAdapter, createOllamaEmbeddingsAdapter, createWhisperTranscriptionAdapter, createLlamaCppAdapter, createOpenAICompatibleLocalAdapter, createLocalOpenAICompatibleAdapter, createLocalOpenAICompatibleEmbeddingsAdapter, createOpenAICompatibleAdapter, createLMStudioAdapter, createLocalAIAdapter, createVllmAdapter, createSGLangAdapter, createLemonadeAdapter };

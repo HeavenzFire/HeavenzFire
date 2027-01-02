@@ -1,0 +1,129 @@
+{
+  "schema": "heavenzfire.inference-engine-catalog.v1",
+  "purpose": "Discoverable inference runtimes and adapter readiness; discovery never activates, installs, downloads, or authorizes a runtime.",
+  "policy": {
+    "enabledByDefault": false,
+    "automaticModelDownloads": false,
+    "automaticRemoteFallback": false,
+    "defaultNetworkScope": "loopback-only",
+    "requireExplicitEndpointAndModel": true,
+    "requireLiveHealthAndInferenceReceiptBeforeReady": true
+  },
+  "hardwareProfile": {
+    "zdhMemoryGiB": 8,
+    "knownConstraint": "Historically low free RAM; verify live headroom before starting any model process.",
+    "baselineRecommendation": "Keep the existing small Qwen/Ollama or llama.cpp route as the workstation baseline; do not infer capacity from a model catalogue."
+  },
+  "engines": [
+    {
+      "id": "ollama",
+      "kind": "local-runtime",
+      "adapter": "createOllamaAdapter",
+      "status": "existing-adapter",
+      "defaultEndpoint": "http://127.0.0.1:11434",
+      "hardwareFit": "baseline-small-model-only",
+      "enabled": false,
+      "notes": "Existing Ollama-specific API adapter; live health and model inference must be measured separately.",
+      "source": "https://github.com/ollama/ollama"
+    },
+    {
+      "id": "llama.cpp",
+      "kind": "local-runtime",
+      "adapter": "createLlamaCppAdapter",
+      "status": "existing-adapter",
+      "defaultEndpoint": "http://127.0.0.1:11801/v1",
+      "hardwareFit": "best-cross-platform-low-resource-candidate",
+      "enabled": false,
+      "notes": "GGUF quantization and CPU/GPU hybrid execution; existing local OpenAI-compatible adapter.",
+      "source": "https://github.com/ggml-org/llama.cpp"
+    },
+    {
+      "id": "lm-studio",
+      "kind": "desktop-local-server",
+      "adapter": "createLMStudioAdapter",
+      "status": "adapter-added-runtime-unverified",
+      "defaultEndpoint": "http://127.0.0.1:1234/v1",
+      "hardwareFit": "conditional-after-RAM-check",
+      "enabled": false,
+      "notes": "OpenAI-compatible local server; application installation and model availability not verified.",
+      "source": "https://lmstudio.ai/"
+    },
+    {
+      "id": "lemonade",
+      "kind": "windows-local-onnx-server",
+      "adapter": "createLemonadeAdapter",
+      "status": "adapter-added-runtime-unverified",
+      "defaultEndpoint": "http://127.0.0.1:8000/api/v1",
+      "hardwareFit": "priority-windows-evaluation-candidate",
+      "enabled": false,
+      "notes": "ONNX-based Windows local server with OpenAI-compatible /api/v1 endpoint; verify available hardware backend and memory before use.",
+      "source": "https://github.com/onnx/onnxruntime-genai"
+    },
+    {
+      "id": "localai",
+      "kind": "local-server",
+      "adapter": "createLocalAIAdapter",
+      "status": "adapter-added-runtime-unverified",
+      "defaultEndpoint": "http://127.0.0.1:8080/v1",
+      "hardwareFit": "conditional-after-RAM-check",
+      "enabled": false,
+      "notes": "OpenAI-compatible local inference server; deployment and model availability not verified.",
+      "source": "https://github.com/mudler/LocalAI"
+    },
+    {
+      "id": "vllm",
+      "kind": "gpu-serving-engine",
+      "adapter": "createVllmAdapter",
+      "status": "adapter-added-runtime-unverified",
+      "defaultEndpoint": "http://127.0.0.1:8000/v1",
+      "hardwareFit": "not-recommended-on-8gib-zdh; separate-gpu-node",
+      "enabled": false,
+      "notes": "High-throughput serving; Linux-first and GPU requirements make this a separate-node candidate.",
+      "source": "https://github.com/vllm-project/vllm"
+    },
+    {
+      "id": "sglang",
+      "kind": "gpu-serving-engine",
+      "adapter": "createSGLangAdapter",
+      "status": "adapter-added-runtime-unverified",
+      "defaultEndpoint": "http://127.0.0.1:30000/v1",
+      "hardwareFit": "not-recommended-on-8gib-zdh; separate-gpu-node",
+      "enabled": false,
+      "notes": "High-throughput serving and prefix reuse; separate GPU host candidate.",
+      "source": "https://github.com/sgl-project/sglang"
+    },
+    {
+      "id": "onnx-runtime-genai",
+      "kind": "native-inference-runtime",
+      "adapter": null,
+      "status": "candidate-custom-adapter-required",
+      "defaultEndpoint": null,
+      "hardwareFit": "promising-windows-cpu-gpu-npu-evaluation",
+      "enabled": false,
+      "notes": "Evaluate native Windows CPU/GPU/NPU execution and model support before designing an adapter.",
+      "source": "https://github.com/microsoft/onnxruntime-genai"
+    },
+    {
+      "id": "mlx-lm",
+      "kind": "apple-silicon-runtime",
+      "adapter": null,
+      "status": "candidate-platform-specific",
+      "defaultEndpoint": null,
+      "hardwareFit": "not-applicable-to-windows-zdh",
+      "enabled": false,
+      "notes": "Apple Silicon-specific candidate; useful only for a compatible Mac worker.",
+      "source": "https://github.com/ml-explore/mlx-lm"
+    },
+    {
+      "id": "tensorrt-llm",
+      "kind": "gpu-serving-engine",
+      "adapter": null,
+      "status": "candidate-custom-adapter-required",
+      "defaultEndpoint": null,
+      "hardwareFit": "nvidia-gpu-node-only",
+      "enabled": false,
+      "notes": "NVIDIA accelerator-specific optimization path; do not target the ZDH host without proven compatible GPU and memory.",
+      "source": "https://github.com/NVIDIA/TensorRT-LLM"
+    }
+  ]
+}

@@ -1,6 +1,20 @@
 name: Native Core Branch CI
 on:
   pull_request:
+    paths:
+      - 'UnifiedField/NativeCore/**'
+      - 'UnifiedField/Consensus/**'
+      - 'UnifiedField/SpiritRuntime/**'
+      - 'tools/green-receipt/**'
+      - 'tools/inference-mesh/**'
+      - 'tools/readiness/**'
+      - 'tools/swarm/**'
+      - 'tests/head-proof.test.cjs'
+      - '.github/workflows/live-inference-benchmark.yml'
+      - 'scripts/ephemeral-runner.sh'
+      - 'docs/CI-WAY-OUT.md'
+      - '.actrc'
+      - '.gitlab-ci.yml'
   push:
     branches:
       - 'hardbake/local-orchestrator-dots'
