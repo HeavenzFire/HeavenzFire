@@ -61,7 +61,7 @@ Project paths are optional. When configured, they must exist. An integration is 
 
 The planner defaults to `http://127.0.0.1:11800/v1/chat/completions` and model `heavenzfire-qwen-0.5b`. Override with `HEAVENZFIRE_AI_URL` and `HEAVENZFIRE_AI_MODEL`. The model gateway URL must be HTTP loopback. Plans are parsed and validated against a static capability allowlist. The model cannot issue shell commands, execute arbitrary code, open arbitrary paths, publish externally, or control physical devices. Gateway status remains unverified until a live planning request succeeds.
 
-The current agent is an initial tool-using director, not yet an unrestricted general-purpose agent. Additional tool domains still need dedicated contracts, permissions, verification, and tests: 3D scene-edit tools, Blender automation, rig/animation authoring, paint/UV workflows, video, sound, asset validation, and project builds. These must be added as typed tools rather than arbitrary model-generated commands.
+The agent is a constrained creative director, not an unrestricted general-purpose agent. The first scene tool set handles primitive creation, object transforms/materials, GLB load/export, and basic rig inspection. Advanced Blender sculpt/retopology/UV and animation authoring, painting/UV workflows, video, sound, asset validation, and engine project builds still need dedicated typed tool contracts, runtime integrations, permissions, verification, and tests.
 
 ## Optional online 3D providers
 

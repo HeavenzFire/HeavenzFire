@@ -224,7 +224,7 @@ export function createAvatarStudioServer(options = {}) {
     if (req.method === "POST" && url.pathname === "/api/agent/plan") {
       try {
         const body = await readJson(req);
-        const plan = await planCreativeTask(body.brief, { env, fetchImpl });
+        const plan = await planCreativeTask(body.brief, { env, fetchImpl, assets: await readCatalog(metaDir), scene: body.scene });
         return send(res, 200, { plan });
       } catch (error) { return send(res, error.status || 502, { error: error.message || "agent_plan_failed" }); }
     }
