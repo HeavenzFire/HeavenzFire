@@ -1831,7 +1831,7 @@ test('task scheduler dispatches all 16 roles through the authenticated PeerLink 
     assert.equal(result.results.length, 16);
     assert.ok(result.results.every(item => item.provider === 'peerlink'));
     assert.equal(result.execution.provider, 'peerlink');
-    assert.equal(result.execution.model, 'qwen2.5:0.5b');
+    assert.equal(result.execution.model, 'heavenzfire-qwen');
     assert.equal(result.execution.providerRequestIds.length, 16);
     assert.equal(result.consensus.decision, 0);
     assert.equal(result.state, 'completed');
