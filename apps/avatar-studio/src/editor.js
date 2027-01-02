@@ -254,6 +254,52 @@ export function createAvatarEditor(options = {}) {
     const bone = skinnedMesh.skeleton.bones[Number(index)];
     if (bone) setSelection(bone);
   }
+  function applyAgentAction(action) {
+    if (!action || typeof action !== "object" || typeof action.clientAction !== "string") {
+      throw new TypeError("agent_scene_action_invalid");
+    }
+    const input = action.inputs && typeof action.inputs === "object" && !Array.isArray(action.inputs) ? action.inputs : {};
+    if (action.clientAction === "create_scene_primitive") {
+      return { object: addPrimitive(input.primitive).name };
+    }
+    if (action.clientAction === "transform_selected_object") {
+      if (!selected) throw new Error("Select or create an object before applying a transform.");
+      for (const [axis, value] of Object.entries(input.position || {})) applyTransformInput(axis, value);
+      for (const [axis, value] of Object.entries(input.rotationDegrees || {})) applyTransformInput("r" + axis, value);
+      for (const [axis, value] of Object.entries(input.scale || {})) applyTransformInput("s" + axis, value);
+      selected.updateMatrixWorld(true);
+      updateInspector();
+      if (selectionHelper) selectionHelper.update();
+      return { object: objectDisplayName(selected), transform: "updated" };
+    }
+    if (action.clientAction === "set_selected_material") {
+      if (!selected || !materialTargets().length) throw new Error("Select a mesh with a material before editing its material.");
+      if (input.color !== undefined) applyMaterial("material-color", input.color);
+      if (input.roughness !== undefined) applyMaterial("material-roughness", input.roughness);
+      if (input.metalness !== undefined) applyMaterial("material-metalness", input.metalness);
+      updateInspector();
+      return { object: objectDisplayName(selected), material: "updated" };
+    }
+    if (action.clientAction === "select_rig_bone") {
+      if (!skinnedMesh) throw new Error("Load a rigged GLB before selecting a bone.");
+      const index = skinnedMesh.skeleton.bones.findIndex(bone => bone.name === input.boneName);
+      if (index < 0) throw new Error("Rig bone not found: " + input.boneName);
+      loadBone(String(index));
+      if (element("bone-select")) element("bone-select").value = String(index);
+      return { bone: input.boneName, selected: true };
+    }
+    if (action.clientAction === "set_skeleton_visibility") {
+      if (!skeletonHelper) throw new Error("Load a rigged GLB before changing skeleton visibility.");
+      skeletonHelper.visible = input.visible;
+      if (element("show-skeleton")) element("show-skeleton").checked = input.visible;
+      return { skeletonVisible: input.visible };
+    }
+    if (action.clientAction === "export_scene_glb") {
+      return exportGlb();
+    }
+    throw new Error("Agent scene action is not supported by the browser editor: " + action.clientAction);
+  }
+
   function addPrimitive(type) {
     const spec = primitiveSpec(type);
     primitiveCounts[type] += 1;
@@ -365,7 +411,7 @@ export function createAvatarEditor(options = {}) {
   renderOutliner(); updateInspector();
   setStatus("3D editor ready · add primitives or import a GLB.");
   return Object.freeze({
-    addPrimitive, loadGlb, exportGlb,
+    addPrimitive, loadGlb, exportGlb, applyAgentAction,
     getState: () => ({ objectCount: contentRoot.children.length, hasSelection: Boolean(selected), selectedName: selected ? objectDisplayName(selected) : null, hasRiggedMesh: Boolean(skinnedMesh), boneCount: skinnedMesh?.skeleton.bones.length || 0, animationCount: animations.length, threeRevision: THREE.REVISION }),
     dispose() {
       destroyed = true;
