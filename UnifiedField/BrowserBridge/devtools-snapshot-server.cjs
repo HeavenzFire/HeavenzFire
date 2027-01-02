@@ -199,6 +199,7 @@ function createDevtoolsSnapshotServer(options = {}) {
         extensionOrigin,
         storage: 'local-only',
         inference_upstream: inferenceUrl,
+        inference_model: inferenceModel,
         schema: 'heavenzfire.devtools-snapshot.v1'
       });
     }

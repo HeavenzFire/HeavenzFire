@@ -143,6 +143,7 @@ test('Browser Intelligence static shell is served with reserved layout and cache
     await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
     const health = await request(port, 'GET', '/health');
     assert.equal(health.body.inference_upstream, 'http://127.0.0.1:11820/v1/chat/completions');
+    assert.equal(health.body.inference_model, 'heavenzfire-unified');
     const page = await requestText(port, 'GET', '/intelligence/');
     assert.equal(page.status, 200);
     assert.match(page.headers['content-type'], /text\/html/);
@@ -212,6 +213,17 @@ test('Browser Intelligence proxies bounded streaming inference only to a loopbac
     await new Promise(resolve => upstream.close(resolve));
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('Browser Intelligence launchers support explicit single-provider degraded mode without model substitution', () => {
+  const browserLauncher = fs.readFileSync(path.join(__dirname, 'Start-HeavenzFire-BrowserIntelligence.ps1'), 'utf8');
+  const fabricLauncher = fs.readFileSync(path.join(__dirname, '..', 'InferenceFabric', 'Start-HeavenzFire-InferenceFabric.ps1'), 'utf8');
+  assert.match(browserLauncher, /ValidateSet\('heavenzfire-unified','heavenzfire-fast'\)/);
+  assert.match(browserLauncher, /-AllowDegraded/);
+  assert.match(browserLauncher, /Selected model .* not present in the live Fabric model inventory/);
+  assert.match(browserLauncher, /inference_model/);
+  assert.match(fabricLauncher, /\[switch\]\$AllowDegraded/);
+  assert.match(fabricLauncher, /\$minimumReady = if \(\$AllowDegraded\) \{ 1 \} else \{ 2 \}/);
 });
 
 test('Browser Intelligence refuses a non-loopback inference upstream', () => {
