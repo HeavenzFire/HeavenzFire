@@ -24,6 +24,53 @@ class BrowserEvidenceTests(unittest.TestCase):
     def test_origin_must_be_origin_only(self):
         bad = fixture(); bad["origin"] = "https://example.test/path?token=secret"
         with self.assertRaisesRegex(ValueError, "origin_must_not_include"): validate_record(bad)
+    def test_nested_key_paths_reject_unbounded_or_non_schema_values(self):
+        cases = [
+            {"type": "string", "value": {"message": "private"}},
+            {"type": "string", "value": "x" * 129},
+            {"type": "array", "value": ["x"] * 33},
+            {"type": "object", "value": "not an IndexedDB key path"},
+            {"type": ["unhashable"], "value": "invalid"},
+        ]
+        for key_path in cases:
+            bad = fixture()
+            bad["indexeddb"][0]["stores"][0]["keyPath"] = key_path
+            with self.subTest(key_path=key_path), self.assertRaisesRegex(ValueError, "store_key_path_invalid"):
+                validate_record(bad)
+
+    def test_error_metadata_is_a_fixed_code_not_free_text(self):
+        bad = fixture()
+        bad["observation_error"] = "private message text or token"
+        with self.assertRaisesRegex(ValueError, "error_invalid"):
+            validate_record(bad)
+
+    def test_timestamp_must_be_timezone_aware_iso8601(self):
+        for timestamp in ("yesterday", "2027-01-02T13:00:00", "2027-01-02T99:00:00Z"):
+            bad = fixture()
+            bad["observed_at"] = timestamp
+            with self.subTest(timestamp=timestamp), self.assertRaisesRegex(ValueError, "timestamp"):
+                validate_record(bad)
+
+    def test_origin_arrays_and_nested_schema_types_are_bounded(self):
+        bad = fixture()
+        bad["frame_origins"] = "https://example.test"
+        with self.assertRaisesRegex(ValueError, "frame_origins_invalid"):
+            validate_record(bad)
+        bad = fixture()
+        bad["indexeddb"][0]["stores"][0]["indexes"][0]["name"] = "x" * 129
+        with self.assertRaisesRegex(ValueError, "index_name_invalid"):
+            validate_record(bad)
+
+    def test_invalid_later_record_is_rejected_before_any_ingestion(self):
+        with tempfile.TemporaryDirectory() as d:
+            db, ledger = Path(d)/"knowledge.db", Path(d)/"ledger.jsonl"
+            bad = fixture()
+            bad["observation_error"] = "untrusted free text"
+            with self.assertRaisesRegex(ValueError, "error_invalid"):
+                ingest_browser_evidence([fixture(), bad], db, ledger)
+            self.assertFalse(db.exists())
+            self.assertFalse(ledger.exists())
+
     def test_ingestion_persists_hash_receipts_and_retrievable_schema(self):
         with tempfile.TemporaryDirectory() as d:
             db, ledger = Path(d)/"knowledge.db", Path(d)/"ledger.jsonl"
