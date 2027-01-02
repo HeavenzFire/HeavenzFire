@@ -10,7 +10,7 @@ def _bounded_int(value:Any,name:str,maximum:int=10**12)->int|None:
     return value
 def normalize_browser_observation(observation:dict[str,Any])->dict[str,Any]:
     if not isinstance(observation,dict):raise TypeError("browser_observation_must_be_object")
-    allowed={"tabId","origin","title","observedAt","document","storage","resources"}
+    allowed={"tabId","origin","observedAt","document","storage","resources"}
     if set(observation)-allowed:raise ValueError("browser_observation_contains_unknown_fields")
     tab_id=_bounded_int(observation.get("tabId"),"tab_id",2**31-1)
     if tab_id is None:raise ValueError("tab_id_required")
@@ -20,8 +20,7 @@ def normalize_browser_observation(observation:dict[str,Any])->dict[str,Any]:
     if parsed.scheme not in {"http","https"} or not parsed.hostname or parsed.username or parsed.password:raise ValueError("origin_must_be_credential_free_http_or_https")
     if parsed.path not in {"","/"} or parsed.query or parsed.fragment:raise ValueError("origin_must_not_contain_path_query_or_fragment")
     origin=f"{parsed.scheme}://{parsed.netloc}"
-    title=observation.get("title",""); observed=observation.get("observedAt","")
-    if not isinstance(title,str) or len(title)>500:raise ValueError("invalid_title")
+    observed=observation.get("observedAt","")
     if not isinstance(observed,str) or len(observed)>64:raise ValueError("invalid_observed_at")
     doc=observation.get("document",{}); storage=observation.get("storage",{}); resources=observation.get("resources",{})
     if not all(isinstance(x,dict) for x in (doc,storage,resources)):raise ValueError("observation_sections_must_be_objects")
@@ -41,7 +40,7 @@ def normalize_browser_observation(observation:dict[str,Any])->dict[str,Any]:
         kind=item.get("type")
         if kind not in _TYPES or kind in seen:raise ValueError("invalid_or_duplicate_resource_type")
         seen.add(kind); clean_types.append({"type":kind,"count":_bounded_int(item.get("count"),"resource_count",10**9) or 0,"durationMs":_bounded_int(item.get("durationMs"),"resource_duration") or 0})
-    clean={"schema":"heavenzfire.browser-observation.v1","origin":origin,"title":title,"observed_at":observed,"tab_id":tab_id,"document":{"ready_state":ready,"visibility_state":visibility},"storage":clean_storage,"resources":{"by_type":clean_types},"collection_policy":"metadata_only_no_content_or_credentials"}
+    clean={"schema":"heavenzfire.browser-observation.v1","origin":origin,"observed_at":observed,"tab_id":tab_id,"document":{"ready_state":ready,"visibility_state":visibility},"storage":clean_storage,"resources":{"by_type":clean_types},"collection_policy":"metadata_only_no_content_or_credentials"}
     serialized=json.dumps(clean,sort_keys=True,ensure_ascii=False,separators=(",",":"))
     return {"source_name":"browser-observations/"+parsed.hostname.lower()+"/tab-"+str(tab_id)+".json","content":serialized,"metadata":clean}
 def ingest_browser_observation(service:Any,observation:dict[str,Any])->dict[str,Any]:

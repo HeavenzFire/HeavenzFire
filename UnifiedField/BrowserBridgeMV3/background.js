@@ -19,7 +19,7 @@ async function inspectTab(args){
  const storage=response.storage||{},doc=response.document||{},raw=response.resources?.byType||[];
  const byType=Array.isArray(raw)?raw.slice(0,16).map(x=>({type:String(x.type||'other').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32)||'other',count:Number.isInteger(x.count)&&x.count>=0?x.count:0,durationMs:Number.isFinite(x.durationMs)&&x.durationMs>=0?Math.round(x.durationMs):0})):[];
  await record({tabsInspected:1});
- return {tabId:tab.id,origin:new URL(finalUrl).origin,title:String(response.title||'').slice(0,500),observedAt:String(response.observedAt||new Date().toISOString()),
+ return {tabId:tab.id,origin:new URL(finalUrl).origin,observedAt:String(response.observedAt||new Date().toISOString()),
   document:{readyState:['loading','interactive','complete'].includes(doc.readyState)?doc.readyState:'unknown',visibilityState:['visible','hidden','prerender'].includes(doc.visibilityState)?doc.visibilityState:'unknown'},
   storage:{usageBytes:Number.isSafeInteger(storage.usageBytes)&&storage.usageBytes>=0?storage.usageBytes:null,quotaBytes:Number.isSafeInteger(storage.quotaBytes)&&storage.quotaBytes>=0?storage.quotaBytes:null,indexedDbCount:Number.isSafeInteger(storage.indexedDbCount)&&storage.indexedDbCount>=0?storage.indexedDbCount:null,serviceWorkerCount:Number.isSafeInteger(storage.serviceWorkerCount)&&storage.serviceWorkerCount>=0?storage.serviceWorkerCount:null,serviceWorkerControlled:storage.serviceWorkerControlled===true},resources:{byType}};
 }

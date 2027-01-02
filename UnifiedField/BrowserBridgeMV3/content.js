@@ -14,7 +14,7 @@
    try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();storage={usageBytes:Number.isFinite(e.usage)?Math.max(0,Math.floor(e.usage)):null,quotaBytes:Number.isFinite(e.quota)?Math.max(0,Math.floor(e.quota)):null};}}catch{}
    let indexedDbCount=null;try{if(indexedDB&&typeof indexedDB.databases==='function'){const dbs=await indexedDB.databases();indexedDbCount=Array.isArray(dbs)?dbs.length:null;}}catch{}
    let serviceWorkerCount=null;try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)serviceWorkerCount=(await navigator.serviceWorker.getRegistrations()).length;}catch{}
-   return{ok:true,url:location.href,title:String(document.title||'').slice(0,500),observedAt:new Date().toISOString(),document:{readyState:document.readyState,visibilityState:document.visibilityState},storage:{...storage,indexedDbCount,serviceWorkerCount,serviceWorkerControlled:!!(navigator.serviceWorker&&navigator.serviceWorker.controller)},resources:{byType:Array.from(grouped.values()).slice(0,16)}};
+   return{ok:true,url:location.href,observedAt:new Date().toISOString(),document:{readyState:document.readyState,visibilityState:document.visibilityState},storage:{...storage,indexedDbCount,serviceWorkerCount,serviceWorkerControlled:!!(navigator.serviceWorker&&navigator.serviceWorker.controller)},resources:{byType:Array.from(grouped.values()).slice(0,16)}};
   }catch{return{ok:false,code:'INSPECT_FAILED',message:'Page metadata unavailable.'};}})().then(sendResponse);return true;
  });
 })();

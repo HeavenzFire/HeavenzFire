@@ -6,7 +6,7 @@ from capability_independence.ledger import EvidenceLedger
 from capability_independence.knowledge import KnowledgeStore
 from capability_independence.knowledge_service import KnowledgeService
 def sample():
- return {"tabId":7,"origin":"https://example.test","title":"Status","observedAt":"2027-01-02T13:00:00Z","document":{"readyState":"complete","visibilityState":"visible"},"storage":{"usageBytes":1200,"quotaBytes":9000,"indexedDbCount":2,"serviceWorkerCount":1,"serviceWorkerControlled":True},"resources":{"byType":[{"type":"script","count":4,"durationMs":800}]}}
+ return {"tabId":7,"origin":"https://example.test","observedAt":"2027-01-02T13:00:00Z","document":{"readyState":"complete","visibilityState":"visible"},"storage":{"usageBytes":1200,"quotaBytes":9000,"indexedDbCount":2,"serviceWorkerCount":1,"serviceWorkerControlled":True},"resources":{"byType":[{"type":"script","count":4,"durationMs":800}]}}
 class BrowserObservationTests(unittest.TestCase):
  def test_normalizes_metadata_without_sensitive_values(self):
   v=normalize_browser_observation(sample());self.assertEqual(v["metadata"]["origin"],"https://example.test");self.assertNotIn("resource_url",v["content"]);self.assertEqual(v["metadata"]["storage"]["indexedDbCount"],2)
