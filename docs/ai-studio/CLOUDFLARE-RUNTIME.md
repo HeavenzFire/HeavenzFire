@@ -52,9 +52,9 @@ Open `http://127.0.0.1:8787` and paste the token into the Studio. Do not save th
 - No automatic online fallback. If ComfyUI is offline or its checkpoint is missing, generation fails visibly.
 - This is a local single-user service, not a public multi-user server. Do not bind it to 0.0.0.0 or expose port 8787 to the internet.
 
-## Cloudflare status
+## Provider independence
 
-The original Cloudflare Worker implementation remains in `src/index.js` and `wrangler.toml` as an optional historical prototype, but it is not used by `npm start`. The owned local route is the default. Do not deploy the Cloudflare Worker as the primary inference route.
+The hosted Cloudflare Worker implementation and its deployment configuration have been removed from this application. There is no hosted-inference fallback or provider-specific deployment route in this package.
 
 ## Validation status
 
