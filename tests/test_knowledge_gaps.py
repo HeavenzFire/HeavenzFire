@@ -28,6 +28,16 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(first["hit_rate_at_k"], 0.5)
         self.assertEqual(len(first["receipt_sha256"]), 64)
 
+    def test_graded_beir_style_qrels_are_supported(self):
+        result = evaluate_retrieval(
+            {"q": ["relevant-high", "relevant-low", "noise"]},
+            {"q": {"relevant-high": 3, "relevant-low": 1, "not-retrieved": 2}},
+            k=3,
+        )
+        self.assertEqual(result["query_count"], 1)
+        self.assertGreater(result["ndcg_at_k"], 0.0)
+        self.assertAlmostEqual(result["recall_at_k"], 2 / 3)
+
     def test_invalid_evaluation_inputs_fail_closed(self):
         with self.assertRaisesRegex(ValueError, "query_ids"):
             evaluate_retrieval({"q1": ["a"]}, {"q2": ["a"]})
@@ -35,6 +45,8 @@ class EvaluationTests(unittest.TestCase):
             evaluate_retrieval({"q1": ["a", "a"]}, {"q1": ["a"]})
         with self.assertRaisesRegex(ValueError, "evaluation_k"):
             evaluate_retrieval({"q1": ["a"]}, {"q1": ["a"]}, 0)
+        with self.assertRaisesRegex(ValueError, "graded_qrels"):
+            evaluate_retrieval({"q": ["a"]}, {"q": {"a": float("nan")}})
 
     def test_duckdb_summary_requires_valid_ledger(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -108,6 +120,8 @@ class CapacityTests(unittest.TestCase):
     def test_capacity_rejects_non_loopback_service_urls(self):
         with self.assertRaisesRegex(ValueError, "loopback"):
             capacity_snapshot(qdrant_url="http://example.com:6333")
+        with self.assertRaisesRegex(ValueError, "loopback"):
+            capacity_snapshot(qdrant_url="http://127.0.0.1:6333/unexpected")
 
 
 class ReceiptTests(unittest.TestCase):
@@ -115,18 +129,23 @@ class ReceiptTests(unittest.TestCase):
         ledger = EvidenceLedger(path)
         run_id, attempt_id = "run-fixture", "attempt-fixture"
         chunk_id, source_digest = "a" * 64, "b" * 64
+        model_digest = "e" * 64
         output_digest, answer_digest = "c" * 64, "d" * 64
         start = ledger.append({
             "kind": "brain_inference_started", "run_id": run_id, "attempt_id": attempt_id,
-            "model_id": "fixture-model", "lane": "local_llama_cpp",
+            "model_id": "fixture-model", "model_identity_sha256": model_digest,
+            "lane": "local_llama_cpp",
         })
         response = ledger.append({
             "kind": "brain_inference_response", "run_id": run_id, "attempt_id": attempt_id,
-            "model_id": "fixture-model", "lane": "local_llama_cpp", "output_sha256": output_digest,
+            "model_id": "fixture-model", "model_identity_sha256": model_digest,
+            "lane": "local_llama_cpp", "output_sha256": output_digest,
+            "start_receipt_hash": start["record_hash"],
         })
         ledger.append({
             "kind": "brain_answer_verified", "run_id": run_id, "attempt_id": attempt_id,
-            "model_id": "fixture-model", "lane": "local_llama_cpp", "output_sha256": output_digest,
+            "model_id": "fixture-model", "model_identity_sha256": model_digest,
+            "lane": "local_llama_cpp", "output_sha256": output_digest,
             "answer_sha256": answer_digest, "citations": [chunk_id], "chunk_ids": [chunk_id],
             "source_sha256s": [source_digest], "inference_start_receipt_hash": start["record_hash"],
             "inference_response_receipt_hash": response["record_hash"],
@@ -145,10 +164,15 @@ class ReceiptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             ledger = self._ledger_with_verified_answer(Path(folder) / "ledger.jsonl")
             records = ledger.records()
-            records[-1]["event"]["citations"] = ["e" * 64]
+            records[-1]["event"]["citations"] = ["f" * 64]
             result = verify_brain_receipts(records)
             self.assertFalse(result["all_verified"])
             self.assertEqual(result["invalid_answer_count"], 1)
+
+    def test_empty_answer_set_is_not_reported_as_verified(self):
+        result = verify_brain_receipts([])
+        self.assertFalse(result["all_verified"])
+        self.assertEqual(result["status"], "no_verified_answers")
 
     def test_composite_receipt_reads_sqlite_read_only_and_verifies_ledger(self):
         with tempfile.TemporaryDirectory() as folder:
