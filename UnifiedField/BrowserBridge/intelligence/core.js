@@ -1,6 +1,46 @@
 const bootStarted = performance.now();
 const runtimeState = document.getElementById('runtime-state');
 const boot = { startedAt: bootStarted, firstFrameAt: 0 };
+const metrics = { cls: 0, longTasks: 0 };
+let clsSessionValue = 0;
+let clsSessionStart = 0;
+let clsLastShift = 0;
+function publishMetrics() {
+  window.dispatchEvent(new CustomEvent('hf:metrics', { detail: { ...metrics } }));
+}
+if ('PerformanceObserver' in window) {
+  const supported = PerformanceObserver.supportedEntryTypes || [];
+  if (supported.includes('layout-shift')) {
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          if (entry.hadRecentInput) continue;
+          const startsNewSession = !clsLastShift ||
+            entry.startTime - clsLastShift >= 1000 ||
+            entry.startTime - clsSessionStart >= 5000;
+          if (startsNewSession) {
+            clsSessionValue = entry.value;
+            clsSessionStart = entry.startTime;
+          } else {
+            clsSessionValue += entry.value;
+          }
+          clsLastShift = entry.startTime;
+          metrics.cls = Math.max(metrics.cls, clsSessionValue);
+        }
+        publishMetrics();
+      }).observe({ type: 'layout-shift', buffered: true });
+    } catch {}
+  }
+  if (supported.includes('longtask')) {
+    try {
+      new PerformanceObserver(list => {
+        metrics.longTasks += list.getEntries().length;
+        publishMetrics();
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {}
+  }
+}
+window.__HF_INTELLIGENCE_METRICS__ = metrics;
 let worker;
 let channel;
 let networkState = 'starting';
