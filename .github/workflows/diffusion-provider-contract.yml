@@ -21,5 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check InferenceFabric and compatibility gateway syntax
+        run: |
+          node --check UnifiedField/InferenceFabric/diffusion-provider.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-inference-fabric.cjs
+          node --check UnifiedField/InferenceFabric/heavenzfire-ai-gateway.cjs
       - name: Run offline provider tests
         run: node --test UnifiedField/InferenceFabric/diffusion-provider.test.cjs
