@@ -26,7 +26,8 @@ class HuggingFaceLTXSpaceEngine:
     DEFAULT_SPACE = "Lightricks/ltx-video-distilled"
     MAX_FREE_DURATION_SECONDS = 7.0
     RESERVED_GPU_SECONDS = 60
-    QUOTA_MULTIPLIER = 2
+    GPU_PROFILE = "large (Space default)"
+    QUOTA_MULTIPLIER = 1
 
     def __init__(self, config: Any, *, client_factory: Callable[..., Any] | None = None):
         self.config = config
@@ -61,7 +62,7 @@ class HuggingFaceLTXSpaceEngine:
             "available": not blockers,
             "blockers": blockers,
             "remote_status": "not-probed; checked at job execution",
-            "gpu_profile": "xlarge ZeroGPU",
+            "gpu_profile": self.GPU_PROFILE,
             "quota_cost_multiplier": self.QUOTA_MULTIPLIER,
             "reserved_gpu_seconds_per_short_job": self.RESERVED_GPU_SECONDS,
             "anonymous_daily_quota_seconds": 120,
@@ -304,7 +305,7 @@ class HuggingFaceLTXSpaceEngine:
                 "space_id": self.space_id,
                 "space_api": api_name,
                 "framework": "Gradio Spaces API",
-                "gpu": "Hugging Face ZeroGPU xlarge",
+                "gpu": "Hugging Face ZeroGPU large (default)",
                 "gpu_quota_multiplier": self.QUOTA_MULTIPLIER,
                 "reserved_gpu_seconds": self.RESERVED_GPU_SECONDS,
                 "effective_duration_seconds": effective_duration,

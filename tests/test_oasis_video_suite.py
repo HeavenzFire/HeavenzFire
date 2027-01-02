@@ -291,6 +291,9 @@ class HostedVideoSpaceTests(unittest.TestCase):
         self.assertEqual(client.joined[0]["data"][6], "text-to-video")
         self.assertFalse(client.joined[0]["data"][10])
         self.assertEqual(result["space_api"], "text_to_video")
+        self.assertEqual(result["gpu"], "Hugging Face ZeroGPU large (default)")
+        self.assertEqual(result["gpu_quota_multiplier"], 1)
+        self.assertEqual(result["reserved_gpu_seconds"], 60)
         self.assertEqual(output.read_bytes()[4:8], b"ftyp")
         self.assertIn("zero-gpu-inference-started", [phase for _, phase in phases])
         api_calls = [call for call in client.calls if "/config" in call[1] or "/queue/" in call[1]]
