@@ -40,6 +40,7 @@ export function init(port, boot) {
   const renderPerformanceMetrics = () => {
     $('cls-value').textContent = Number(metrics.cls || 0).toFixed(3);
     $('long-task-value').textContent = String(metrics.longTasks || 0);
+    $('lcp-value').textContent = Number.isFinite(metrics.lcp) ? Math.round(metrics.lcp) + ' ms' : 'pending';
   };
 
   function flushOutput() {
