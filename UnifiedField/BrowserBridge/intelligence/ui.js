@@ -67,12 +67,18 @@ export function init(port, boot) {
     if (parsed.error) $('request-state').textContent = parsed.error;
   }
   function finishUi(status, detail) {
+    const completedId = activeId;
     const parsed = parseSseText(sseBuffer, true);
     sseBuffer = '';
     if (parsed.output) pendingOutput += parsed.output;
     flushOutput();
     if (detail) $('result').textContent = detail;
     $('request-state').textContent = status;
+    if (status === 'Completed' && completedId) {
+      window.__HF_INTELLIGENCE_CHANNEL__?.postMessage({
+        type: 'GENERATION_COMPLETE', id: completedId, at: Date.now()
+      });
+    }
     if (inferenceStarted) $('inference-value').textContent = Math.round(performance.now() - inferenceStarted) + ' ms';
     $('submit-query').disabled = false;
     $('cancel-query').disabled = true;
@@ -124,6 +130,14 @@ export function init(port, boot) {
     }
   };
 
+  window.addEventListener('hf:cross-tab', event => {
+    if (!activeId && event.detail?.type === 'GENERATION_COMPLETE') {
+      $('request-state').textContent = 'Another tab completed a generation';
+    }
+  });
+  window.addEventListener('hf:runtime-error', event => {
+    $('request-state').textContent = 'Runtime degraded: ' + event.detail.message;
+  });
   $('query-form').addEventListener('submit', event => {
     event.preventDefault();
     const content = $('query').value.trim();
