@@ -1,23 +1,20 @@
 export const MODEL_ID = "@cf/black-forest-labs/flux-1-schnell";
 export const DAILY_GENERATION_LIMIT = 50;
+export const MAX_ASSET_BYTES = 4 * 1024 * 1024;
+export const MAX_TOTAL_STORAGE_BYTES = 4 * 1024 * 1024 * 1024;
+export const MAX_STORED_ASSETS = 1000;
 
 export function parseGenerateInput(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new TypeError("Request body must be a JSON object");
-  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Request body must be a JSON object");
   const prompt = typeof value.prompt === "string" ? value.prompt.trim() : "";
   if (!prompt) throw new TypeError("Prompt is required");
   if (prompt.length > 2048) throw new RangeError("Prompt must be 2048 characters or fewer");
   const steps = value.steps === undefined ? 4 : value.steps;
-  if (!Number.isInteger(steps) || steps < 1 || steps > 4) {
-    throw new RangeError("Steps must be an integer from 1 to 4");
-  }
+  if (!Number.isInteger(steps) || steps < 1 || steps > 4) throw new RangeError("Steps must be an integer from 1 to 4");
   let seed = null;
   if (value.seed !== undefined && value.seed !== null && value.seed !== "") {
     seed = value.seed;
-    if (!Number.isSafeInteger(seed) || seed < 0 || seed > 2147483647) {
-      throw new RangeError("Seed must be an integer from 0 to 2147483647");
-    }
+    if (!Number.isSafeInteger(seed) || seed < 0 || seed > 2147483647) throw new RangeError("Seed must be an integer from 0 to 2147483647");
   }
   return { prompt, steps, seed };
 }
