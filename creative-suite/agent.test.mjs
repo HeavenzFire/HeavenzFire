@@ -142,3 +142,21 @@ test('failed execution still consumes quota and cannot be retried for free', asy
   await assert.rejects(agent.submit({ userId: 'u', operation: 'text-to-image',
     prompt: '', parameters: {}, idempotencyKey: 'quota-00002' }), e => e.code === 'DAILY_QUOTA');
 });
+
+test('persists receipts, idempotency and quota accounting across restart', async t => {
+  const { agent, root } = await fixture(t);
+  const args = { userId: 'persistent-user', operation: 'text-to-image',
+    prompt: 'persist me', parameters: {}, idempotencyKey: 'persist-0001' };
+  const first = await agent.submit(args);
+  const done = await waitFor(agent, first.id);
+  assert.equal(done.status, 'completed');
+  const restarted = new CreativeAgent({
+    storageRoot: root,
+    measureResources: async () => ({ freeRamBytes: 4e9, freeVramBytes: 2e9 }),
+    adapters: { image: { async execute() { throw new Error('must not replay'); } } }
+  });
+  await restarted.initialize();
+  assert.equal(restarted.getJob(first.id, 'persistent-user').status, 'completed');
+  assert.equal((await restarted.submit(args)).id, first.id);
+  assert.equal(restarted.listJobs().length, 1);
+});
