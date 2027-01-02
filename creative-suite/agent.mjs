@@ -86,9 +86,11 @@ export class CreativeAgent {
       const saved = JSON.parse(raw);
       for (const job of saved.jobs ?? []) {
         if (!job || typeof job.id !== 'string' || typeof job.userId !== 'string') continue;
+        job.durable = true;
         this.#jobs.set(job.id, job);
         this.#idempotency.set(job.userId + ':' + job.idempotencyKey, job.id);
         if (['queued', 'running'].includes(job.status)) {
+          job.durable = false;
           job.status = 'failed';
           job.error = 'Interrupted by agent restart; not automatically replayed.';
           job.completedAt = nowIso();
@@ -120,13 +122,14 @@ export class CreativeAgent {
   listJobs({ userId } = {}) {
     return [...this.#jobs.values()]
       .filter(job => !userId || job.userId === userId)
-      .map(({ userId: _private, ...job }) => structuredClone(job));
+      .map(({ userId: _private, durable, ...job }) => structuredClone({ ...job, status: durable === false ? 'committing' : job.status }));
   }
 
   getJob(jobId, userId) {
     const job = this.#jobs.get(jobId);
     if (!job || (userId && job.userId !== userId)) return null;
-    const { userId: _private, ...visible } = job;
+    const { userId: _private, durable, ...visible } = job;
+    if (durable === false) visible.status = 'committing';
     return structuredClone(visible);
   }
 
@@ -177,12 +180,13 @@ export class CreativeAgent {
       id: randomUUID(), userId, operation, adapter: policy.adapter,
       status: 'queued', quotaUnits: policy.units, createdAt: nowIso(),
       updatedAt: nowIso(), prompt, parameters: structuredClone(parameters),
-      idempotencyKey: key, error: null, receiptId: null
+      idempotencyKey: key, error: null, receiptId: null, durable: false
     };
     this.#jobs.set(job.id, job);
     this.#idempotency.set(idem, job.id);
     this.#queue.push(job.id);
     await this.#persistState();
+    job.durable = true;
     queueMicrotask(() => this.#drain());
     return this.getJob(job.id, userId);
   }
@@ -236,11 +240,13 @@ export class CreativeAgent {
         const job = this.#jobs.get(id);
         if (!job || job.status !== 'queued') continue;
         this.#active = id;
+        job.durable = false;
         job.status = 'running';
         job.startedAt = nowIso();
         job.updatedAt = job.startedAt;
         try {
           await this.#persistState();
+          job.durable = true;
           const adapter = this.#adapters.get(job.adapter);
           if (!adapter || typeof adapter.execute !== 'function') {
             throw new Error('Required adapter is not installed');
@@ -251,6 +257,7 @@ export class CreativeAgent {
             prompt: job.prompt, parameters: structuredClone(job.parameters)
           });
           const receipt = await this.#commitOutput(job, result, adapter.backend ?? job.adapter);
+          job.durable = false;
           job.status = 'completed';
           job.receiptId = receipt.id;
           job.completedAt = nowIso();
@@ -263,7 +270,9 @@ export class CreativeAgent {
         } finally {
           job.updatedAt = nowIso();
           this.#active = null;
+          job.durable = false;
           await this.#persistState();
+          job.durable = true;
         }
       }
     } finally {
@@ -324,7 +333,7 @@ export class CreativeAgent {
     const snapshot = JSON.stringify({
       schema: 'heavenzfire.creative.agent-state.v1',
       savedAt: nowIso(),
-      jobs: [...this.#jobs.values()]
+      jobs: [...this.#jobs.values()].map(({ durable, ...job }) => job)
     }, null, 2) + '\n';
     this.#persistChain = this.#persistChain.then(async () => {
       const temp = this.#stateFile + '.' + randomUUID() + '.tmp';
