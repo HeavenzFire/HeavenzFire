@@ -29,8 +29,11 @@ test('creates only jobs bound to registered handlers and persists them', async (
     });
     assert.equal(job.state, 'scheduled');
     assert.equal(job.enabled, true);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'jobs.jsonl'), 'utf8').trim().split('\n').at(-1)).task.id, job.id);
-    const reopened = createTasker({
+    const journalRecord = JSON.parse(fs.readFileSync(path.join(dir, 'jobs.jsonl'), 'utf8').trim().split(/\r?\n/).at(-1));
+    assert.equal(journalRecord.taskId, job.id);
+    assert.match(journalRecord.payloadSha256, /^[a-f0-9]{64}$/);
+    assert.equal(Object.prototype.hasOwnProperty.call(journalRecord, 'task'), false);
+    assert.equal(fs.readdirSync(path.join(dir, 'jobs.jsonl.payloads')).length, 1);    const reopened = createTasker({
       ledgerPath: path.join(dir, 'jobs.jsonl'),
       now: () => 1_800_000_000_000,
       handlers: { 'test.echo': async payload => ({ echoed: payload.value }) }

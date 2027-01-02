@@ -1,6 +1,20 @@
 name: HeavenzFire Cloud Agent Orchestrator
 
 on:
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - '.github/workflows/cloud-agent-orchestrator.yml'
+      - 'UnifiedField/LocalOrchestrator/cloud-runner.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.cjs'
+      - 'UnifiedField/LocalOrchestrator/orchestrator.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-agent.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-agent.test.cjs'
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime.cjs'
+      - 'UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs'
+      - 'UnifiedField/AgentHive/workflow-permissions.test.cjs'
   workflow_dispatch:
     inputs:
       goal:
@@ -13,39 +27,86 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: read
+# This workflow uses anonymous HTTPS fetches for source and does not call the
+# GitHub API. No GITHUB_TOKEN permission is required by any job.
+permissions: {}
 
 concurrency:
   group: heavenzfire-cloud-orchestrator-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Orchestrator syntax and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.24.0'
+
+      - name: Run workflow least-privilege policy tests
+        run: node --test UnifiedField/AgentHive/workflow-permissions.test.cjs
+
+      - name: Check orchestrator runtime syntax
+        run: |
+          node --check UnifiedField/LocalOrchestrator/cloud-runner.cjs
+          node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
+          node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
+          node --check UnifiedField/LocalOrchestrator/worker-agent.cjs
+          node --check UnifiedField/LocalOrchestrator/deterministic-runtime.cjs
+
+      - name: Test orchestration, worker, and deterministic runtime
+        run: |
+          node --test --test-timeout=120000 \
+            UnifiedField/LocalOrchestrator/orchestrator.test.cjs \
+            UnifiedField/LocalOrchestrator/worker-agent.test.cjs \
+            UnifiedField/LocalOrchestrator/deterministic-runtime.test.cjs
+
   approval-required:
     if: ${{ inputs.approve_execution != true }}
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - name: Require explicit execution approval
         run: |
           echo "No agent tasks were dispatched."
-          echo "Re-run this workflow and set approve_execution=true after reviewing the goal."
+          echo "Validation completed; remote execution requires a separate approved workflow dispatch."
 
   orchestrate:
-    if: ${{ inputs.approve_execution == true && github.ref == 'refs/heads/main' }}
-    environment: heavenzfire-cloud-orchestrator
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    needs: validate
+    # Repository checkout uses a shallow non-recursive fetch because the repository
+    # contains an orphan gitlink without a .gitmodules URL; actions/checkout cleanup
+    # fails while enumerating that malformed submodule metadata.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: main
-          persist-credentials: false
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: '22.24.0'
 
       - name: Validate cloud connection settings
         env:
@@ -53,12 +114,17 @@ jobs:
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+        shell: bash
         run: |
+          set -euo pipefail
           test -n "$HF_PEERLINK_URL"
-          test -n "$HF_PEERLINK_TOKEN"
+          if [[ -z "${HF_PEERLINK_TOKEN//[[:space:]]/}" ]]; then
+            echo "::error::HF_PEERLINK_TOKEN is unset or whitespace-only. Configure a valid repository Actions secret; the value is never printed."
+            exit 1
+          fi
           test -n "$TS_OAUTH_CLIENT_ID"
           test -n "$TS_OAUTH_SECRET"
-          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1)"
+          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || !u.hostname.endsWith('.ts.net') || !['/','/mcp','/mcp/'].includes(u.pathname) || u.username || u.password || u.search || u.hash) process.exit(1)"
 
       - name: Join private tailnet
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
@@ -67,6 +133,56 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:github-actions
 
+      - name: Verify ephemeral runner tailnet identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          tailscale status --json | node -e "
+            let input='';
+            process.stdin.on('data', chunk => input += chunk);
+            process.stdin.on('end', () => {
+              const status = JSON.parse(input);
+              const self = status.Self || {};
+              if (self.Online !== true || !Array.isArray(self.Tags) || !self.Tags.includes('tag:github-actions')) {
+                process.stderr.write('tailscale_runner_tag_or_online_check_failed\\n');
+                process.exit(1);
+              }
+              process.stdout.write(JSON.stringify({online:self.Online, tags:self.Tags}) + '\\n');
+            });
+          "
+
+      - name: Verify PeerLink hub identity and worker availability
+        env:
+          HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const raw = process.env.HF_PEERLINK_URL;
+          const base = new URL(raw);
+          if (base.pathname === '/mcp' || base.pathname === '/mcp/') base.pathname = '/';
+          const response = await fetch(new URL('/health', base), {
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000)
+          });
+          if (!response.ok) throw new Error('peerlink_health_http_' + response.status);
+          const health = await response.json();
+          if (health.ok !== true || health.service !== 'heavenzfire-peerlink-hub') {
+            throw new Error('peerlink_hub_identity_mismatch');
+          }
+          if (!Number.isInteger(health.peers_online) || health.peers_online < 1) {
+            throw new Error('peerlink_no_online_workers');
+          }
+          if (health.worker_isolation_attested !== true) {
+            throw new Error('peerlink_worker_isolation_not_attested');
+          }
+          process.stdout.write(JSON.stringify({
+            service: health.service,
+            peers_online: health.peers_online,
+            active_leases: Number.isInteger(health.active_leases) ? health.active_leases : null
+          }) + '\n');
+          NODE
+
       - name: Run approved cloud orchestration
         env:
           HF_CLOUD_GOAL: ${{ inputs.goal }}
@@ -74,4 +190,4 @@ jobs:
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
-        run: node UnifiedField/LocalOrchestrator/cloud-runner.cjs
+        run: HF_PEERLINK_URL="${HF_PEERLINK_URL%/mcp}" node UnifiedField/LocalOrchestrator/cloud-runner.cjs

@@ -89,10 +89,10 @@ async function workerMain(args) {
       const temporary = target + '.' + process.pid + '.tmp';
       await fs.promises.writeFile(temporary, JSON.stringify(record) + '\n', { mode: 0o600, flag: 'wx' });
       await fs.promises.rename(temporary, target);
-      registry.completeTask({ workerId, taskId: task.taskId, leaseToken: token, outputSha256, evidenceRef: path.basename(target) });
+      registry.completeTask({ workerId, taskId: task.taskId, leaseToken: token, fenceGeneration: task.fenceGeneration, outputSha256, evidenceRef: path.basename(target) });
       appendEvent(eventLog + '.measure', { type: 'handler_finish', taskId: task.taskId, workerId, outputSha256 });
     } catch (error) {
-      try { registry.failTask({ workerId, taskId: task.taskId, leaseToken: token, reason: String(error.message || error).slice(0, 300), retryable: false }); } catch {}
+      try { registry.failTask({ workerId, taskId: task.taskId, leaseToken: token, fenceGeneration: task.fenceGeneration, reason: String(error.message || error).slice(0, 300), retryable: false }); } catch {}
       appendEvent(eventLog + '.measure', { type: 'handler_error', taskId: task.taskId, workerId });
       process.stderr.write('HANDLER_FAILED=' + String(error.message || error).slice(0, 200) + '\n');
     }
@@ -167,7 +167,7 @@ async function runPilot({ workers, tasks, iterations = 64, timeoutMs = 120000, r
     const task = taskById.get(record.taskId);
     return task && task.status === 'completed' && record.status === expectedStatus &&
       (!sandboxed || record.isolation === 'docker-container-network-disabled-readonly-staged-workspace') &&
-      record.taskPayloadSha256 === sha(task.goal) && record.handler === HANDLER &&
+      record.taskPayloadSha256 === task.inputSha256 && record.handler === HANDLER &&
       record.outputSha256 === sha(record.output) && task.result && task.result.outputSha256 === record.outputSha256;
   });
   const startIds = measured.filter(event => event.type === 'handler_start').map(event => event.taskId);

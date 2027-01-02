@@ -110,7 +110,7 @@ async function runTask(taskInput, options) {
     } else {
       let launchError;
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-browser-task-'));
+        profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-browser-task-' + process.pid + '-' + started + '-'));
         try {
           browser = await puppeteer.launch({
             executablePath: findEdge(),

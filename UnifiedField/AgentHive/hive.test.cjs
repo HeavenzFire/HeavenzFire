@@ -2,8 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
+const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
 const { createAgentHive, stableRunId } = require('./hive.cjs');
+const { createFailClosedAdmissionConfiguration } = require('./cloud-hive-runner.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
 const { RISK } = require('../FieldCore/autonomy-core.cjs');
 
@@ -31,6 +32,37 @@ const backends = [
   { id: 'local-a', kind: 'local', model: 'model-a', state: 'healthy', capabilities: ['chat'], maxParallel: 2, priority: 1 },
   { id: 'local-b', kind: 'local', model: 'model-b', state: 'healthy', capabilities: ['chat'], maxParallel: 2, priority: 2 }
 ];
+
+test('cloud runner cannot dispatch remote roles before verified isolation and signed admission exist', async () => {
+  let calls = 0;
+  const admission = createFailClosedAdmissionConfiguration({
+    HF_AUTONOMY_ENABLED: 'true',
+    HF_AUTONOMY_KILL_SWITCH: 'false',
+    HF_CLOUD_REMAINING_ENERGY_WH: '100',
+    HF_CLOUD_REMAINING_RUNTIME_MS: '120000',
+    HF_CLOUD_ROLE_ESTIMATED_ENERGY_WH: '1',
+    HF_CLOUD_ROLE_ESTIMATED_RUNTIME_MS: '1000'
+  });
+  const hive = createAgentHive({
+    ...admission,
+    allowRemote: true,
+    invokeRole: async () => { calls++; return { output: 'must not run' }; }
+  });
+  const remoteBackend = [{
+    id: 'peerlink-cloud', kind: 'remote', model: 'model-r',
+    state: 'healthy', capabilities: ['chat'], maxParallel: 16, priority: 1
+  }];
+  await assert.rejects(
+    hive.run({
+      goal: 'cloud admission must remain closed without isolation proof',
+      backends: remoteBackend,
+      approved: true,
+      approvalId: 'human-approval-cloud-01'
+    }),
+    /autonomy_admission_abstain:execution_isolation_unverified/
+  );
+  assert.equal(calls, 0);
+});
 
 test('requires a trusted admission-context provider before creating the Hive', () => {
   assert.throws(() => createAgentHive({ autonomyPolicy: AUTONOMY_POLICY, invokeRole: async () => ({ output: 'must not run' }) }), /trusted_admission_context_provider_required/);
@@ -267,4 +299,35 @@ test('dispatch admission approval ID must match the active run approval', async 
   });
   assert.equal(calls, 0);
   assert.equal(report.completedRoles, 0);
+});
+
+
+test('mandatory identity authorization cannot be omitted at Hive construction', () => {
+  assert.throws(() => createAgentHive({
+    autonomyPolicy: AUTONOMY_POLICY,
+    resolveAdmissionContext: async () => ADMISSION_CONTEXT,
+    requireIdentityAuthorization: true,
+    invokeRole: async () => ({ output: 'must not run' })
+  }), /identity_dispatch_authorizer_required/);
+});
+
+test('identity authorization abstention produces zero worker invocations', async () => {
+  let calls = 0;
+  const hive = createTestHive({
+    requireIdentityAuthorization: true,
+    authorizeDispatch: async request => ({
+      decision: 0,
+      taskId: request.taskId,
+      approvalId: request.approvalId,
+      label: 'abstain',
+      reasons: ['identity_attestation_missing']
+    }),
+    invokeRole: async () => { calls++; return { output: 'must not run' }; }
+  });
+  const report = await hive.run({ goal: 'identity gate zero invocation proof', backends });
+  assert.equal(calls, 0);
+  assert.equal(report.completedRoles, 0);
+  assert.equal(report.failedRoles, ROLES.length);
+  assert.ok(report.results.every(item => item.state === 'blocked' || item.state === 'failed'));
+  assert.ok(report.results.some(item => item.admission && item.admission.decision === 0));
 });

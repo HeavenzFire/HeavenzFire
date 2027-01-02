@@ -13,6 +13,9 @@ on:
       - main
       - feat/shared-task-contract-v1
 
+permissions:
+  contents: read
+
 jobs:
   task-inbox:
     runs-on: ubuntu-latest

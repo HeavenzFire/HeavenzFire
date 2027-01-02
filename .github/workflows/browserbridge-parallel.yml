@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/hive-orchestrator-ready
     paths:
       - "UnifiedField/BrowserBridge/**"
       - "UnifiedField/QuantumLab/**"
@@ -17,6 +18,8 @@ on:
       - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
+      - ".github/workflows/multi-os-browser-platform.yml"
+      - ".github/workflows/tasker.yml"
   pull_request:
     paths:
       - "UnifiedField/BrowserBridge/**"
@@ -31,6 +34,8 @@ on:
       - "UnifiedField/unified-field-repository-registry.json"
       - "UnifiedField/PARALLEL-TEST-FABRIC.md"
       - ".github/workflows/browserbridge-parallel.yml"
+      - ".github/workflows/multi-os-browser-platform.yml"
+      - ".github/workflows/tasker.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"
@@ -40,7 +45,8 @@ permissions:
 
 concurrency:
   group: unifiedfield-test-fabric-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve an in-flight exact-SHA verification when parallel instances push newer commits.
+  cancel-in-progress: false
 
 jobs:
   browser-contracts:
@@ -52,13 +58,20 @@ jobs:
       max-parallel: 6
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node: [22, 24]
+        node: ['24.24.0', '26.15.1']
     defaults:
       run:
         shell: bash
         working-directory: UnifiedField/BrowserBridge
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check out exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Verify checked-out candidate SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: ${{ matrix.node }}
@@ -82,6 +95,16 @@ jobs:
           fi
           cat test-results.txt
           exit "$result"
+      - name: Record exact candidate test evidence
+        if: success()
+        run: |
+          {
+            echo '### BrowserBridge contract matrix result'
+            echo "- PR head SHA: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "- Tested commit SHA: $GITHUB_SHA"
+            echo "- Runner: \`${{ matrix.os }}\`"
+            echo "- Node: \`$(node --version)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload contract evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -102,7 +125,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '24.24.0'
           cache: npm
           cache-dependency-path: UnifiedField/BrowserBridge/package-lock.json
       - name: Locate Microsoft Edge
@@ -141,7 +164,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '22.24.0'
       - name: Run QuantumLab regression suites
         shell: bash
         run: |
@@ -169,7 +192,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '22.24.0'
       - name: Run FieldCore contract tests
         shell: bash
         run: |
@@ -197,7 +220,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '22.24.0'
       - name: Run PeerLink and AGQI tests
         shell: bash
         run: |
@@ -225,7 +248,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '22.24.0'
       - name: Run local orchestrator tests
         shell: bash
         run: |
@@ -283,7 +306,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '22.24.0'
       - name: Test inventory and registry invariants
         shell: bash
         run: |
@@ -331,7 +354,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 22
+          node-version: '22.24.0'
       - name: Test repository catalog logic
         shell: bash
         run: |

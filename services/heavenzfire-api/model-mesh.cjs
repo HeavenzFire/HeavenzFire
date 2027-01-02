@@ -8,7 +8,7 @@ const DEFAULT_TARGETS = Object.freeze([
 ]);
 
 function tokenSet(value) {
-  return new Set(String(value).toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').split(/\\s+/).filter(token => token.length > 3));
+  return new Set(String(value).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(token => token.length > 3));
 }
 
 function agreementScores(states) {
@@ -74,10 +74,10 @@ async function runMesh({ prompt, mode = 'collapse-consensus', targets = DEFAULT_
   if (mode === 'superposition' || ranked.length === 0) {
     return { mode, states: ranked, failed, totalLatencyMs: Date.now() - started, interpretation: 'Classical parallel evaluation; agreement is lexical Jaccard similarity, not quantum interference or calibrated probability.' };
   }
-  const context = ranked.map(state => '[MODEL ' + state.target + ' | lexical_agreement=' + state.agreement + ']\\n' + state.text).join('\\n\\n---\\n\\n');
+  const context = ranked.map(state => '[MODEL ' + state.target + ' | lexical_agreement=' + state.agreement + ']\n' + state.text).join('\n\n---\n\n');
   const synthesis = await dispatch(synthProvider, synthModel, [
     { role: 'system', content: 'Synthesize independent model responses. Agreement is only a lexical similarity heuristic, not proof. Preserve disagreement, identify unsupported claims, and do not invent consensus.' },
-    { role: 'user', content: 'Original prompt:\\n' + prompt + '\\n\\nIndependent model responses:\\n' + context }
+    { role: 'user', content: 'Original prompt:\n' + prompt + '\n\nIndependent model responses:\n' + context }
   ], 1200);
   const output = typeof synthesis === 'string' ? synthesis : synthesis?.text;
   return { mode, collapsedOutput: String(output || ''), states: ranked, failed, totalLatencyMs: Date.now() - started, synthesis: { provider: synthProvider, model: synthModel }, interpretation: 'Classical parallel evaluation plus lexical-agreement ranking and model synthesis; not quantum computation.' };

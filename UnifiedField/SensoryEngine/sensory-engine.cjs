@@ -10,7 +10,7 @@ const MODALITIES = Object.freeze({
   vestibular: { unit: 'm/s2_and_rad/s', targetHz: 100, maxAgeMs: 100 }
 });
 const SOURCES = new Set(['hardware', 'browser', 'simulation', 'emulation', 'derived']);
-const STATUSES = new Set(['available', 'unavailable', 'permission_required', 'denied', 'error', 'stale']);
+const STATUSES = new Set(['available', 'unavailable', 'permission_required', 'denied', 'revoked', 'error', 'stale']);
 const MAX_PAYLOAD_BYTES = 8192;
 const MAX_EVENTS = 512;
 const MAX_OBSERVATIONS = 512;
@@ -52,6 +52,14 @@ function createSensoryEngine(options = {}) {
     if (!Object.hasOwn(MODALITIES, modality)) return { ok: false, error: 'modality_unsupported' };
     if (typeof sensorId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(sensorId)) return { ok: false, error: 'sensor_id_invalid' };
     if (!SOURCES.has(source)) return { ok: false, error: 'source_invalid' };
+    if (!['granted', 'not_applicable', 'denied', 'revoked'].includes(consent)) return { ok: false, error: 'consent_status_invalid' };
+    if (consent === 'denied' || consent === 'revoked') return { ok: false, error: 'consent_not_active' };
+    if ((source === 'browser' || source === 'hardware') && consent !== 'granted') return { ok: false, error: 'explicit_consent_required' };
+    if (source === 'browser') {
+      const device = modality === 'vision' ? 'camera' : modality === 'hearing' ? 'microphone' : null;
+      if (!device) return { ok: false, error: 'browser_modality_unsupported' };
+      if (permissions[device] !== 'granted') return { ok: false, error: 'browser_permission_not_granted' };
+    }
     if (!finite(confidence) || confidence < 0 || confidence > 1) return { ok: false, error: 'confidence_out_of_range' };
     if (typeof unit !== 'string' || unit.length < 1 || unit.length > 48) return { ok: false, error: 'unit_required' };
     if (value === undefined || typeof value === 'function') return { ok: false, error: 'value_required' };
@@ -86,6 +94,7 @@ function createSensoryEngine(options = {}) {
     if (!STATUSES.has(status)) return { ok: false, error: 'status_invalid' };
     if (typeof reason !== 'string' || reason.length > 160) return { ok: false, error: 'reason_invalid' };
     channels[modality].status = status;
+    if (status === 'denied' || status === 'revoked') channels[modality].latest = null;
     emit('sensory.channel_status', { modality, status, reason });
     return { ok: true };
   }
@@ -94,6 +103,12 @@ function createSensoryEngine(options = {}) {
     if (!Object.hasOwn(permissions, device)) return { ok: false, error: 'device_unsupported' };
     if (!['not_requested', 'granted', 'denied', 'revoked'].includes(status)) return { ok: false, error: 'permission_status_invalid' };
     permissions[device] = status;
+    if (status === 'denied' || status === 'revoked') {
+      const modality = device === 'camera' ? 'vision' : 'hearing';
+      channels[modality].latest = null;
+      channels[modality].status = status;
+      for (let i = observations.length - 1; i >= 0; i--) if (observations[i].modality === modality) observations.splice(i, 1);
+    }
     emit('sensory.permission', { device, status });
     return { ok: true };
   }

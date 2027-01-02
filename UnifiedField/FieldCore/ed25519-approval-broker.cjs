@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createSQLiteCheckpointAuthority } = require('./signed-evidence-anchor-authority.cjs');
 
 const MAX_TTL_MS = 10 * 60 * 1000;
 const NONCE_RE = /^[A-Za-z0-9_-]{32,128}$/;
@@ -44,14 +45,16 @@ function signApproval({ privateKey, action, subject, approvedBy, reason, nonce =
   const signature = crypto.sign(null, Buffer.from(canonical(payload)), privateKey).toString('base64url');
   return { payload, signature };
 }
-function createEd25519ApprovalVerifier({ publicKey, stateDir, now = () => Date.now() }) {
+function createEd25519ApprovalVerifier({ publicKey, stateDir, nonceStore, serviceId = 'default', now = () => Date.now() }) {
   if (!publicKey) throw new Error('approval_public_key_required');
-  if (!stateDir) throw new Error('approval_state_dir_required');
+  if (!nonceStore && !stateDir) throw new Error('approval_state_dir_or_nonce_store_required');
+  if (nonceStore && typeof nonceStore.consumeNonce !== 'function') throw new Error('approval_nonce_store_invalid');
+  if (typeof serviceId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(serviceId)) throw new Error('approval_service_id_invalid');
   let key;
   try { key = crypto.createPublicKey(publicKey); }
   catch { throw new Error('approval_public_key_invalid'); }
   if (key.asymmetricKeyType !== 'ed25519') throw new Error('approval_public_key_must_be_ed25519');
-  fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+  if (stateDir) fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   return async ({ action, subject, evidence }) => {
     if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence) ||
         !evidence.payload || typeof evidence.payload !== 'object' ||
@@ -71,17 +74,35 @@ function createEd25519ApprovalVerifier({ publicKey, stateDir, now = () => Date.n
         expiresAt - verifiedAt > MAX_TTL_MS) throw new Error('approval_expired_or_outside_validity_window');
     const signature = Buffer.from(evidence.signature, 'base64url');
     if (!crypto.verify(null, Buffer.from(canonical(p)), key, signature)) throw new Error('approval_signature_invalid');
-    const marker = path.join(stateDir, sha256(p.nonce) + '.used');
-    let fd;
-    try {
-      fd = fs.openSync(marker, 'wx', 0o600);
-      fs.writeSync(fd, JSON.stringify({ approvalId: p.approvalId, usedAt: new Date(current).toISOString(), action }));
-      fs.fsyncSync(fd);
-    } catch (error) {
-      if (error.code === 'EEXIST') throw new Error('approval_replay_rejected');
-      throw error;
-    } finally {
-      if (fd !== undefined) fs.closeSync(fd);
+    if (nonceStore) {
+      try {
+        await nonceStore.consumeNonce({
+          nonce: p.nonce,
+          scopeDigest: sha256(canonical({ serviceId, action, subject })),
+          expiresAt: p.expiresAt,
+          now: new Date(current).toISOString()
+        });
+      } catch (error) {
+        if (String(error).includes('NonceAlreadyConsumed') ||
+            String(error).includes('already_consumed') ||
+            String(error).includes('approval_replay_rejected')) {
+          throw new Error('approval_replay_rejected');
+        }
+        throw new Error('approval_nonce_authority_unavailable');
+      }
+    } else {
+      const marker = path.join(stateDir, sha256(p.nonce) + '.used');
+      let fd;
+      try {
+        fd = fs.openSync(marker, 'wx', 0o600);
+        fs.writeSync(fd, JSON.stringify({ approvalId: p.approvalId, usedAt: new Date(current).toISOString(), action }));
+        fs.fsyncSync(fd);
+      } catch (error) {
+        if (error.code === 'EEXIST') throw new Error('approval_replay_rejected');
+        throw error;
+      } finally {
+        if (fd !== undefined) fs.closeSync(fd);
+      }
     }
     return {
       approved: true, approvalId: p.approvalId, approvedBy: p.approvedBy,
@@ -92,10 +113,15 @@ function createEd25519ApprovalVerifier({ publicKey, stateDir, now = () => Date.n
 function createApprovalVerifierFromEnv({ serviceId }) {
   if (!process.env.HF_APPROVAL_PUBLIC_KEY_FILE) return null;
   if (typeof serviceId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(serviceId)) throw new Error('approval_service_id_invalid');
-  const root = process.env.HF_APPROVAL_STATE_DIR;
-  if (!root) throw new Error('HF_APPROVAL_STATE_DIR_required_when_approval_key_is_configured');
   const publicKey = fs.readFileSync(process.env.HF_APPROVAL_PUBLIC_KEY_FILE, 'utf8');
-  return createEd25519ApprovalVerifier({ publicKey, stateDir: path.join(root, serviceId) });
+  const databasePath = process.env.HF_APPROVAL_SQLITE_DATABASE;
+  if (databasePath) {
+    const nonceStore = createSQLiteCheckpointAuthority({ databasePath });
+    return createEd25519ApprovalVerifier({ publicKey, nonceStore, serviceId });
+  }
+  const root = process.env.HF_APPROVAL_STATE_DIR;
+  if (!root) throw new Error('HF_APPROVAL_STATE_DIR_or_HF_APPROVAL_SQLITE_DATABASE_required');
+  return createEd25519ApprovalVerifier({ publicKey, stateDir: path.join(root, serviceId), serviceId });
 }
 
 function generateEd25519KeyPair() {

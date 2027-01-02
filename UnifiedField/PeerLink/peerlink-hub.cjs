@@ -105,6 +105,7 @@ function createPeerLinkHub(options = {}) {
     }
     const sequence = journalSequence + 1;
     const fd = fs.openSync(journalPath, 'a', 0o600);
+    let fdOpen = true;
     let originalSize;
     try {
       originalSize = fs.fstatSync(fd).size;
@@ -116,16 +117,23 @@ function createPeerLinkHub(options = {}) {
     } catch (error) {
       if (originalSize !== undefined) {
         try {
-          fs.ftruncateSync(fd, originalSize);
-          fs.fsyncSync(fd);
+          // Windows rejects ftruncate on an O_APPEND handle. Close it first,
+          // then roll the journal back by path and fsync the restored file.
+          fs.closeSync(fd);
+          fdOpen = false;
+          fs.truncateSync(journalPath, originalSize);
+          const rollbackFd = fs.openSync(journalPath, 'r+');
+          try { fs.fsyncSync(rollbackFd); } finally { fs.closeSync(rollbackFd); }
         } catch (rollbackError) {
           journalWriteFault = rollbackError;
         }
       }
       throw error;
     } finally {
-      try { fs.closeSync(fd); } catch {
-        // Once fsync succeeds, a close error does not undo the durable append.
+      if (fdOpen) {
+        try { fs.closeSync(fd); } catch {
+          // Once fsync succeeds, a close error does not undo the durable append.
+        }
       }
     }
   }

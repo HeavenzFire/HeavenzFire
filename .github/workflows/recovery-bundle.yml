@@ -1,0 +1,47 @@
+name: Recovery Bundle Tests
+
+on:
+  push:
+    branches: [fix/hive-orchestrator-ready]
+    paths:
+      - "tools/recovery_bundle.py"
+      - "tools/recovery_drill.py"
+      - "tests/test_recovery_bundle.py"
+      - ".github/workflows/recovery-bundle.yml"
+  pull_request:
+    branches: [fix/hive-orchestrator-ready]
+    paths:
+      - "tools/recovery_bundle.py"
+      - "tools/recovery_drill.py"
+      - "tests/test_recovery_bundle.py"
+      - ".github/workflows/recovery-bundle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recovery-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run deterministic recovery tests
+        run: python -m unittest discover -s tests -p "test_recovery_bundle.py" -v
+      - name: Run synthetic clean-room recovery drill
+        run: python tools/recovery_drill.py --output recovery-drill-evidence.json
+      - name: Preserve drill evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-drill-${{ matrix.os }}-py${{ matrix.python }}
+          path: recovery-drill-evidence.json
+          if-no-files-found: ignore
+          retention-days: 14

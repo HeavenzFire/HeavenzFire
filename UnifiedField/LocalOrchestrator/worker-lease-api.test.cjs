@@ -79,8 +79,10 @@ test('worker fleet API only enqueues a task after task-bound human approval', as
 
 test('worker API registers, leases, heartbeats and completes with secret lease tokens', async () => {
   await withApp(async ({ request }) => {
-    const proposed = await request('/api/tasks', { goal: 'Execute an approved evidence review.' });
+    const proposed = await request('/api/tasks', { goal: 'Execute an approved evidence review.', correlationId: 'incident-42' });
     const taskId = proposed.body.task.id;
+    assert.match(proposed.body.task.traceId, /^[A-Za-z0-9-]{36}$/);
+    assert.equal(proposed.body.task.correlationId, 'incident-42');
     const approved = await request('/api/tasks/' + taskId + '/approve', {
       approve: true,
       approvalContext: { taskId, goalHash: sha('Execute an approved evidence review.') },
@@ -94,19 +96,34 @@ test('worker API registers, leases, heartbeats and completes with secret lease t
     const claim = await request('/api/worker-fleet/claim', { workerId: 'test-worker' });
     assert.equal(claim.status, 200);
     assert.equal(claim.body.task.taskId, taskId);
+    assert.equal(claim.body.task.goal, 'Execute an approved evidence review.');
     assert.equal(typeof claim.body.leaseToken, 'string');
+    assert.equal(claim.body.task.fenceGeneration, 1);
+    assert.equal(claim.body.task.lease.fenceGeneration, 1);
 
     const snapshot = await request('/api/worker-fleet/snapshot', undefined, 'GET');
     assert.equal(snapshot.body.counts.activeWorkers, 1);
     assert.equal(JSON.stringify(snapshot.body).includes(claim.body.leaseToken), false);
+    assert.equal(JSON.stringify(snapshot.body).includes('Execute an approved evidence review.'), false);
+    const snapshotTask = snapshot.body.tasks.find(task => task.taskId === taskId);
+    assert.equal(snapshotTask.traceId, proposed.body.task.traceId);
+    assert.equal(snapshotTask.correlationId, 'incident-42');
+
+    const staleHeartbeat = await request('/api/worker-fleet/heartbeat', {
+      workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken, fenceGeneration: 0
+    });
+    assert.equal(staleHeartbeat.status, 409);
+    assert.equal(staleHeartbeat.body.error, 'lease_invalid_or_expired');
 
     const heartbeat = await request('/api/worker-fleet/heartbeat', {
-      workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken
+      workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken,
+      fenceGeneration: claim.body.task.fenceGeneration
     });
     assert.equal(heartbeat.status, 200);
 
     const completed = await request('/api/worker-fleet/complete', {
       workerId: 'test-worker', taskId, leaseToken: claim.body.leaseToken,
+      fenceGeneration: claim.body.task.fenceGeneration,
       outputSha256: sha('verified output'), evidenceRef: 'run-artifacts/test.json'
     });
     assert.equal(completed.status, 200);
@@ -124,4 +141,27 @@ test('mutating worker API fails closed when bearer authentication is not configu
     assert.equal(result.status, 503);
     assert.equal(result.body.error, 'worker_fleet_bearer_token_not_configured');
   }, { apiToken: '' });
+});
+
+test('worker fleet API maps invalid fields, unknown workers, and lease conflicts to stable HTTP statuses', async () => {
+  await withApp(async ({ request }) => {
+    const invalid = await request('/api/worker-fleet/register', {
+      workerId: '../invalid-worker', role: 'reviewer', backend: 'test'
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.error, 'worker_id_invalid');
+
+    const unknown = await request('/api/worker-fleet/claim', { workerId: 'missing-worker' });
+    assert.equal(unknown.status, 404);
+    assert.equal(unknown.body.error, 'worker_not_registered');
+
+    await request('/api/worker-fleet/register', {
+      workerId: 'contract-worker', role: 'reviewer', backend: 'test'
+    });
+    const conflict = await request('/api/worker-fleet/heartbeat', {
+      workerId: 'contract-worker', taskId: 'missing-task', leaseToken: 'x'.repeat(48), fenceGeneration: 1
+    });
+    assert.equal(conflict.status, 409);
+    assert.equal(conflict.body.error, 'lease_invalid_or_expired');
+  });
 });

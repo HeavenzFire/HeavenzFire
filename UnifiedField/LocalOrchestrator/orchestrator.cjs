@@ -399,7 +399,7 @@ function createOrchestrator(options = {}) {
     catch { throw Object.assign(new Error('invalid_json'), { statusCode: 400 }); }
   }
   function publicTask(task) {
-    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
+    return { id: task.id, goal: task.goal, candidateCommit: task.candidateCommit || null, state: task.state, verificationStatus: task.verificationStatus || 'not_run', consensus: task.consensus || null, approval: task.approval || null, traceId: task.traceId || null, correlationId: task.correlationId || null, createdAt: task.createdAt, updatedAt: task.updatedAt, approvedAt: task.approvedAt || null, completedAt: task.completedAt || null, error: task.error || null, execution: task.execution || null, results: task.results || null };
   }
 
   const server = http.createServer(async (req, res) => {
@@ -488,6 +488,7 @@ function createOrchestrator(options = {}) {
           ledger.save(task);
           const queued = workerLeaseRegistry.enqueueTask({
             taskId: task.id, goal: task.goal, inputSha256: goalHash,
+            traceId: task.traceId, correlationId: task.correlationId,
             requiredCapabilities: input.requiredCapabilities || [], priority: input.priority === undefined ? 0 : input.priority,
             maxAttempts: input.maxAttempts === undefined ? 3 : input.maxAttempts
           });
@@ -524,7 +525,11 @@ function createOrchestrator(options = {}) {
         const taskId = requestedTaskId || crypto.randomUUID();
         if (tasks.has(taskId)) return json(res, 409, { error: 'task_id_already_exists', taskId });
         const timestamp = now();
-        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, createdAt: timestamp, updatedAt: timestamp };
+        const correlationId = input.correlationId === undefined ? null : String(input.correlationId);
+        if (correlationId !== null && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(correlationId)) {
+          return json(res, 400, { error: 'correlation_id_invalid' });
+        }
+        const task = { id: taskId, goal: input.goal.trim(), candidateCommit: input.candidateCommit ? input.candidateCommit.toLowerCase() : null, state: 'proposed', verificationStatus: 'not_run', consensus: null, traceId: crypto.randomUUID(), correlationId, createdAt: timestamp, updatedAt: timestamp };
         tasks.set(task.id, task);
         ledger.save(task);
         return json(res, 201, { task: publicTask(task), executionStarted: false });
@@ -678,29 +683,40 @@ function createOrchestrator(options = {}) {
               maxParallel: runMaxParallel,
               maxTokens: roleMaxTokens,
               timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : options.timeoutMs ?? 90000,
-              onRoleUpdate: record => {
+              onProgress: record => {
+                const statusByEvent = {
+                  role_started: 'running', role_completed: 'completed',
+                  role_review_required: 'review_required', role_failed: 'failed',
+                  role_blocked: 'blocked'
+                };
+                const status = statusByEvent[record.type];
+                if (!status || typeof record.roleId !== 'string') return;
                 dispatchMetrics.roleEvents++;
                 const previous = dispatchMetrics.roleStates[record.roleId] || { status: 'pending' };
-                const roleState = { status: record.status || 'unknown', dispatchedAt: previous.dispatchedAt || null, terminalAt: null, durationMs: Number.isFinite(record.durationMs) ? record.durationMs : null };
-                if (record.status === 'running' && previous.status !== 'running') {
+                const roleState = {
+                  status,
+                  dispatchedAt: previous.dispatchedAt || null,
+                  terminalAt: null,
+                  durationMs: Number.isFinite(record.durationMs) ? record.durationMs : null
+                };
+                if (status === 'running' && previous.status !== 'running') {
                   roleState.dispatchedAt = now();
                   dispatchMetrics.roleDispatches++;
                   dispatchMetrics.activeRoles++;
                   dispatchMetrics.roleDispatchTimes[record.roleId] = roleState.dispatchedAt;
-                } else if (['completed', 'review_required', 'failed', 'blocked'].includes(record.status)) {
+                } else if (['completed', 'review_required', 'failed', 'blocked'].includes(status)) {
                   roleState.terminalAt = now();
                   dispatchMetrics.roleTerminalEvents++;
                   if (previous.status === 'running') dispatchMetrics.activeRoles = Math.max(0, dispatchMetrics.activeRoles - 1);
                 }
                 dispatchMetrics.roleStates[record.roleId] = roleState;
                 const checkpoint = {
-                  agentId: record.roleId, state: record.status, output: record.response || '', error: record.error || null,
-                  model: record.model, provider: executionProvider, dependencyIds: record.dependencyIds,
-                  blockedBy: record.blockedBy || [], usable: record.usable, refusal: record.refusal || false,
-                  roleSignalPassed: record.roleSignalPassed || false, roleSpecificityPassed: record.roleSpecificityPassed || false,
-                  roleSignals: record.roleSignals || [], requiredRoleSignals: record.requiredRoleSignals || 2,
-                  finishReason: record.finishReason || null, durationMs: record.durationMs || null,
-                  responseSha256: record.responseSha256 || null, recovery: record.recovery || null
+                  agentId: record.roleId, state: status, output: '', error: record.error || null,
+                  model: record.model, provider: executionProvider,
+                  dependencyIds: record.dependencyIds || [], blockedBy: record.blockedBy || [],
+                  usable: status === 'completed', refusal: record.refusal || false,
+                  roleSpecificityPassed: record.roleSpecificityPassed === true,
+                  finishReason: record.finishReason || null, durationMs: record.durationMs || null
                 };
                 const snapshots = Array.isArray(task.results) ? task.results : [];
                 const existingIndex = snapshots.findIndex(item => item.agentId === checkpoint.agentId);
@@ -716,7 +732,9 @@ function createOrchestrator(options = {}) {
                   response: result && result.state === 'completed' && typeof result.output === 'string' ? result.output : '',
                   finishReason: result && result.finishReason ? result.finishReason : (result && result.state === 'completed' ? 'stop' : 'error'),
                   durationMs: result && result.durationMs,
-                  model: result && result.model ? result.model : request.model
+                  model: result && result.model ? result.model : request.model,
+                  providerRequestId: result && result.providerRequestId || null,
+                  peerId: result && result.peerId || null
                 };
               } : provider === 'llama-cpp' ? request => callLocalModel({ endpoint: inferenceUrl, model: request.model, prompt: request.prompt, systemPrompt: request.systemPrompt, maxTokens: request.maxTokens, temperature: request.temperature, timeoutMs: request.timeoutMs }) : provider === 'peerlink' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
@@ -731,7 +749,9 @@ function createOrchestrator(options = {}) {
                 return {
                   response: result.state === 'completed' ? result.output : '',
                   finishReason: result.state === 'completed' ? 'stop' : 'error',
-                  model: result.model || request.model
+                  model: result.model || request.model,
+                  providerRequestId: result.providerRequestId || null,
+                  peerId: result.peerId || null
                 };
               } : provider === 'heavenzfire-api' ? async request => {
                 const agent = manifest.agents.find(item => item.id === request.roleId);
@@ -744,6 +764,8 @@ function createOrchestrator(options = {}) {
                   response: result.state === 'completed' ? result.output : '',
                   finishReason: result.state === 'completed' ? 'stop' : 'error',
                   model: result.model || request.model,
+                  providerRequestId: result.providerRequestId || null,
+                  peerId: result.peerId || null,
                   durationMs: result.durationMs
                 };
               } : undefined
@@ -766,23 +788,27 @@ function createOrchestrator(options = {}) {
               finishReason: record.finishReason || null,
               durationMs: record.durationMs || null,
               responseSha256: record.responseSha256 || null,
-              recovery: record.recovery || null
+              recovery: record.recovery || null,
+              providerRequestId: record.providerRequestId || null,
+              peerId: record.peerId || null
             }));
             completedRoles = roleRun.counts.completed;
             failedRoles = roleRun.roleCount - completedRoles;
             task.execution = {
               executionModel: 'dependency-dag',
-              observerFailed: roleRun.roleObserverErrors.length > 0 || roleRun.progressObserverErrors.length > 0,
+observerFailed: (roleRun.roleObserverErrors || []).length > 0 || (roleRun.progressObserverErrors || []).length > 0,
               provider: executionProvider,
               model: Object.keys(roleModels).length ? 'per-role-routing' : model,
               modelsUsed: roleRun.modelsUsed,
+              providerRequestIds: roleRun.roleRecords.map(record => record.providerRequestId).filter(Boolean),
+              peerIds: [...new Set(roleRun.roleRecords.map(record => record.peerId).filter(Boolean))],
               maxParallel: runMaxParallel,
               timeoutMs: provider === 'peerlink' ? peerLinkTimeoutMs : options.timeoutMs ?? 90000,
               roleCount: roleRun.roleCount,
               counts: roleRun.counts,
               qualityGate: roleRun.qualityGate,
-              roleObserverErrors: roleRun.roleObserverErrors,
-              progressObserverErrors: roleRun.progressObserverErrors,
+roleObserverErrors: roleRun.roleObserverErrors || [],
+              progressObserverErrors: roleRun.progressObserverErrors || [],
               runId: roleRun.runId
             };
           } else {
@@ -892,8 +918,23 @@ function createOrchestrator(options = {}) {
       }
       return json(res, 404, { error: 'not_found' });
     } catch (error) {
-      if (!res.headersSent) json(res, error.statusCode || 500, { error: error.message || 'internal_error' });
-      else res.destroy();
+      if (!res.headersSent) {
+        const workerFleetRequest = String(req.url || '').split('?')[0].startsWith('/api/worker-fleet/');
+        const workerFleetStatus = workerFleetRequest
+          ? error instanceof TypeError || error instanceof RangeError ? 400
+            : error.message === 'worker_not_registered' ? 404
+              : ['worker_identity_conflict', 'task_idempotency_conflict', 'lease_invalid_or_expired'].includes(error.message) ? 409
+                : error.message === 'worker_registry_lock_timeout' ? 503 : null
+          : null;
+        const statusCode = error.statusCode || workerFleetStatus || 500;
+        const safeError = statusCode >= 500 && statusCode !== 503
+          ? 'internal_error'
+          : error.message || 'internal_error';
+        json(res, statusCode, {
+          error: safeError,
+          ...(statusCode === 503 ? { retryable: true } : {})
+        });
+      } else res.destroy();
     }
   });
   return { server, manifest, tasks, maxParallel: effectiveMaxParallel, roleModels, topologyBridge, workerLeaseRegistry };

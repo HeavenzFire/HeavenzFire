@@ -20,6 +20,8 @@ This increment adds a deterministic role scheduler and a container-backed valida
 
 Every role dispatch now requires a task-bound ternary admission decision; missing, denied, or abstaining decisions block execution. The cloud runner requires explicit autonomy enablement, an explicitly clear kill switch, configured resource budgets, and a PeerLink worker-isolation operator attestation. These controls fail closed. See [enterprise admission controls](./CLOUD-AGENT-HIVE-SETUP.md#enterprise-admission-controls-fail-closed).
 
+**Current cloud-runner deployment status:** the checked-in runner uses an ABSTAIN-only admission adapter because no deployment-owned cryptographic evidence, task-scoped approval verifier, or independently verifiable worker-isolation attestation is wired yet. The runner can initialize and prove that remote dispatch is blocked; it cannot execute remote roles. GitHub workflow approval metadata and repository secrets are not substitutes for those proofs. Do not remove this gate to make a workflow green.
+
 A role worker is a bounded inference task, not a persistent autonomous process. The manually dispatched cloud workflow uses GitHub-hosted ephemeral runners, joins the private tailnet, reads the PeerLink hub's online-worker count, and caps concurrent role tasks at the configured limit and available peer capacity. With one online peer it runs sequentially; multiple healthy inference peers permit bounded parallel dispatch. It requires the repository secrets `HF_PEERLINK_URL`, `HF_PEERLINK_TOKEN`, `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET`, plus a narrowly scoped Tailscale grant. The workflow stores only redacted role metadata and output hashes as its evidence artifact.
 
 Cloud deployment instructions, required Tailscale policy, and launch procedure: [CLOUD-AGENT-HIVE-SETUP.md](./CLOUD-AGENT-HIVE-SETUP.md).
@@ -52,3 +54,15 @@ The GitHub Actions workflow additionally builds a digest-resolved Node.js image,
 ## Ternary dispatch configuration
 
 createAgentHive now requires a trusted autonomyPolicy at construction. It must allow the two fixed action names agent_hive_local_compute and agent_hive_remote_inference, and map them to compute and external_effect respectively. Do not build this policy from task input. Each run call must supply admissionContext containing evidence, safety, budget, and estimated fields accepted by FieldCore/autonomy-core.cjs. The budget and estimate apply to the whole Hive run, not independently to each role. For remote backends, inject a deployment-owned asynchronous verifyApproval function; it must authenticate the task-scoped approval against a trusted approval source and return the verified { status: 'approved', action, taskId } record. Without that verifier, remote dispatch fails closed. Model outputs remain unverified and reports remain REVIEW_REQUIRED.
+
+
+## Mandatory identity-bound dispatch
+
+For deployments requiring worker identity, construct `createIdentityDispatchAuthorizer` from `src/identity/dispatch-authorization.cjs` and pass both `authorizeDispatch` and `requireIdentityAuthorization: true` to `createAgentHive`. Hive construction fails if the mandatory authorizer is absent. Each claimed role is held behind the per-role authorizer; abstain, deny, exception, task mismatch, approval mismatch, invalid signature, stale/revoked key, trust-pin mismatch, or replay results in a blocked role and zero invocation for that role.
+
+The identity attestation purpose is `agent-hive-dispatch.v1`. Its signed payload must exactly bind `runId`, `taskId`, `roleId`, `backendId`, `model`, `approvalId` (null for local work), and `goalDigest`. The authorizer resolves a current public manifest and compares its canonical SHA-256 digest to a separately provisioned trust pin before accepting the attestation. The durable nonce store uses atomic exclusive file creation and is suitable only for a single host on a local durable filesystem. It is not a multi-host replay database.
+
+The cloud runner remains intentionally ABSTAIN-only until deployment-owned credential resolution, trust distribution, independent pin provisioning, and shared durable replay protection are supplied. Do not replace this with workflow metadata, a self-reported worker health field, or a boolean approval flag. See [identity dispatch authorization](../../src/identity/README.md#hive-dispatch-authorization) for the wiring contract and remaining production limitations.
+
+
+Trust-pin configuration may be sourced from `verifySignedTrustBundle` in `src/identity/trust-bundle.cjs`. The bundle must be signed by an independently enrolled Ed25519 root, and `minGeneration` must be read from a separate durable anti-rollback checkpoint. Never trust a bundle's own root key or store the checkpoint only beside the replaceable bundle. This repository supplies the verifier and format, not a production trust-distribution service or protected checkpoint backend.

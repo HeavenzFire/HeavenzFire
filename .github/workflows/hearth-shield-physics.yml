@@ -17,6 +17,9 @@ on:
       - "unified-field/modules.json"
       - "docs/HEARTH_SHIELD_COMPUTATIONAL_PHYSICS.md"
       - ".github/workflows/hearth-shield-physics.yml"
+permissions:
+  contents: read
+
 jobs:
   deterministic-physics-tests:
     runs-on: ${{ matrix.os }}

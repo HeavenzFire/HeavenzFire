@@ -2,7 +2,7 @@ name: Governance Contract
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/hive-orchestrator-ready]
     paths:
       - "AGENTS.md"
       - ".github/workflows/governance.yml"

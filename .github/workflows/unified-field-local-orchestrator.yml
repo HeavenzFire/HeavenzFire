@@ -1,57 +1,93 @@
 name: Unified Field Local Orchestrator
 on:
   push:
+    branches: [fix/hive-orchestrator-ready]
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'shared/runtime/**'
       - 'UnifiedField/PeerLink/peerlink-client.cjs'
+      - 'UnifiedField/PeerLink/peerlink.test.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
       - 'UnifiedField/QuantumLab/coordination/**'
       - 'UnifiedField/QuantumLab/quantum/**'
+      - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
+      - '.github/workflows/zdh-local-inference.yml'
+      - '.github/workflows/zdh-local-inference.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'UnifiedField/LocalOrchestrator/**'
       - 'shared/runtime/**'
       - 'UnifiedField/PeerLink/peerlink-client.cjs'
+      - 'UnifiedField/PeerLink/peerlink.test.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
       - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs'
+      - 'UnifiedField/QuantumLab/agent-brain-registry.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.cjs'
       - 'UnifiedField/QuantumLab/nodlink-network.test.cjs'
       - 'UnifiedField/QuantumLab/coordination/**'
       - 'UnifiedField/QuantumLab/quantum/**'
+      - 'UnifiedField/SensoryEngine/**'
       - '.github/workflows/unified-field-local-orchestrator.yml'
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: 'Inference goal for the 16 explicit low-memory role brains'
+        required: false
+        type: string
 permissions:
   contents: read
+# Shared across both orchestrator workflows on this ref; never cancel an active test.
+concurrency:
+  group: heavenzfire-local-orchestrator-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  node-tests:
+  hosted-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+      - name: Verify exact checked-out commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: node --check shared/runtime/atomic-token-budget.cjs
+      - run: node --check shared/runtime/benchmarks/exact-input-cache-benchmark.cjs
+      - run: node --test --test-timeout=120000 shared/runtime/atomic-token-budget.test.cjs
+      - run: node --test --test-timeout=120000 shared/runtime/benchmarks/exact-input-cache-benchmark.test.cjs
       - run: node --check UnifiedField/LocalOrchestrator/orchestrator.cjs
       - run: node --check UnifiedField/LocalOrchestrator/task-ledger.cjs
       - run: node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
       - run: node --check UnifiedField/LocalOrchestrator/worker-agent.cjs
+      - run: node --check UnifiedField/SensoryEngine/sensory-engine.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/SensoryEngine/sensory-engine.test.cjs
       - run: node --check UnifiedField/PeerLink/peerlink-client.cjs
       - run: node --check UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs
+      - run: node --check UnifiedField/QuantumLab/agent-brain-registry.cjs
       - run: node --check UnifiedField/QuantumLab/nodlink-network.cjs
-      - run: node --test UnifiedField/LocalOrchestrator/orchestrator.test.cjs
-      - run: node --test UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
-      - run: node --test UnifiedField/LocalOrchestrator/worker-lease-api.test.cjs
-      - run: node --test UnifiedField/LocalOrchestrator/worker-agent.test.cjs
-      - run: node --test UnifiedField/LocalOrchestrator/dpapi-approval-verifier.test.cjs
-      - run: node --test UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
-      - run: node --test UnifiedField/QuantumLab/nodlink-network.test.cjs
-      - run: node --test UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/orchestrator.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/worker-lease-api.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/worker-agent.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/PeerLink/peerlink.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/LocalOrchestrator/dpapi-approval-verifier.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/QuantumLab/nodlink-network.test.cjs
+      - run: node --test --test-timeout=120000 UnifiedField/QuantumLab/quantum-orchestrator-bridge.test.cjs
       - name: Run shared registry regression tests
         working-directory: UnifiedField/QuantumLab/coordination
         run: python -m unittest -v

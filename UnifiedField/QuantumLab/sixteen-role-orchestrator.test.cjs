@@ -4,7 +4,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLES, validateEndpoint, parseRoleModelsJson, assessRoleSpecificity, makePrompt, verifyCheckpointJournal, callLocalModel, runSixteenRoleField } = require('./sixteen-role-orchestrator.cjs');
+const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
+
+
+test('pins all sixteen explicit role brains to the low-memory local model', () => {
+  assert.equal(validateRoleBrains(), true);
+  assert.equal(Object.keys(ROLE_BRAINS).length, 16);
+  assert.deepEqual([...new Set(Object.values(ROLE_BRAINS).map(brain => brain.model))], ['qwen2.5:0.5b']);
+  for (const brain of Object.values(ROLE_BRAINS)) {
+    assert.equal(brain.endpoint, 'http://127.0.0.1:11434');
+    assert.equal(brain.routePath, '/v1/chat/completions');
+  }
+});
 
 function validRoleResponse(roleId) {
   const responses = {
@@ -137,7 +149,10 @@ test('routes roles across configured local models and emits live progress events
   assert.equal(researcherRecord.model, roleModels.researcher);
   assert.equal(researcherRecord.providerModel, 'provider-reported-alias');
   assert.deepEqual(result.modelsUsed.sort(), [
-    'heavenzfire-runtime:latest', 'heavenzfire:latest', 'llama3.2:1b', 'qwen2.5:0.5b'
+    'heavenzfire-runtime:latest',
+    'heavenzfire:latest',
+    'llama3.2:1b',
+    'qwen2.5:0.5b'
   ]);
   assert.ok(events.some(event => event.type === 'run_started'));
   assert.equal(events.filter(event => event.type === 'role_started').length, 16);
@@ -287,9 +302,19 @@ test('empty and refusal outputs do not trigger a repair attempt', async () => {
       }
     });
     assert.equal(calls, 1);
-    assert.equal(result.counts.reviewRequired, 1);
     assert.equal(result.counts.blocked, 15);
-    assert.equal(result.roleRecords[0].repair.attempted, false);
+    if (!response) {
+      assert.equal(result.counts.failed, 1);
+      assert.equal(result.counts.reviewRequired, 0);
+      assert.equal(result.roleRecords[0].status, 'failed');
+      assert.equal(result.inferenceCounts.failedInvocations, 1);
+    } else {
+      assert.equal(result.counts.failed, 0);
+      assert.equal(result.counts.reviewRequired, 1);
+      assert.equal(result.roleRecords[0].status, 'review_required');
+      assert.equal(result.roleRecords[0].refusal, true);
+      assert.equal(result.roleRecords[0].repair.attempted, false);
+    }
   }
 });
 
@@ -693,4 +718,115 @@ test('bounded repository context is included as untrusted data and recorded by d
   assert.match(result.contextSha256, /^[a-f0-9]{64}$/);
   assert.equal(result.qualityGate.semanticReviewRequired, true);
   assert.equal(result.status, 'review_required');
+});
+
+
+test('all sixteen roles have explicit named worker brains and local inference paths', () => {
+  assert.equal(validateRoleBrains(), true);
+  assert.equal(Object.keys(ROLE_BRAINS).length, 16);
+  for (const role of ROLES) {
+    const brain = ROLE_BRAINS[role.id];
+    assert.equal(brain.roleId, role.id);
+    assert.equal(brain.workerId, 'hf-role-' + role.id);
+    assert.ok(brain.provider);
+    assert.ok(brain.model);
+    assert.equal(brain.endpoint, 'http://127.0.0.1:11434');
+    assert.equal(brain.routePath, '/v1/chat/completions');
+  }
+});
+
+test('all-role execution emits per-worker simulated receipts without inflating actual inference counts', async () => {
+  const result = await runSixteenRoleField({
+    goal: 'Verify explicit brain routing and honest inference receipts.',
+    maxParallel: 2,
+    invoke: async task => ({
+      response: validRoleResponse(task.roleId),
+      finishReason: 'stop',
+      durationMs: 2,
+      model: task.model
+    })
+  });
+  assert.equal(result.counts.completed, 16);
+  assert.equal(result.roleRecords.length, 16);
+  for (const record of result.roleRecords) {
+    const brain = ROLE_BRAINS[record.roleId];
+    assert.equal(record.workerId, brain.workerId);
+    assert.equal(record.provider, brain.provider);
+    assert.equal(record.routePath, brain.routePath);
+    assert.equal(record.model, brain.model);
+  }
+  assert.equal(result.inferenceCounts.actualSuccessful, 0);
+  assert.equal(result.inferenceCounts.simulatedSuccessful, 16);
+  assert.equal(result.inferenceCounts.failedInvocations, 0);
+  assert.equal(result.inferenceReceipts.length, 16);
+  assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'injected-simulation'));
+  assert.ok(result.inferenceReceipts.every(receipt => /^[a-f0-9]{64}$/.test(receipt.responseSha256)));
+  assert.equal(Object.values(result.inferenceCounts.byWorker).reduce((sum, count) => sum + count, 0), 0);
+});
+
+
+test('actual local provider adapter preserves the provider-issued response ID for receipts', async () => {
+  const originalFetch = global.fetch;
+  let requestedUrl = '';
+  let requestBody = null;
+  global.fetch = async (url, options) => {
+    requestedUrl = String(url);
+    requestBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({
+      id: 'chatcmpl-provider-fixture-001',
+      model: 'qwen2.5:0.5b',
+      choices: [{ message: { content: 'provider-backed test response' }, finish_reason: 'stop' }]
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await callLocalModel({
+      endpoint: 'http://127.0.0.1:11434',
+      routePath: '/v1/chat/completions',
+      model: 'qwen2.5:0.5b',
+      prompt: 'receipt identifier propagation test',
+      maxTokens: 32,
+      timeoutMs: 5000
+    });
+    assert.equal(requestedUrl, 'http://127.0.0.1:11434/v1/chat/completions');
+    assert.equal(requestBody.model, 'qwen2.5:0.5b');
+    assert.equal(result.providerRequestId, 'chatcmpl-provider-fixture-001');
+    assert.equal(result.model, 'qwen2.5:0.5b');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+
+test('actual provider receipts count only real local responses and retain provider request IDs', async () => {
+  const originalFetch = global.fetch;
+  fs.mkdirSync(path.join(__dirname, 'reports'), { recursive: true });
+  const root = fs.mkdtempSync(path.join(__dirname, 'reports', 'actual-provider-receipt-'));
+  let sequence = 0;
+  global.fetch = async () => new Response(JSON.stringify({
+    id: 'ollama-response-' + (++sequence),
+    model: 'qwen2.5:0.5b',
+    choices: [{ message: { content: validRoleResponse('architect') }, finish_reason: 'stop' }]
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    const result = await runSixteenRoleField({
+      goal: 'Prove actual-provider receipt classification and request-ID propagation.',
+      executionMode: 'deterministic',
+      runId: 'actual-provider-receipt-fixture-0001',
+      persistCheckpoints: true,
+      checkpointDir: root,
+      endpoint: 'http://127.0.0.1:11434',
+      maxParallel: 1,
+      maxTokens: 128,
+      timeoutMs: 5000
+    });
+    assert.ok(result.inferenceReceipts.length > 0);
+    assert.equal(result.inferenceCounts.actualSuccessful, result.inferenceReceipts.length);
+    assert.equal(result.inferenceCounts.simulatedSuccessful, 0);
+    assert.equal(result.inferenceCounts.failedInvocations, 0);
+    assert.ok(result.inferenceReceipts.every(receipt => receipt.evidenceClass === 'actual-local-provider'));
+    assert.ok(result.inferenceReceipts.every(receipt => /^ollama-response-[0-9]+$/.test(receipt.providerRequestId)));
+  } finally {
+    global.fetch = originalFetch;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { ROLES } = require('../QuantumLab/sixteen-role-orchestrator.cjs');
+const { ROLES, validateRoleRegistry } = require('../FieldCore/agent-role-registry.cjs');
 const { planDeterministicAgentFleet } = require('../QuantumLab/deterministic-agent-fleet.cjs');
 const { RISK, evaluateAutonomyAdmission } = require('../FieldCore/autonomy-core.cjs');
 const { createDeterministicEventQueue } = require('../FieldCore/deterministic-event-queue.cjs');
@@ -39,6 +39,7 @@ function makeRolePrompt(role, goal, dependencyResults) {
 
 function createAgentHive(options = {}) {
   const roles = options.roles || ROLES;
+  validateRoleRegistry(roles);
   const maxParallel = options.maxParallel === undefined ? 4 : options.maxParallel;
   if (!Number.isInteger(maxParallel) || maxParallel < 1 || maxParallel > MAX_PARALLEL) {
     throw new RangeError('maxParallel must be 1..16');
@@ -60,6 +61,10 @@ function createAgentHive(options = {}) {
   // Per-role dispatch authorization (main): an optional second gate, checked
   // for every role claimed from the queue. Absent => no per-role gate.
   const authorizeDispatch = options.authorizeDispatch;
+  const requireIdentityAuthorization = options.requireIdentityAuthorization === true;
+  if (requireIdentityAuthorization && typeof authorizeDispatch !== 'function') {
+    throw new TypeError('identity_dispatch_authorizer_required');
+  }
 
   async function run({ goal: rawGoal, backends, requestedParallelism = maxParallel, approved = false, approvalId }) {
     const goal = canonicalGoal(rawGoal);
@@ -183,9 +188,9 @@ function createAgentHive(options = {}) {
         const prerequisites = role.dependsOn.map(id => records[id]);
         const taskId = envelope.taskId;
         queueStats.claimed++;
-        // Per-role dispatch authorization (main), adapted to the queue loop:
-        // run-level ternary admission already passed above; this is a second,
-        // per-role gate. Only applied when authorizeDispatch is supplied.
+        // Per-role dispatch authorization is mandatory when the deployment
+        // enables requireIdentityAuthorization. The configured authorizer must
+        // verify the signed task scope and atomically consume its nonce.
         // Named dispatchAdmission so it cannot shadow the run-level admission.
         let dispatchAdmission = null;
         if (typeof authorizeDispatch === 'function') {
@@ -273,4 +278,4 @@ function createAgentHive(options = {}) {
   return Object.freeze({ run });
 }
 
-module.exports = { canonicalGoal, stableRunId, makeRolePrompt, createAgentHive };
+module.exports = { ROLES, canonicalGoal, stableRunId, makeRolePrompt, createAgentHive };

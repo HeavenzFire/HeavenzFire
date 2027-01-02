@@ -45,3 +45,54 @@ Guardian keys and an offline copy of the public trust configuration must survive
 Run node --test src/identity/index.test.cjs from repository root. Coverage includes canonicalization abuse, encrypted-at-rest checks, passphrase/tamper failure, purpose binding, expiry, rotation, revocation, guardian quorum, recovery replay, audit tampering, close/reopen, and public-only verification.
 
 Rotation certificates can be checked independently with verifyTransitionCertificate(certificate, oldPublicKey, newPublicKey); it verifies both Ed25519 signatures and the key-ID bindings. Retired-key attestations are intentionally not accepted without an independent timestamp proof.
+
+
+## Hive dispatch authorization
+
+`dispatch-authorization.cjs` provides a per-role authorizer that composes:
+- an identity-specific, out-of-band SHA-256 pin for the canonical public manifest;
+- a deployment-owned credential resolver;
+- a deployment-owned current trust-manifest resolver;
+- Ed25519 attestation verification with purpose `agent-hive-dispatch.v1`;
+- exact payload binding to run ID, task ID, role ID, backend ID, model, approval ID, and goal digest;
+- a durable, atomic one-time nonce claim.
+
+The nonce store uses exclusive file creation (`O_EXCL`) on a local durable filesystem. A competing process cannot claim the same nonce. A crash after file creation but before record completion reserves the nonce and therefore fails closed. This is a single-host primitive, not a distributed database or a guarantee for network filesystems. Multi-host dispatch requires a transactional shared store with a unique constraint or compare-and-set primitive, tested under failover.
+
+The trust resolver must fetch current manifests on each authorization decision or use a cache with an independently bounded freshness policy. The deployment's pin is an out-of-band trust anchor: a changed manifest is rejected until an authorized operator updates the configured digest. Revocation is effective only after the updated manifest is distributed and fetched. Do not derive trust pins from the manifest being verified.
+
+Example wiring:
+
+    const { createAtomicNonceStore, createIdentityDispatchAuthorizer } =
+      require('./src/identity/dispatch-authorization');
+    const nonceStore = createAtomicNonceStore({ directory: '/protected/hf-nonces' });
+    const authorizeDispatch = createIdentityDispatchAuthorizer({
+      trustPins: { 'worker-identity-1': '<out-of-band manifest SHA-256>' },
+      resolveCredential: deploymentCredentialResolver,
+      resolveTrust: deploymentTrustResolver,
+      nonceStore
+    });
+    const hive = createAgentHive({
+      ...trustedAdmissionConfiguration,
+      requireIdentityAuthorization: true,
+      authorizeDispatch,
+      invokeRole
+    });
+
+The placeholder pin is configuration, not a secret. Do not store private keys or passphrases in repository configuration. Close the nonce store during orderly shutdown. The integration remains deployment-dependent until credential delivery, trust distribution, persistent storage durability, and multi-host semantics have been independently tested.
+
+
+## Signed trust distribution
+
+`trust-bundle.cjs` verifies root-signed trust bundles. A bundle binds a monotonically increasing generation, issue/expiry window, root-key fingerprint, and unique identity entries to one Ed25519 signature. Verification returns SHA-256 manifest pins only for active identities; revoked entries are deliberately omitted.
+
+The verifier requires the caller to supply `minGeneration`. That checkpoint must come from a separately protected, durable anti-rollback anchor. Persisting the checkpoint beside the bundle on the same rollbackable filesystem is not sufficient. Trust bundle signing keys must remain offline or in separately controlled custody; never place the root private key in the repository, workflow variables, or worker runtime. Update the identity dispatch author's `trustPins` from a successfully verified bundle, and refresh/recreate the authorizer when a newer verified generation is activated.
+
+This defines a signed distribution format, not a complete distribution service. Delivery, independent root-key enrollment, checkpoint durability, rotation of the root signing key, and multi-region propagation still require deployment implementation and adversarial recovery tests.
+
+
+## Durable anti-rollback checkpoint contract
+
+`trust-checkpoint.cjs` composes signed-bundle verification with a deployment-owned checkpoint store. The store must provide linearizable compare-and-set over both the accepted generation and the canonical bundle SHA-256 digest. The digest prevents a second, different root-signed bundle from reusing an already accepted generation. Concurrent writers re-read and re-verify after a failed compare-and-set; rollback, same-generation equivocation, unavailable storage, and contention fail closed.
+
+The repository includes the interface and deterministic tests, not a production storage backend. The production adapter must use an independently administered transactional database or monotonic hardware-backed anchor, with access controls and backups that cannot be rolled back together with the delivered trust bundle. A local file, Actions variable, or state stored beside the bundle does not satisfy this contract. Recovery testing must prove behavior under concurrent updates, replica failover, backup restoration, and stale-region replay before enabling cloud dispatch.

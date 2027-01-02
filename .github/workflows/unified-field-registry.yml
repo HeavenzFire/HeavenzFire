@@ -37,6 +37,9 @@ on:
       - "examples/consent-policy.json"
       - "examples/consent-request.json"
       - ".github/workflows/unified-field-registry.yml"
+permissions:
+  contents: read
+
 jobs:
   unified-field-tests:
     runs-on: ubuntu-latest

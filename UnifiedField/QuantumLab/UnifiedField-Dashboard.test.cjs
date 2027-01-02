@@ -49,6 +49,14 @@ test('dashboard embedded JavaScript parses', () => {
   assert.doesNotThrow(() => new vm.Script(match[1]));
 });
 
+test('holographic canvas honors reduced-motion preference and live preference changes', () => {
+  assert.match(dashboard, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+  assert.match(dashboard, /paused=motionPreference\.matches/);
+  assert.match(dashboard, /REDUCED MOTION · STATIC/);
+  assert.match(dashboard, /motionPreference\.addEventListener\('change',onMotionPreferenceChange\)/);
+  assert.match(dashboard, /motionPreference\.addListener\(onMotionPreferenceChange\)/);
+});
+
 test('compression status endpoint is tied to on-disk HFQLOSS1 manifest and dashboard panel', () => {
   assert.match(server, /\/api\/compression\/status/);
   assert.match(server, /round_trip_exact/);

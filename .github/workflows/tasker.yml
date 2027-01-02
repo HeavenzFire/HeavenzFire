@@ -6,13 +6,18 @@ on:
       - 'UnifiedField/Tasker/**'
       - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
       - '.github/workflows/tasker.yml'
+      - '.github/workflows/multi-os-browser-platform.yml'
+      - '.github/workflows/browserbridge-parallel.yml'
   push:
     branches:
       - main
+      - fix/hive-orchestrator-ready
     paths:
       - 'UnifiedField/Tasker/**'
       - 'UnifiedField/LocalOrchestrator/task-ledger.cjs'
       - '.github/workflows/tasker.yml'
+      - '.github/workflows/multi-os-browser-platform.yml'
+      - '.github/workflows/browserbridge-parallel.yml'
 
 permissions:
   contents: read
@@ -24,13 +29,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: [18, 20, 22]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['24.24.0', '26.15.1']
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: ${{ matrix.node }}
       - name: Check Tasker syntax
@@ -40,12 +52,30 @@ jobs:
           node --check UnifiedField/Tasker/tasker-server.cjs
       - name: Run Tasker regression tests
         run: node --test UnifiedField/Tasker/tasker.test.cjs UnifiedField/Tasker/github-pr-monitor.test.cjs UnifiedField/Tasker/tasker-server.test.cjs
+      - name: Record exact candidate test evidence
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '### Tasker matrix result'
+            echo "- PR head SHA: ${{ github.event.pull_request.head.sha || github.sha }}"
+            echo "- Tested commit SHA: $GITHUB_SHA"
+            echo "- Runner: \`${{ matrix.os }}\`"
+            echo "- Node: \`$(node --version)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   windows-powershell-5-1-parse:
     runs-on: windows-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
       - name: Parse PowerShell 5.1 launch and client scripts
         shell: powershell
         run: |

@@ -5,6 +5,9 @@ on:
     paths: ['UnifiedField/BrowserBridgeMV3/**', '.github/workflows/browser-bridge-mv3.yml']
   pull_request:
     paths: ['UnifiedField/BrowserBridgeMV3/**', '.github/workflows/browser-bridge-mv3.yml']
+permissions:
+  contents: read
+
 jobs:
   node-tests:
     runs-on: ubuntu-latest

@@ -12,8 +12,8 @@ async function runLiveSmoke(options = {}) {
   const repo = path.resolve(options.repo || path.join(__dirname, '..', '..'));
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'hf-hive-ci-'));
   const files = [
-    ['AgentHive', 'hive.cjs'], ['AgentHive', 'hive.test.cjs'],
-    ['MicroSandbox', 'docker-sandbox.cjs'], ['MicroSandbox', 'docker-sandbox.test.cjs'],
+    ['AgentHive', 'hive.cjs'], ['AgentHive', 'hive.test.cjs'], ['AgentHive', 'cloud-hive-runner.cjs'],
+    ['MicroSandbox', 'live-smoke.cjs'], ['MicroSandbox', 'docker-sandbox.cjs'], ['MicroSandbox', 'docker-sandbox.test.cjs'],
     ['MicroSandbox', 'sandboxed-worker.cjs'], ['MicroSandbox', 'sandboxed-worker-adapter.cjs'],
     ['MicroSandbox', 'sandboxed-worker.test.cjs']
   ];
@@ -25,14 +25,23 @@ async function runLiveSmoke(options = {}) {
     }
     const fieldCoreDir = path.join(workspace, 'UnifiedField', 'FieldCore');
     await fs.mkdir(fieldCoreDir, { recursive: true });
-    for (const name of ['autonomy-core.cjs', 'ternary-policy-engine.cjs', 'deterministic-event-queue.cjs']) {
+    for (const name of ['agent-role-registry.cjs', 'autonomy-core.cjs', 'ternary-policy-engine.cjs', 'deterministic-event-queue.cjs']) {
       await fs.copyFile(path.join(repo, 'UnifiedField', 'FieldCore', name), path.join(fieldCoreDir, name));
     }
     const quantumDir = path.join(workspace, 'UnifiedField', 'QuantumLab');
     await fs.mkdir(quantumDir, { recursive: true });
-    for (const name of ['sixteen-role-orchestrator.cjs', 'deterministic-agent-fleet.cjs']) {
+    for (const name of ['sixteen-role-orchestrator.cjs', 'agent-brain-registry.cjs', 'deterministic-agent-fleet.cjs']) {
       await fs.copyFile(path.join(repo, 'UnifiedField', 'QuantumLab', name), path.join(quantumDir, name));
     }
+    const peerLinkDir = path.join(workspace, 'UnifiedField', 'PeerLink');
+    await fs.mkdir(peerLinkDir, { recursive: true });
+    await fs.copyFile(path.join(repo, 'UnifiedField', 'PeerLink', 'peerlink-client.cjs'), path.join(peerLinkDir, 'peerlink-client.cjs'));
+    const egressDir = path.join(workspace, 'UnifiedField', 'EgressGateway');
+    await fs.mkdir(egressDir, { recursive: true });
+    await fs.copyFile(path.join(repo, 'UnifiedField', 'EgressGateway', 'strict-local-policy.cjs'), path.join(egressDir, 'strict-local-policy.cjs'));
+    const identityDir = path.join(workspace, 'src', 'identity');
+    await fs.mkdir(identityDir, { recursive: true });
+    await fs.copyFile(path.join(repo, 'src', 'identity', 'deployment-provider.cjs'), path.join(identityDir, 'deployment-provider.cjs'));
     const sandbox = createMicroSandbox({ image });
     const result = await sandbox.run({
       workspace,

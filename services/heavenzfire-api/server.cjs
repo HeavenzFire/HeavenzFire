@@ -301,7 +301,7 @@ function createServer(options = {}) {
     }
   }
   const remoteAddress = options.remoteAddressResolver || (req => req.socket.remoteAddress || '');
-  const capacityGovernor = createCapacityGovernor({ maxWorkers: 16 });
+  const capacityGovernor = options.capacityGovernor || createCapacityGovernor({ maxWorkers: 16, ...(options.capacityOptions || {}) });
   return http.createServer(async (req, res) => {
     const peerAddress = normalizePeerIPv4(remoteAddress(req));
     const peerIsLoopback = peerAddress === '127.0.0.1' || peerAddress === '::1';

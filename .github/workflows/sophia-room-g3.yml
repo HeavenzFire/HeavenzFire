@@ -12,6 +12,9 @@ on:
       - 'UnifiedField/AvatarBody/**'
       - 'UnifiedField/FieldCore/**'
       - '.github/workflows/sophia-room-g3.yml'
+permissions:
+  contents: read
+
 jobs:
   acceptance:
     runs-on: ubuntu-latest

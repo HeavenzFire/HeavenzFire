@@ -6,24 +6,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const ROLES = Object.freeze([
-  { id: 'architect', title: 'Architect', dependsOn: [], task: 'Define boundaries, interfaces, and the smallest viable design.' },
-  { id: 'planner', title: 'Planner', dependsOn: ['architect'], task: 'Produce an ordered implementation plan with concrete checkpoints.' },
-  { id: 'researcher', title: 'Researcher', dependsOn: ['architect'], task: 'Separate repository evidence from assumptions and list unknowns.' },
-  { id: 'requirements', title: 'Requirements', dependsOn: ['architect'], task: 'Convert the goal into testable acceptance criteria.' },
-  { id: 'designer', title: 'Designer', dependsOn: ['requirements'], task: 'Define component interfaces and failure-state behavior.' },
-  { id: 'builder', title: 'Builder', dependsOn: ['planner', 'designer'], task: 'Propose minimal code changes; do not claim to have edited files.' },
-  { id: 'integrator', title: 'Integrator', dependsOn: ['builder'], task: 'Check integration boundaries, contracts, and compatibility.' },
-  { id: 'test-engineer', title: 'Test Engineer', dependsOn: ['builder'], task: 'Specify executable regression tests and expected results.' },
-  { id: 'security-reviewer', title: 'Security Reviewer', dependsOn: ['designer'], task: 'Identify concrete trust boundaries, threats, and mitigations.' },
-  { id: 'adversarial-verifier', title: 'Adversarial Verifier', dependsOn: ['builder', 'security-reviewer'], task: 'Challenge claims and propose negative tests.' },
-  { id: 'reliability-engineer', title: 'Reliability Engineer', dependsOn: ['designer', 'builder'], task: 'Analyze timeouts, retries, crashes, recovery, and idempotency.' },
-  { id: 'performance-analyst', title: 'Performance Analyst', dependsOn: ['test-engineer'], task: 'Identify measurable bottlenecks and a reproducible benchmark.' },
-  { id: 'documentation', title: 'Documentation', dependsOn: ['builder'], task: 'Draft operator instructions and clearly state limitations.' },
-  { id: 'evidence-auditor', title: 'Evidence Auditor', dependsOn: ['test-engineer', 'adversarial-verifier'], task: 'Classify each claim as verified, unverified, or contradicted.' },
-  { id: 'release-manager', title: 'Release Manager', dependsOn: ['integrator', 'evidence-auditor', 'documentation'], task: 'Define release gates and rollback; never assume CI passed.' },
-  { id: 'synthesis', title: 'Synthesis', dependsOn: ['researcher', 'requirements', 'integrator', 'test-engineer', 'security-reviewer', 'adversarial-verifier', 'reliability-engineer', 'performance-analyst', 'documentation', 'evidence-auditor', 'release-manager'], task: 'Summarize cross-role findings, unresolved risks, and next steps.' }
-]);
+const { ROLES } = require('../FieldCore/agent-role-registry.cjs');
+const { ROLE_BRAINS, validateRoleBrains } = require('./agent-brain-registry.cjs');
+validateRoleBrains();
 
 const REFUSAL = /^\s*(?:i can(?:not|'t) help|i am unable to help|i cannot assist|sorry,? i can(?:not|'t))/i;
 
@@ -59,11 +44,16 @@ function sanitizeProgressObserverError(error) {
 }
 
 function normalizeRoleModels(value, roleIds) {
-  if (value === undefined || value === null) return Object.freeze({});
+  const normalized = Object.create(null);
+  for (const roleId of roleIds) {
+    const brain = ROLE_BRAINS[roleId];
+    if (!brain || typeof brain.model !== 'string' || !brain.model.trim()) throw new Error('explicit_brain_missing:' + roleId);
+    normalized[roleId] = brain.model;
+  }
+  if (value === undefined || value === null) return Object.freeze(normalized);
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError('roleModels must be a JSON object keyed by known role IDs');
   }
-  const normalized = Object.create(null);
   for (const [roleId, modelName] of Object.entries(value)) {
     if (!roleIds.has(roleId)) throw new TypeError('roleModels contains unknown role: ' + roleId);
     if (typeof modelName !== 'string' || !modelName.trim() || modelName.length > 128) {
@@ -74,13 +64,14 @@ function normalizeRoleModels(value, roleIds) {
   return Object.freeze(normalized);
 }
 
-async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temperature = 0.1, timeoutMs = 90000 }) {
+async function callLocalModel({ endpoint, routePath = '/v1/chat/completions', model, prompt, maxTokens = 256, temperature = 0.1, timeoutMs = 90000 }) {
   const base = validateEndpoint(endpoint);
+  if (typeof routePath !== 'string' || !/^\/[A-Za-z0-9/_-]+$/.test(routePath)) throw new TypeError('routePath must be an explicit absolute API path');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.min(Math.max(Number(timeoutMs) || 90000, 1000), 120000));
   const started = Date.now();
   try {
-    const response = await fetch(new URL('/v1/chat/completions', base), {
+    const response = await fetch(new URL(routePath, base), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -107,7 +98,10 @@ async function callLocalModel({ endpoint, model, prompt, maxTokens = 256, temper
       response: text.trim(),
       finishReason: choice.finish_reason || 'unknown',
       durationMs: Date.now() - started,
-      model: data.model || model
+      model: data.model || model,
+      // Preserve the provider-issued response ID when the compatible API supplies one.
+      // Never synthesize a provider ID: absence remains explicit in the receipt.
+      providerRequestId: typeof data.id === 'string' && data.id.trim() ? data.id.trim() : null
     };
   } finally {
     clearTimeout(timer);
@@ -352,9 +346,10 @@ async function runSixteenRoleField(options = {}) {
   if (!goal) throw new TypeError('goal is required');
   const context = String(options.context || '').trim().slice(0, 8000);
   const contextSha256 = context ? crypto.createHash('sha256').update(context).digest('hex') : null;
-  const endpoint = options.endpoint || 'http://127.0.0.1:11800';
+  const endpointOverride = options.endpoint === undefined || options.endpoint === null ? null : String(options.endpoint);
+  const endpoint = endpointOverride === null ? ROLE_BRAINS[ROLES[0].id].endpoint : endpointOverride;
   validateEndpoint(endpoint);
-  const model = String(options.model || 'heavenzfire-qwen-0.5b').trim();
+  const model = String(options.model || 'per-role-explicit-brains').trim();
   if (!model || model.length > 128) throw new TypeError('model must be non-empty text up to 128 characters');
   const roleIds = new Set(ROLES.map(role => role.id));
   const roleModels = normalizeRoleModels(options.roleModels, roleIds);
@@ -383,6 +378,41 @@ async function runSixteenRoleField(options = {}) {
     if (!Number.isFinite(parsed.getTime())) throw new TypeError('now must return a valid date or ISO timestamp');
     return parsed.toISOString();
   };
+  const inferenceReceipts = [];
+  const actualProviderAdapter = options.invoke === undefined;
+  async function invokeWithReceipt(request) {
+    const receiptId = crypto.randomUUID();
+    const startedAt = nowIso();
+    const brain = ROLE_BRAINS[request.roleId];
+    const base = {
+      schema: 'heavenzfire.inference-receipt.v1', receiptId, runId,
+      workerId: brain.workerId, roleId: request.roleId, provider: brain.provider,
+      model: request.model, endpoint: request.endpoint, routePath: request.routePath,
+      startedAt, evidenceClass: actualProviderAdapter ? 'actual-local-provider' : 'injected-simulation'
+    };
+    try {
+      const output = await invoke(request);
+      const responseText = output && typeof output.response === 'string' ? output.response.trim() : '';
+      const success = Boolean(responseText);
+      const completedAt = nowIso();
+      inferenceReceipts.push({
+        ...base, completedAt, durationMs: Math.max(0, Date.parse(completedAt) - Date.parse(startedAt)),
+        status: success ? 'success' : 'failed',
+        providerModel: output && typeof output.model === 'string' ? output.model : request.model,
+        providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+        outputBytes: success ? Buffer.byteLength(responseText, 'utf8') : 0,
+        responseSha256: success ? crypto.createHash('sha256').update(responseText).digest('hex') : null
+      });
+      if (!success) throw new Error('inference_response_empty');
+      return output;
+    } catch (error) {
+      if (!inferenceReceipts.some(receipt => receipt.receiptId === receiptId)) {
+        const completedAt = nowIso();
+        inferenceReceipts.push({ ...base, completedAt, durationMs: Math.max(0, Date.parse(completedAt) - Date.parse(startedAt)), status: 'failed', outputBytes: 0, errorCode: String(error && error.message || error).slice(0, 160), responseSha256: null });
+      }
+      throw error;
+    }
+  }
   const checkpointEnabled = options.persistCheckpoints === true;
   if (executionMode === 'deterministic' && !checkpointEnabled) {
     throw new TypeError('deterministic execution requires persistCheckpoints=true for duplicate-run protection');
@@ -455,8 +485,8 @@ async function runSixteenRoleField(options = {}) {
       const role = byId.get(id);
       const terminalBadDependency = role.dependsOn.find(dep => records[dep] && records[dep].status !== 'completed' && records[dep].status !== 'running');
       if (terminalBadDependency) {
-        records[id] = { roleId: id, title: role.title, model: roleModels[id] || model, status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
-        emitProgress({ type: 'role_blocked', roleId: id, title: role.title, model: roleModels[id] || model, reason: records[id].reason, blockedBy: records[id].blockedBy });
+        records[id] = { roleId: id, title: role.title, workerId: ROLE_BRAINS[id].workerId, provider: ROLE_BRAINS[id].provider, routePath: ROLE_BRAINS[id].routePath, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: role.dependsOn.slice(), blockedBy: role.dependsOn.filter(dep => records[dep] && records[dep].status !== 'completed'), reason: 'One or more prerequisites did not produce usable output' };
+        emitProgress({ type: 'role_blocked', roleId: id, title: role.title, model: roleModels[id], reason: records[id].reason, blockedBy: records[id].blockedBy });
         pending.delete(id);
         changed = true;
       }
@@ -466,12 +496,14 @@ async function runSixteenRoleField(options = {}) {
       const role = ROLES.find(candidate => pending.has(candidate.id) && candidate.dependsOn.every(dep => records[dep] && records[dep].status === 'completed'));
       if (!role) break;
       pending.delete(role.id);
-      const roleModel = roleModels[role.id] || model;
+      const roleBrain = ROLE_BRAINS[role.id];
+      if (!roleBrain || !roleBrain.workerId || !roleBrain.model || !roleBrain.routePath) throw new Error('explicit_brain_missing:' + role.id);
+      const roleModel = roleModels[role.id];
       records[role.id] = { roleId: role.id, title: role.title, model: roleModel, status: 'running', response: '', usable: false, dependencyIds: role.dependsOn.slice() };
       const dependencyResults = role.dependsOn.map(id => ({ id, status: records[id].status, response: records[id].response || '' }));
       const prompt = makePrompt(role, goal, dependencyResults, context);
-      const task = Promise.resolve().then(() => invoke({
-        endpoint, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
+      const task = Promise.resolve().then(() => invokeWithReceipt({
+        endpoint: endpointOverride === null ? roleBrain.endpoint : endpointOverride, routePath: roleBrain.routePath, model: roleModel, prompt, maxTokens, temperature: 0.1, timeoutMs, roleId: role.id
       })).then(async firstOutput => {
         const firstResponse = firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response.trim() : '';
         const firstFinishReason = firstOutput && firstOutput.finishReason ? firstOutput.finishReason : 'unknown';
@@ -498,8 +530,8 @@ async function runSixteenRoleField(options = {}) {
             model: roleModel, reason, retryMaxTokens
           });
           try {
-            const retryOutput = await invoke({
-              endpoint, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
+            const retryOutput = await invokeWithReceipt({
+              endpoint: endpointOverride === null ? roleBrain.endpoint : endpointOverride, routePath: roleBrain.routePath, model: roleModel, prompt: retryPrompt, maxTokens: retryMaxTokens,
               temperature: 0, timeoutMs, roleId: role.id, repairAttempt: 1
             });
             output = retryOutput || {};
@@ -530,9 +562,11 @@ async function runSixteenRoleField(options = {}) {
         const usable = Boolean(response) && !refusal && finishReason !== 'length' &&
           specificity.roleSpecificityPassed;
         records[role.id] = {
-          roleId: role.id, title: role.title,
+          roleId: role.id, title: role.title, workerId: roleBrain.workerId, provider: roleBrain.provider, routePath: roleBrain.routePath,
           status: usable ? 'completed' : 'review_required',
           model: roleModel,
+          providerRequestId: output && typeof output.providerRequestId === 'string' ? output.providerRequestId : null,
+          peerId: output && typeof output.peerId === 'string' ? output.peerId : null,
           providerModel: output && typeof output.model === 'string' && output.model.trim() ? output.model.trim() : null,
           response, usable, refusal, finishReason,
           modelOutputTrust: output && output.modelOutputUnverified === true ? 'explicitly_unverified' : 'unverified_by_default',
@@ -544,7 +578,7 @@ async function runSixteenRoleField(options = {}) {
         };
         emitProgress({
           type: usable ? 'role_completed' : 'role_review_required',
-          roleId: role.id, title: role.title, model: records[role.id].model,
+          roleId: role.id, title: role.title, workerId: roleBrain.workerId, provider: roleBrain.provider, routePath: roleBrain.routePath, model: records[role.id].model,
           providerModel: records[role.id].providerModel,
           durationMs: records[role.id].durationMs, finishReason, refusal,
           roleSpecificityPassed: specificity.roleSpecificityPassed,
@@ -566,14 +600,14 @@ async function runSixteenRoleField(options = {}) {
     }
     if (pending.size && !changed) {
       for (const id of pending) {
-        records[id] = { roleId: id, title: byId.get(id).title, model: roleModels[id] || model, status: 'blocked', response: '', usable: false, dependencyIds: byId.get(id).dependsOn.slice(), reason: 'No schedulable stage; dependency graph may contain a cycle' };
-        emitProgress({ type: 'role_blocked', roleId: id, title: byId.get(id).title, model: roleModels[id] || model, reason: records[id].reason });
+        records[id] = { roleId: id, title: byId.get(id).title, workerId: ROLE_BRAINS[id].workerId, provider: ROLE_BRAINS[id].provider, routePath: ROLE_BRAINS[id].routePath, model: roleModels[id], status: 'blocked', response: '', usable: false, dependencyIds: byId.get(id).dependsOn.slice(), reason: 'No schedulable stage; dependency graph may contain a cycle' };
+        emitProgress({ type: 'role_blocked', roleId: id, title: byId.get(id).title, model: roleModels[id], reason: records[id].reason });
       }
       pending.clear();
     }
   }
 
-  const roleRecords = ROLES.map(role => records[role.id] || { roleId: role.id, title: role.title, model: roleModels[role.id] || model, status: 'not_run', response: '', usable: false, dependencyIds: role.dependsOn.slice() });
+  const roleRecords = ROLES.map(role => records[role.id] || { roleId: role.id, title: role.title, workerId: ROLE_BRAINS[role.id].workerId, provider: ROLE_BRAINS[role.id].provider, routePath: ROLE_BRAINS[role.id].routePath, model: roleModels[role.id], status: 'not_run', response: '', usable: false, dependencyIds: role.dependsOn.slice() });
   const counts = { total: roleRecords.length, completed: 0, failed: 0, blocked: 0, reviewRequired: 0, notRun: 0 };
   for (const record of roleRecords) {
     if (record.status === 'completed') counts.completed += 1;
@@ -604,6 +638,13 @@ async function runSixteenRoleField(options = {}) {
     executionModel: executionMode === 'deterministic' ? 'deterministic-sequential-dag' : 'classical-concurrent-dag',
     modelOutputPolicy: 'all-model-generated-role-content-is-unverified-until-independent-review',
     roleCount: ROLES.length, roleRecords, counts,
+    inferenceReceipts,
+    inferenceCounts: {
+      actualSuccessful: inferenceReceipts.filter(r => r.evidenceClass === 'actual-local-provider' && r.status === 'success').length,
+      simulatedSuccessful: inferenceReceipts.filter(r => r.evidenceClass === 'injected-simulation' && r.status === 'success').length,
+      failedInvocations: inferenceReceipts.filter(r => r.status === 'failed').length,
+      byWorker: Object.fromEntries(ROLES.map(role => [ROLE_BRAINS[role.id].workerId, inferenceReceipts.filter(r => r.workerId === ROLE_BRAINS[role.id].workerId && r.evidenceClass === 'actual-local-provider' && r.status === 'success').length]))
+    },
     modelsUsed: [...new Set(roleRecords.filter(record => ['completed', 'failed', 'review_required'].includes(record.status)).map(record => record.model).filter(Boolean))].sort(),
     qualityGate: {
       passed: structuralPassed && roleSpecificityPassed,
@@ -677,8 +718,8 @@ async function main(argv) {
   }
   const goal = goalParts.join(' ').trim();
   if (!goal) throw new Error('Usage: node sixteen-role-orchestrator.cjs goal [--execution-mode=concurrent|deterministic] [--run-id=ID] and existing endpoint/model/token flags');
-  const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || 'http://127.0.0.1:11800';
-  const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'heavenzfire-qwen-0.5b';
+  const endpoint = flags.endpoint || process.env.HF_UNIFIED_FIELD_INFERENCE_URL || ROLE_BRAINS[ROLES[0].id].endpoint;
+  const model = flags.model || process.env.HF_UNIFIED_FIELD_MODEL || 'per-role-explicit-brains';
   const roleModels = parseRoleModelsJson(flags, process.env.HF_UNIFIED_FIELD_ROLE_MODELS);
   const context = flags['context-file'] ? fs.readFileSync(path.resolve(flags['context-file']), 'utf8') : '';
   const result = await runSixteenRoleField({

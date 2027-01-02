@@ -12,6 +12,9 @@ on:
       - 'UnifiedField/QuantumLab/Selene-World.test.cjs'
       - 'UnifiedField/QuantumLab/Start-SeleneWorld.ps1'
       - '.github/workflows/selene-world.yml'
+permissions:
+  contents: read
+
 jobs:
   selene-contract:
     runs-on: ubuntu-latest

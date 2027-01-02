@@ -1,6 +1,25 @@
 name: HeavenzFire Cloud Agent Hive
 
 on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - fix/hive-orchestrator-ready
+    paths:
+      - 'UnifiedField/AgentHive/**'
+      - 'UnifiedField/LocalOrchestrator/worker-lease-registry.cjs'
+      - 'UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs'
+      - 'UnifiedField/FieldCore/shared-task-contract.cjs'
+      - 'UnifiedField/FieldCore/shared-task-contract.test.cjs'
+      - 'src/identity/**'
+      - 'UnifiedField/FieldCore/autonomy-core.cjs'
+      - 'UnifiedField/FieldCore/autonomy-core.test.cjs'
+      - 'UnifiedField/FieldCore/agent-role-registry.cjs'
+      - 'UnifiedField/FieldCore/agent-role-registry.test.cjs'
+      - 'UnifiedField/QuantumLab/sixteen-role-orchestrator.cjs'
+      - 'UnifiedField/QuantumLab/deterministic-agent-fleet.cjs'
+      - '.github/workflows/cloud-agent-hive.yml'
   workflow_dispatch:
     inputs:
       goal:
@@ -18,16 +37,46 @@ on:
         default: 16
         type: number
 
-permissions:
-  contents: read
+# This workflow uses anonymous HTTPS fetches for source and does not call the
+# GitHub API. No GITHUB_TOKEN permission is required by any job.
+permissions: {}
 
 concurrency:
-  group: heavenzfire-cloud-agent-hive
+  group: heavenzfire-cloud-agent-hive-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  agent-hive-validation:
+    name: Agent Hive unit and syntax validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.24.0'
+      - name: Check cloud runner and Hive syntax
+        run: |
+          node --check UnifiedField/AgentHive/cloud-hive-runner.cjs
+          node --check UnifiedField/AgentHive/hive.cjs
+          node --check UnifiedField/FieldCore/agent-role-registry.cjs
+          node --check UnifiedField/LocalOrchestrator/worker-lease-registry.cjs
+      - name: Test Hive admission, scheduling, failure handling, and workflow permissions
+        run: |
+          node --test UnifiedField/FieldCore/agent-role-registry.test.cjs UnifiedField/AgentHive/cross-component-contract.test.cjs UnifiedField/QuantumLab/sixteen-role-orchestrator.test.cjs UnifiedField/FieldCore/shared-task-contract.test.cjs UnifiedField/AgentHive/hive.test.cjs src/identity/index.test.cjs src/identity/dispatch-authorization.test.cjs src/identity/trust-bundle.test.cjs src/identity/trust-checkpoint.test.cjs src/identity/deployment-provider.test.cjs UnifiedField/AgentHive/identity-hive-integration.test.cjs UnifiedField/FieldCore/autonomy-core.test.cjs UnifiedField/AgentHive/workflow-permissions.test.cjs UnifiedField/LocalOrchestrator/worker-lease-registry.test.cjs
+
   approval-required:
-    if: ${{ inputs.approve_execution != true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution != true }}
+    needs: agent-hive-validation
     runs-on: ubuntu-latest
     steps:
       - name: No dispatch without approval
@@ -36,17 +85,24 @@ jobs:
           echo "Re-run the workflow and explicitly set approve_execution=true."
 
   cloud-hive:
-    if: ${{ inputs.approve_execution == true }}
-    environment: production
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_execution == true && github.ref == 'refs/heads/fix/hive-orchestrator-ready' }}
+    needs: agent-hive-validation
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Fetch exact commit without submodule recursion
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: '22.24.0'
       - name: Validate cloud connection settings
         env:
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
@@ -55,11 +111,15 @@ jobs:
           TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
         shell: bash
         run: |
+          set -euo pipefail
           test -n "$HF_PEERLINK_URL"
-          test -n "$HF_PEERLINK_TOKEN"
+          if [[ -z "${HF_PEERLINK_TOKEN//[[:space:]]/}" ]]; then
+            echo "::error::HF_PEERLINK_TOKEN is unset or whitespace-only. Configure a valid repository Actions secret; the value is never printed."
+            exit 1
+          fi
           test -n "$TS_OAUTH_CLIENT_ID"
           test -n "$TS_OAUTH_SECRET"
-          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.username || u.password || u.search || u.hash) process.exit(1)"
+          node -e "const u=new URL(process.env.HF_PEERLINK_URL); if(u.protocol!=='https:' || !u.hostname.endsWith('.ts.net') || u.pathname!=='/' || u.username || u.password || u.search || u.hash) process.exit(1)"
       - name: Join private tailnet
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
         with:
@@ -88,6 +148,8 @@ jobs:
           HF_CLOUD_RUN_ID: ${{ github.run_id }}
           HF_CLOUD_MAX_PARALLEL: ${{ inputs.max_parallel }}
           HF_CLOUD_REPORT_PATH: ${{ runner.temp }}/heavenzfire-agent-hive-report.json
+          HF_IDENTITY_PROVIDER_MODULE: ${{ vars.HF_IDENTITY_PROVIDER_MODULE }}
+          HF_IDENTITY_PROVIDER_SHA256: ${{ vars.HF_IDENTITY_PROVIDER_SHA256 }}
           HF_PEERLINK_URL: ${{ secrets.HF_PEERLINK_URL }}
           HF_PEERLINK_TOKEN: ${{ secrets.HF_PEERLINK_TOKEN }}
           HF_PEERLINK_MODEL: ${{ vars.HF_PEERLINK_MODEL }}
@@ -100,7 +162,7 @@ jobs:
         run: node UnifiedField/AgentHive/cloud-hive-runner.cjs
       - name: Upload redacted run evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: heavenzfire-agent-hive-evidence
           path: ${{ runner.temp }}/heavenzfire-agent-hive-report.json
