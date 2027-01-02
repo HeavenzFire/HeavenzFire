@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check src/contracts.mjs && node --check src/providers.mjs && node --check src/agent.mjs && node --check src/editor-contracts.mjs && node --check src/editor.js && node --check public/app.js"
+    "check": "node --check server.mjs && node --check src/contracts.mjs && node --check src/providers.mjs && node --check src/agent.mjs && node --check src/editor-contracts.mjs && node --check src/editor.js && node --check src/blender-worker.mjs && node --check public/app.js"
   },
   "engines": {
     "node": ">=22"

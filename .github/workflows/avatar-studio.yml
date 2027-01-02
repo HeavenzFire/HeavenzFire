@@ -8,7 +8,7 @@ on:
       - ".github/workflows/avatar-studio.yml"
   push:
     branches:
-      - "feat/avatar-studio-unified-pipeline"
+      - "feat/avatar-studio-*"
     paths:
       - "apps/avatar-studio/**"
       - ".github/workflows/avatar-studio.yml"
@@ -34,3 +34,6 @@ jobs:
       - name: Unit and API tests
         working-directory: apps/avatar-studio
         run: npm test
+      - name: Compile Blender Python worker (without requiring Blender runtime)
+        working-directory: apps/avatar-studio
+        run: python3 -m py_compile scripts/blender-avatar-worker.py
