@@ -6,7 +6,7 @@
  * implement completion using event-driven provider events (e.g. ComfyUI WS).
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const OPS = Object.freeze({
@@ -74,7 +74,16 @@ export class CreativeAgent {
     this.#assets = await realpath(this.#assets);
     this.#receipts = await realpath(this.#receipts);
     try {
-      const saved = JSON.parse(await readFile(this.#stateFile, 'utf8'));
+      let raw;
+      try {
+        raw = await readFile(this.#stateFile, 'utf8');
+      } catch (error) {
+        if (error?.code !== 'ENOENT') throw error;
+        const backup = this.#stateFile + '.bak';
+        raw = await readFile(backup, 'utf8');
+        await rename(backup, this.#stateFile);
+      }
+      const saved = JSON.parse(raw);
       for (const job of saved.jobs ?? []) {
         if (!job || typeof job.id !== 'string' || typeof job.userId !== 'string') continue;
         this.#jobs.set(job.id, job);
@@ -316,11 +325,27 @@ export class CreativeAgent {
       schema: 'heavenzfire.creative.agent-state.v1',
       savedAt: nowIso(),
       jobs: [...this.#jobs.values()]
-    }, null, 2) + '\\n';
+    }, null, 2) + '\n';
     this.#persistChain = this.#persistChain.then(async () => {
       const temp = this.#stateFile + '.' + randomUUID() + '.tmp';
       await writeFile(temp, snapshot, { flag: 'wx' });
-      await rename(temp, this.#stateFile);
+      try {
+        await rename(temp, this.#stateFile);
+      } catch (error) {
+        if (!['EPERM', 'EEXIST', 'ENOTEMPTY'].includes(error?.code)) throw error;
+        const backup = this.#stateFile + '.bak';
+        await unlink(backup).catch(() => {});
+        let hadPrevious = false;
+        try { await rename(this.#stateFile, backup); hadPrevious = true; }
+        catch (moveError) { if (moveError?.code !== 'ENOENT') throw moveError; }
+        try {
+          await rename(temp, this.#stateFile);
+          if (hadPrevious) await unlink(backup).catch(() => {});
+        } catch (replaceError) {
+          if (hadPrevious) await rename(backup, this.#stateFile).catch(() => {});
+          throw replaceError;
+        }
+      }
     });
     return this.#persistChain;
   }
