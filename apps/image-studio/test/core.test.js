@@ -4,12 +4,12 @@ import { isAssetId, isJpeg, parseGenerateInput, safeTokenEqual } from "../src/co
 
 test("validates and normalizes generation input", () => {
   assert.deepEqual(parseGenerateInput({ prompt: "  a red fox  " }), {
-    prompt: "a red fox", steps: 4, seed: null,
+    prompt: "a red fox", steps: 20, seed: null,
   });
 });
 
 test("accepts bounded steps and reproducible seeds", () => {
-  assert.deepEqual(parseGenerateInput({ prompt: "portrait", steps: 2, seed: 123 }), {
+  assert.deepEqual(parseGenerateInput({ prompt: "portrait", steps: 22, seed: 123 }), {
     prompt: "portrait", steps: 2, seed: 123,
   });
 });
@@ -20,7 +20,7 @@ test("rejects empty and oversized prompts", () => {
 });
 
 test("rejects unsupported step counts and non-integers", () => {
-  for (const steps of [0, 5, 1.5, "4", -1]) {
+  for (const steps of [0, 31, 1.5, "20", -1]) {
     assert.throws(() => parseGenerateInput({ prompt: "test", steps }));
   }
 });
