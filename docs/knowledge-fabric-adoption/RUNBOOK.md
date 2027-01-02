@@ -2,10 +2,11 @@
 
 ## Components
 - Core chunking, SHA-256 IDs, SQLite, BM25 and evidence ledger use Python stdlib.
-- FastMCP exposes ingest_document, retrieve_context and answer_with_citations.
-- Docling is optional and isolated in requirements-knowledge-docling.txt.
+- FastMCP exposes browser/document ingestion, retrieval, grounded answers, independent receipts, local capacity measurement and retrieval evaluation.
+- Docling is optional and isolated in requirements-knowledge-docling.txt; the default PDF pipeline performs OCR when supported by its configured Docling pipeline.
 - llama.cpp is local-first. Qdrant stores vectors in provider/model/dimension-specific collections.
 - Gemini fallback is opt-in only; enable it deliberately with HEAVENZFIRE_CLOUD_FALLBACK=1 and GEMINI_API_KEY.
+- DuckDB analytics are optional and run in-memory against a verified local ledger; install requirements-knowledge-analytics.txt only when needed.
 
 ## Setup
 1. Install Python 3.11+ and Docker Compose v2. Place a compatible GGUF model in ./models; never commit model weights.
@@ -15,14 +16,24 @@
 4. Install FastMCP: python -m pip install -r requirements-knowledge.txt
 5. Optional PDF/Office parser: python -m pip install -r requirements-knowledge-docling.txt
 6. Optional Gemini SDK: python -m pip install -r requirements-knowledge-cloud.txt
-7. Start Qdrant: docker compose -f docker-compose.knowledge.yml up -d qdrant
-8. Start llama.cpp: docker compose -f docker-compose.knowledge.yml --profile inference up -d llama-server
-9. Check health: Invoke-RestMethod http://127.0.0.1:8080/health and Invoke-RestMethod http://127.0.0.1:6333/readyz
+7. Optional local analytics: python -m pip install -r requirements-knowledge-analytics.txt
+8. Start Qdrant: docker compose -f docker-compose.knowledge.yml up -d qdrant
+9. Start llama.cpp: docker compose -f docker-compose.knowledge.yml --profile inference up -d llama-server
+10. Check health: Invoke-RestMethod http://127.0.0.1:8080/health and Invoke-RestMethod http://127.0.0.1:6333/readyz
 
 ## MCP
 Default stdio transport: python -m capability_independence.knowledge_mcp
 Optional Streamable HTTP: set HEAVENZFIRE_MCP_TRANSPORT=http; host must remain 127.0.0.1.
 Gemini CLI project registration is in .gemini/settings.json and launches stdio. Its MCP allowlist admits only heavenzfire-knowledge.
+
+### Browser intelligence and verification tools
+- ingest_browser_evidence(relative_path): validate and ingest schema-only CDP JSONL from beneath the corpus root.
+- retrieve_context(query, limit): combine deterministic lexical results with available local vector results.
+- answer_with_citations(query, limit): use a real enabled inference lane; reject ungrounded citations and append linked start/response/answer receipts.
+- verify_evidence_receipts(): independently verify the hash chain, inference start/response links, source digests, cited chunk membership and read-only SQLite counts. Egress absence is explicitly not proven by this receipt.
+- measure_local_capacity(): probe Qdrant, llama.cpp and Ollama on loopback; report CPU, disk, optional RAM and model inventory. GPU capacity and throughput remain unknown.
+- evaluate_retrieval_metrics(rankings_json, relevant_json, k): calculate deterministic Precision/Recall@k, MRR@k and graded nDCG@k from supplied MTEB/BEIR-style rankings and qrels. This scores supplied results; it does not fetch benchmark datasets or claim a completed MTEB run.
+- summarize_evidence_ledger_with_duckdb(): optional in-memory DuckDB aggregates over a hash-chain-verified ledger.
 
 ## Live smoke test
 Run from repository root after starting services:
