@@ -1,4 +1,4 @@
-"""Live canary and process-restart persistence smoke test; requires real local services."""
+"""Live canary + process-restart smoke test; requires real local llama.cpp and Qdrant."""
 from __future__ import annotations
 import json, os
 from pathlib import Path
@@ -17,19 +17,22 @@ def main():
     service=KnowledgeService(*args)
     try:
         receipt=service.ingest_document(canary.name)
-        assert receipt["chunk_count"]>=1,receipt\n        assert receipt["vector_index"]["status"]=="indexed",receipt["vector_index"]
+        assert receipt["chunk_count"]>=1,receipt
+        assert receipt["vector_index"]["status"]=="indexed",receipt["vector_index"]
         found=service.retrieve_context("copper heron amber stars",5)
         assert any("17 amber stars" in item["text"] and item["lane"].startswith("vector") for item in found),found
         assert service.ledger.verify()
         print(json.dumps({"stage":"before_restart","receipt":receipt,"matches":len(found),"ledger_valid":True},indent=2))
-    finally: service.close()
+    finally:
+        service.close()
     service=KnowledgeService(*args)
     try:
         found=service.retrieve_context("copper heron amber stars",5)
-        assert any("17 amber stars" in item["text"] for item in found),found
+        assert any("17 amber stars" in item["text"] and item["lane"].startswith("vector") for item in found),found
         assert service.ledger.verify()
         print(json.dumps({"stage":"after_restart","matches":len(found),"ledger_records":service.ledger.count(),"ledger_valid":True},indent=2))
     finally:
         service.close()
         canary.unlink(missing_ok=True)
-if __name__=="__main__": main()
+if __name__=="__main__":
+    main()
