@@ -109,6 +109,15 @@ class RemoteDiffusionTests(unittest.TestCase):
         with self.assertRaises(InvalidRemoteResponse):
             provider.generate_image("prompt", "model")
 
+    def test_remote_response_size_is_bounded(self):
+        provider = RemoteSGLangDiffusionProvider(
+            BASE, allowed_hosts=[HOST], api_key=TOKEN, max_response_bytes=1048576,
+            opener=lambda request, timeout: FakeResponse(b"x" * 1048577)
+        )
+        health = provider.health()
+        self.assertFalse(health["available"])
+        self.assertIn("byte limit", health["error"])
+
     def test_redirects_are_rejected_and_error_does_not_leak_token(self):
         def redirect(request, timeout):
             raise HTTPError(request.full_url, 302, "redirect", {"Location":"https://attacker.invalid/"}, None)
