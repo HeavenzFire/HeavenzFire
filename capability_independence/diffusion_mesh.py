@@ -39,7 +39,7 @@ PROVIDERS: tuple[ProviderDescriptor, ...] = (
         "serving-runtime", frozenset({"image", "video", "audio", "3d", "action"}),
         frozenset({"cuda", "rocm", "intel-xpu", "ascend", "apple-silicon", "moore-threads"}),
         frozenset({"openai-images-api", "openai-video-api", "dynamic-batching", "jit-kernels", "caching", "distributed"}),
-        "implemented-image-api",
+        "implemented-image-video-api",
         "Audio/3D/action paths are model/pipeline-dependent; image and video request adapters are implemented here.",
     ),
     ProviderDescriptor(
@@ -253,11 +253,11 @@ def provider_catalog() -> tuple[ProviderDescriptor, ...]:
 
 
 def implemented_image_providers() -> tuple[str, ...]:
-    return tuple(p.provider_id for p in PROVIDERS if p.adapter_status == "implemented-image-api")
+    return tuple(p.provider_id for p in PROVIDERS if p.adapter_status in {"implemented-image-api", "implemented-image-video-api"})
 
 
 def implemented_video_providers() -> tuple[str, ...]:
-    return tuple(p.provider_id for p in PROVIDERS if p.adapter_status == "implemented-video-job-api")
+    return tuple(p.provider_id for p in PROVIDERS if p.adapter_status in {"implemented-video-job-api", "implemented-image-video-api"})
 
 
 def implemented_task_providers() -> tuple[str, ...]:
