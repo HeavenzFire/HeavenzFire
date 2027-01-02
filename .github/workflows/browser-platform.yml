@@ -7,6 +7,7 @@ on:
       - 'UnifiedField/BrowserBridge/intelligence/**'
       - 'UnifiedField/BrowserBridge/devtools-snapshot-server.*'
       - 'UnifiedField/BrowserBridge/intelligence-runtime.test.cjs'
+      - 'UnifiedField/BrowserBridge/Start-HeavenzFire-BrowserIntelligence.ps1'
       - '.github/workflows/browser-platform.yml'
   pull_request:
     paths:
