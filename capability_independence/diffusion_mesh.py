@@ -1,8 +1,8 @@
-"""Local-first diffusion provider catalog and OpenAI-compatible image adapter.
+"""Local-first diffusion provider catalog and loopback-only runtime adapters.
 
-This module deliberately separates a discovered engine from a verified live runtime.
-Only SGLang Diffusion and stable-diffusion.cpp currently have implemented adapters,
-because their documented OpenAI-compatible image endpoints share a known contract.
+The module separates discovered engines from verified live runtimes. It includes
+image adapters for SGLang/stable-diffusion.cpp, video-job adapters for SGLang/FastVideo,
+a task API adapter for LightX2V, and a workflow API adapter for ComfyUI.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ PROVIDERS: tuple[ProviderDescriptor, ...] = (
         frozenset({"cuda", "rocm", "intel-xpu", "ascend", "apple-silicon", "moore-threads"}),
         frozenset({"openai-images-api", "openai-video-api", "dynamic-batching", "jit-kernels", "caching", "distributed"}),
         "implemented-image-api",
-        "Video/audio paths are model/pipeline-dependent; only image request adapter implemented here.",
+        "Audio/3D/action paths are model/pipeline-dependent; image and video request adapters are implemented here.",
     ),
     ProviderDescriptor(
         "stable-diffusion-cpp", "https://github.com/leejet/stable-diffusion.cpp", "MIT",
@@ -53,8 +53,8 @@ PROVIDERS: tuple[ProviderDescriptor, ...] = (
     ProviderDescriptor(
         "fastvideo", "https://github.com/hao-ai-lab/FastVideo", "Apache-2.0",
         "video-runtime", frozenset({"video", "audio-video"}),
-        frozenset({"cuda"}),
-        frozenset({"quantization", "distillation", "sequence-parallelism", "multi-node", "serving"}),
+        frozenset({"cuda", "apple-silicon-mlx"}),
+        frozenset({"openai-video-api", "quantization", "distillation", "sequence-parallelism", "multi-node", "serving"}),
         "implemented-video-job-api",
         "Local OpenAI video-job adapter; GPU execution remains unverified.",
     ),
@@ -433,7 +433,7 @@ class ComfyUILocalWorkflowProvider:
             raise ValueError("client_id contains unsupported characters")
         result = _json_request(
             self._opener, self.base_url + "/prompt", method="POST",
-            payload={"prompt": workflow, "client_id": client},
+            payload={"prompt": workflow, "client_id": client, "prompt_id": str(uuid.uuid4())},
             timeout=self.timeout_seconds,
         )
         if not isinstance(result.get("prompt_id"), str):
