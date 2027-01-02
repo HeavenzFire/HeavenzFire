@@ -246,7 +246,7 @@ async function streamChatWithProvider(target, body, req, res) {
   const data = value => write('data: ' + JSON.stringify({
     id, object: 'chat.completion.chunk', created, model: body.model,
     choices: [{ index: 0, delta: value, finish_reason: null }]
-  }) + '\\n\\n');
+  }) + '\n\n');
   const text = value => value ? data({ content: value }) : Promise.resolve();
   try {
     const messages = normalizeMessages(body.messages);
@@ -310,13 +310,13 @@ async function streamChatWithProvider(target, body, req, res) {
       totalBytes += part.value.byteLength;
       if (totalBytes > 8 * 1024 * 1024) throw new Error('inference_stream_limit_exceeded');
       buffer += decoder.decode(part.value, { stream: true });
-      const lines = buffer.split('\\n');
+      const lines = buffer.split('\n');
       buffer = lines.pop() || '';
       for (const rawLine of lines) {
         const line = rawLine.replace(/\\r$/, '');
         if (ollama) await handleOllama(line);
         else if (!line) {
-          if (dataLines.length) { await handleOpenAI(dataLines.join('\\n')); dataLines = []; }
+          if (dataLines.length) { await handleOpenAI(dataLines.join('\n')); dataLines = []; }
         } else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
         if (finished) break;
       }
@@ -326,19 +326,19 @@ async function streamChatWithProvider(target, body, req, res) {
       if (ollama) await handleOllama(buffer);
       else if (buffer.startsWith('data:')) dataLines.push(buffer.slice(5).trimStart());
     }
-    if (!ollama && dataLines.length && !finished) await handleOpenAI(dataLines.join('\\n'));
+    if (!ollama && dataLines.length && !finished) await handleOpenAI(dataLines.join('\n'));
     await write('data: ' + JSON.stringify({
       id, object: 'chat.completion.chunk', created, model: body.model,
       choices: [{ index: 0, delta: {}, finish_reason: finishReason }]
-    }) + '\\n\\n');
-    await write('data: [DONE]\\n\\n');
+    }) + '\n\n');
+    await write('data: [DONE]\n\n');
     res.end();
   } catch (error) {
     if (!res.headersSent) throw error;
     if (controller.signal.aborted || res.destroyed) { if (!res.destroyed) res.destroy(); return; }
     try {
-      await write('data: ' + JSON.stringify({ error: { message: String(error.message || 'provider_stream_failed').slice(0, 240) } }) + '\\n\\n');
-      await write('data: [DONE]\\n\\n');
+      await write('data: ' + JSON.stringify({ error: { message: String(error.message || 'provider_stream_failed').slice(0, 240) } }) + '\n\n');
+      await write('data: [DONE]\n\n');
       res.end();
     } catch { res.destroy(); }
   } finally {
