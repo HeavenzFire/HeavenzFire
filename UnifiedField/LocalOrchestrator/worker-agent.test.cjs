@@ -132,8 +132,15 @@ test('worker abandons completion when the lease heartbeat is rejected during inf
     routes.push(route);
     if (route.endsWith('/api/chat')) {
       return new Promise((resolve, reject) => {
-        if (options.signal.aborted) return reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
-        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+        // The worker intentionally unrefs its heartbeat timer. Keep this mocked
+        // in-flight request alive long enough for the real interval to fire.
+        const keepAlive = setTimeout(() => {}, 2500);
+        const abort = () => {
+          clearTimeout(keepAlive);
+          reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+        };
+        if (options.signal.aborted) return abort();
+        options.signal.addEventListener('abort', abort, { once: true });
       });
     }
     if (route.endsWith('/heartbeat')) return { ok: false, status: 409, json: async () => ({ ok: false, error: 'lease_lost' }) };
